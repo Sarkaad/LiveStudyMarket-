@@ -81,6 +81,9 @@ input[type=checkbox]{accent-color:var(--char);width:16px;height:16px}
 .tool i{width:12px;height:12px;border:1px solid rgba(12,12,13,.45);border-radius:2px;flex:none}
 .tool[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .imp{margin-top:2px}
+/* Cadrage avant lecture (correctif A) */
+#crop{align-items:center;text-align:center}
+#crop-cv{display:block;max-width:100%;border:1px solid var(--line);border-radius:8px;cursor:crosshair;touch-action:none;background:#fff}
 .imp input[type=number],#redetect input[type=number]{width:70px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 8px}
 table.wt td{vertical-align:middle}
 .wt .sw{display:inline-block;width:11px;height:11px;border:1px solid rgba(12,12,13,.45);border-radius:2px;margin-right:8px;vertical-align:-1px}
@@ -168,6 +171,13 @@ details summary{cursor:pointer;font-weight:600}
       <p id="imp-msg" aria-live="polite"></p>
       <h1 class="logo">LSM<span>.live study market</span></h1>
       <p class="lede">Dépose le plan d'une boutique. Des profils réels la parcourent, et tu vois qui reste, qui part, et au bout de combien de temps.</p>
+    </div>
+    <div class="card" id="crop" hidden>
+      <h3>Cadrer le plan avant la lecture</h3>
+      <p class="fine">Trace un rectangle autour du bâtiment seul, sans le cadre de la feuille, le cartouche, la légende ni un second plan. Sans rectangle, toute l'image est lue ; un cadre fin qui longe les bords de la feuille est alors retiré automatiquement.</p>
+      <canvas id="crop-cv" role="img" aria-label="Image du plan à cadrer"></canvas>
+      <p class="fine" id="crop-info" aria-live="polite"></p>
+      <div class="ctl"><button class="btn go" id="b-crop-ok">Lire le plan</button><button class="btn sm" id="b-crop-reset">Effacer le rectangle</button><button class="btn sm" id="b-crop-cancel">Annuler</button></div>
     </div>
     <h3>Ou partir d'une disposition d'exemple</h3>
     <div class="ex" id="ex"></div>
@@ -471,7 +481,18 @@ function recognize(im,opt){
   for(let y=0;y<H;y++)runs(W,x=>y*W+x,x=>{wall[y*W+x]=1});
   for(let x=0;x<W;x++)runs(H,y=>y*W+x,y=>{wall[y*W+x]=1});
   // 2e passage : ne garder que les ensembles reliés à de vrais murs épais (écarte cotes, cartouches, flèches de coupe)
-  C=comps(wall);big=Math.max(...C.out.map(c=>c.nt));const main=C.out.map(c=>c.nt>=Math.max(30,big*.08));
+  C=comps(wall);
+  // cadre de la feuille (correctif A) : anneau qui longe les bords de l'image, entoure le reste du dessin et n'y est pas relié.
+  // Il est retiré, sinon il est pris pour le bâtiment. Jusqu'à 3 cadres emboîtés (cadre double).
+  let nFrame=0;
+  for(let pass=0;pass<3;pass++){let fr=-1;
+    for(let k=0;k<C.out.length&&fr<0;k++){const c=C.out[k],[x0,y0,x1,y1]=c.box,fw=x1-x0+1,fh=y1-y0+1;if(fw<.8*W||fh<.8*H)continue;
+      const m=Math.max(4,.04*Math.min(fw,fh));let nb=0;
+      for(let i=0;i<N;i++){if(C.lab[i]!==k)continue;const x=i%W,y=(i-x)/W;if(x-x0<m||x1-x<m||y-y0<m||y1-y<m)nb++}
+      let inner=0;C.out.forEach((o,j)=>{if(j!==k&&o.box[0]>x0+m&&o.box[2]<x1-m&&o.box[1]>y0+m&&o.box[3]<y1-m)inner+=o.nt});
+      if(nb>=.85*c.n&&inner>=30&&inner>=.5*c.nt)fr=k}
+    if(fr<0)break;for(let i=0;i<N;i++)if(C.lab[i]===fr)wall[i]=0;nFrame++;C=comps(wall)}
+  big=Math.max(...C.out.map(c=>c.nt));const main=C.out.map(c=>c.nt>=Math.max(30,big*.08));
   // les petits éléments épais (poteaux, trumeaux) sont gardés s'ils touchent l'emprise des grands murs, à 75 cm près
   let [mx0,my0,mx1,my1]=bboxOf(C,c=>main[C.out.indexOf(c)]);const mg=1.5*cpx;
   const keep=C.out.map((c,k)=>main[k]||(c.nt>0&&c.box[2]>=mx0-mg&&c.box[0]<=mx1+mg&&c.box[3]>=my0-mg&&c.box[1]<=my1+mg));
@@ -530,7 +551,7 @@ function recognize(im,opt){
   const k0=K/cpx;uc.drawImage(cv,ox,oy,gw*cpx,gh*cpx,0,0,gw*K,gh*K);const ud=uc.getImageData(0,0,gw*K,gh*K),d=ud.data;
   for(let i=0;i<d.length;i+=4){const l=.299*d[i]+.587*d[i+1]+.114*d[i+2],v=inv?l:255-l;d[i]=d[i+1]=d[i+2]=255;d[i+3]=v}uc.putImageData(ud,0,0);
   let nWk=0,nW=0;for(let i=0;i<G;i++){if(isWalk(g[i]))nWk++;if(wallC[i])nW++}
-  return {g,w:gw,h:gh,under,info:{fallback,nWall:nW,surf:nWk*CELL*CELL,entOk,nOpen:openings.length,nMeuble,r,widthM:opt.widthM,depthM:+((gh-2)*CELL).toFixed(1)}};
+  return {g,w:gw,h:gh,under,info:{fallback,nFrame,nWall:nW,surf:nWk*CELL*CELL,entOk,nOpen:openings.length,nMeuble,r,widthM:opt.widthM,depthM:+((gh-2)*CELL).toFixed(1)}};
 }
 
 //--UI--
@@ -836,16 +857,33 @@ function importFile(file){const msg=$("#imp-msg");if(!file)return;
   if(!/^image\//.test(file.type)){msg.textContent="Ce fichier n'est pas une image. Formats acceptés : PNG, JPG ou WebP.";return}
   msg.textContent="Lecture de l'image…";const fr=new FileReader();
   fr.onerror=()=>{msg.textContent="Lecture du fichier impossible. Réessaie avec une autre image."};
-  fr.onload=()=>{const im=new Image();im.onerror=()=>{msg.textContent="Cette image n'a pas pu être décodée. Réessaie en PNG ou en JPG."};im.onload=()=>{msg.textContent="";addShop(im,file.name)};im.src=fr.result};fr.readAsDataURL(file)}
+  fr.onload=()=>{const im=new Image();im.onerror=()=>{msg.textContent="Cette image n'a pas pu être décodée. Réessaie en PNG ou en JPG."};im.onload=()=>{msg.textContent="";showCrop(im,file.name)};im.src=fr.result};fr.readAsDataURL(file)}
+// ---------- Cadrage avant lecture (correctif A) ----------
+// L'image s'affiche ; on trace un rectangle autour du bâtiment. Seule cette zone est lue (r : x0, y0, x1, y1 en fraction de l'image).
+const CROP={im:null,name:"",r:null,a:null};
+function showCrop(im,name){CROP.im=im;CROP.name=name;CROP.r=null;$("#crop").hidden=false;drawCrop();$("#crop").scrollIntoView({block:"start",behavior:reducedM?"auto":"smooth"})}
+function hideCrop(){CROP.im=null;CROP.r=null;$("#crop").hidden=true}
+function drawCrop(){const cv=$("#crop-cv"),im=CROP.im;if(!im)return;const box=$("#crop").clientWidth-38,dpr=Math.min(2,window.devicePixelRatio||1);
+  const cw=Math.max(120,Math.min(box,.7*window.innerHeight*im.width/im.height)),W=Math.round(cw*dpr),H=Math.round(W*im.height/im.width);
+  cv.style.width=cw+"px";if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+  const c=cv.getContext("2d");c.fillStyle="#fff";c.fillRect(0,0,W,H);c.drawImage(im,0,0,W,H);const r=CROP.r;
+  if(r){const x=r[0]*W,y=r[1]*H,w=(r[2]-r[0])*W,h=(r[3]-r[1])*H;c.fillStyle="rgba(11,16,32,.45)";c.beginPath();c.rect(0,0,W,H);c.rect(x,y,w,h);c.fill("evenodd");
+    c.strokeStyle="#3d6df2";c.lineWidth=2*dpr;c.strokeRect(x,y,w,h)}
+  $("#crop-info").textContent=r?`Zone choisie : ${Math.round((r[2]-r[0])*100)} % de la largeur et ${Math.round((r[3]-r[1])*100)} % de la hauteur de l'image. La largeur réelle saisie vaut pour le bâtiment dans cette zone.`:"Aucune zone choisie : toute l'image sera lue."}
+const cropAt=e=>{const b=$("#crop-cv").getBoundingClientRect();return [Math.max(0,Math.min(1,(e.clientX-b.left)/b.width)),Math.max(0,Math.min(1,(e.clientY-b.top)/b.height))]};
+function cropOk(){const im=CROP.im,r=CROP.r;if(!im)return;let src=im;
+  if(r){const sx=Math.round(r[0]*im.width),sy=Math.round(r[1]*im.height),sw=Math.max(1,Math.round((r[2]-r[0])*im.width)),sh_=Math.max(1,Math.round((r[3]-r[1])*im.height));
+    src=document.createElement("canvas");src.width=sw;src.height=sh_;const c=src.getContext("2d");c.fillStyle="#fff";c.fillRect(0,0,sw,sh_);c.drawImage(im,sx,sy,sw,sh_,0,0,sw,sh_)}
+  addShop(src,CROP.name,hideCrop)}
 const W_DEF=Object.assign({},WT);
 function readOpt(sfx){const w=parseFloat(String($("#i-width"+sfx).value).replace(",","."));return {widthM:isFinite(w)?w:NaN,meubles:$("#i-meubles"+sfx).checked}}
 function applyRecog(sh,res){sh.grid=res.g;sh.grid0=Uint8Array.from(res.g);sh.w=res.w;sh.h=res.h;sh.under=res.under;sh.L=null;sh.edited=false;const f=res.info;
-  sh.desc=`Plan lu automatiquement : ${f.widthM} m × ${f.depthM} m, ${nf(f.surf,0)} m² de circulation, ${f.nWall} cases de mur, ${f.entOk?"entrée détectée":"entrée non trouvée"}${f.nOpen>1?` (${f.nOpen} ouvertures vers l'extérieur)`:""}, ${f.nMeuble} meuble${f.nMeuble>1?"s":""} converti${f.nMeuble>1?"s":""} en présentoirs courants. À vérifier et corriger avec « Modifier le plan ».`;
+  sh.desc=`Plan lu automatiquement : ${f.widthM} m × ${f.depthM} m, ${f.nFrame?"cadre de la feuille retiré, ":""}${nf(f.surf,0)} m² de circulation, ${f.nWall} cases de mur, ${f.entOk?"entrée détectée":"entrée non trouvée"}${f.nOpen>1?` (${f.nOpen} ouvertures vers l'extérieur)`:""}, ${f.nMeuble} meuble${f.nMeuble>1?"s":""} converti${f.nMeuble>1?"s":""} en présentoirs courants. À vérifier et corriger avec « Modifier le plan ».`;
   S.edit=!f.entOk;S.tool=f.entOk?T.COU:T.ENT}
-function addShop(im,name){const opt=readOpt(""),msg=$("#imp-msg");
+function addShop(im,name,onOk){const opt=readOpt(""),msg=$("#imp-msg");
   if(!(opt.widthM>=3&&opt.widthM<=45)){msg.textContent="Indique la largeur réelle du bâtiment, entre 3 et 45 m.";return}
   msg.textContent="Lecture du plan…";
-  setTimeout(()=>{const res=recognize(im,opt);if(res.err){msg.textContent=res.err;return}msg.textContent="";
+  setTimeout(()=>{const res=recognize(im,opt);if(res.err){msg.textContent=res.err;return}msg.textContent="";if(onOk)onOk();
     const sh={nom:name.replace(/\.[^.]+$/,"").slice(0,40)||"Plan importé",imported:true,img:im,L:null,edited:false};applyRecog(sh,res);
     SHOPS.push(sh);S.shop=SHOPS.length-1;$("#i-width2").value=opt.widthM;$("#i-meubles2").checked=opt.meubles;go("boutique")},20)}
 function redetect(){const sh=shop(),opt=readOpt("2"),msg=$("#plan-msg");
@@ -868,6 +906,14 @@ document.addEventListener("click",e=>{
 $("#home").addEventListener("click",()=>go("accueil"));$("#b-change").addEventListener("click",()=>go("accueil"));
 $("#b-add").addEventListener("click",()=>$("#file").click());
 $("#b-redetect").addEventListener("click",redetect);
+{const cv=$("#crop-cv");
+  cv.addEventListener("pointerdown",e=>{if(!CROP.im)return;cv.setPointerCapture(e.pointerId);CROP.a=cropAt(e);CROP.r=null;drawCrop()});
+  cv.addEventListener("pointermove",e=>{if(!CROP.a)return;const b=cropAt(e),a=CROP.a;CROP.r=[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])];drawCrop()});
+  const up=()=>{if(!CROP.a)return;CROP.a=null;const r=CROP.r;if(r&&((r[2]-r[0])<.03||(r[3]-r[1])<.03))CROP.r=null;drawCrop()};
+  cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up)}
+$("#b-crop-ok").addEventListener("click",cropOk);
+$("#b-crop-reset").addEventListener("click",()=>{CROP.r=null;drawCrop()});
+$("#b-crop-cancel").addEventListener("click",()=>{hideCrop();$("#imp-msg").textContent=""});
 $("#weights").addEventListener("input",e=>{const i=e.target;if(!i.dataset.k)return;i.nextElementSibling.textContent=i.value+(i.dataset.f==="100"&&i.dataset.k!=="queue"?" %":"")});
 $("#weights").addEventListener("change",e=>{const i=e.target;if(!i.dataset.k)return;WT[i.dataset.k]=+i.value/+i.dataset.f;resetRun()});
 $("#b-wdef").addEventListener("click",()=>{for(const k of ["aCou","aNou","aPro","aRep","bCou","bNou","bPro","tCai","queue"])WT[k]=W_DEF[k];renderWeights();resetRun()});
@@ -895,7 +941,7 @@ cvP.addEventListener("pointerdown",e=>{if(!S.edit)return;painting=true;cvP.setPo
 cvP.addEventListener("pointermove",e=>{if(painting)paint(e)});
 const endPaint=()=>{if(!painting)return;painting=false;if(dirty){dirty=false;if(S.tool===T.ENT&&shop().imported)S.tool=T.COU;renderShop();$("#top-right").textContent=shop().nom+" (modifié)"}};
 cvP.addEventListener("pointerup",endPaint);cvP.addEventListener("pointercancel",endPaint);
-if("ResizeObserver" in window){new ResizeObserver(()=>{if(!painting&&S.view==="boutique")drawMain()}).observe(cvP);new ResizeObserver(()=>{if(S.view==="persona"&&DCUR&&!$("#v-persona").hidden)drawShop($("#d-plan"),{path:{frames:DCUR.frames,stops:DCUR.stops}})}).observe($("#d-plan"))}
+if("ResizeObserver" in window){new ResizeObserver(()=>{if(!painting&&S.view==="boutique")drawMain()}).observe(cvP);new ResizeObserver(()=>{if(CROP.im)drawCrop()}).observe($("#crop"));new ResizeObserver(()=>{if(S.view==="persona"&&DCUR&&!$("#v-persona").hidden)drawShop($("#d-plan"),{path:{frames:DCUR.frames,stops:DCUR.stops}})}).observe($("#d-plan"))}
 renderWeights();go("accueil");
 
 </script>
