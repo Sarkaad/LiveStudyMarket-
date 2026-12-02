@@ -19,7 +19,7 @@ Le fichier est créé dans le dossier courant.
 | Lisez-moi | Date de mise à jour, version actuelle, compteurs calculés (décisions, actions ouvertes, failles ouvertes) |
 | Journal des décisions | Chaque décision : question, propositions envisagées, option retenue, raison, plan en place juste après, statut, version, sources |
 | Plan d'action | Les actions à mener, leur responsable, leur statut et leurs dépendances |
-| Versions | Les versions v1 à v7 de la page et la décision liée à chacune |
+| Versions | Les versions v1 à v7.1 de la page et la décision liée à chacune |
 | Indicateurs | Résultats de simulation des v5, v6 et v7 par disposition et par affluence, sur les 2 058 profils |
 | Failles | Les limites connues du modèle et leur état (ouverte, partiellement corrigée, corrigée) |
 
