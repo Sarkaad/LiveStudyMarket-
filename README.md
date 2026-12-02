@@ -13,6 +13,7 @@ qui a envie de partir, et au bout de combien de temps.
 | `suivi/` | Script qui génère le classeur de suivi du projet `LSM_suivi_projet.xlsx` | [suivi/README.md](suivi/README.md) |
 | `docs/HISTORIQUE.md` | Les versions v1 à v7.1 et ce que chacune a changé | [docs/HISTORIQUE.md](docs/HISTORIQUE.md) |
 | `docs/TESTS_PLANS_REELS_v7.md` | Test de la v7 sur 5 vrais plans de boutique et correctifs proposés (A à D appliqués en v7.1) | |
+| `docs/TESTS_PLANS_REELS_v7_1.md` | Retest de la v7.1 sur les mêmes 5 plans : gains des correctifs A à D et points restants | |
 | `ATTRIBUTION.md` | Source et licence des données Twin-2K-500 | [ATTRIBUTION.md](ATTRIBUTION.md) |
 | `LICENSE` | Licence MIT du code | |
 

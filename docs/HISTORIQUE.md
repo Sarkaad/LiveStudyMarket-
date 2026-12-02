@@ -19,5 +19,5 @@ Le dépôt commence à la v7 ; les versions suivantes sont dans l'historique Git
 
 - Caler les durées sur des trajets réels (jeu VRAI, Università Politecnica delle Marche), sur demande.
 - Mener une petite étude-pont en boutique virtuelle (trajet + questionnaire de traits) pour mesurer le lien entre traits et comportement.
-- Retester la v7.1 sur les 5 plans réels du test du 2026-12-02 ([TESTS_PLANS_REELS_v7.md](TESTS_PLANS_REELS_v7.md)).
+- Alléger la sauvegarde des plans importés (calque en JPEG) et revoir le retrait automatique du cadre, après le retest de la v7.1 ([TESTS_PLANS_REELS_v7_1.md](TESTS_PLANS_REELS_v7_1.md)).
 - Correctifs restants de ce test, à décider : plusieurs entrées (E), filtre des textes et des trames (F), caisse suggérée près de l'entrée (G), grands magasins au-delà de 44 m (H).

@@ -92,7 +92,7 @@ Chaque plan a été lu deux fois : la feuille entière, comme un utilisateur la 
 
 ## Correctifs proposés
 
-**Suite (2026-12-02) :** avec l'accord de Sarkaad, A, B, C et D sont appliqués dans la v7.1 (décision 17 du classeur de suivi). E à H restent à décider. Le test sur ces 5 plans reste à refaire avec la v7.1.
+**Suite (2026-12-02) :** avec l'accord de Sarkaad, A, B, C et D sont appliqués dans la v7.1 (décision 17 du classeur de suivi). E à H restent à décider. Le retest de la v7.1 sur ces 5 plans est dans [TESTS_PLANS_REELS_v7_1.md](TESTS_PLANS_REELS_v7_1.md) : entrée juste 2 fois sur 5 au lieu de 0, et la largeur du Holly Store corrigée à 39,7 m d'après la cote du plan.
 
 Classés du plus rentable au plus coûteux.
 
