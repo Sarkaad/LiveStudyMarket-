@@ -1,0 +1,903 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>LiveStudyMarket</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Michroma&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Mise en page : console claire et calme (gris perle vers blanc, encre noire, halo bleu pâle) qui porte des « écrans » de crépuscule
+   pour le plan et le cerveau, tracés en lignes fines blanches et rouges. Trois écrans : accueil, boutique, fiche d'un persona. */
+:root{
+  color-scheme:light;
+  --bg0:#d6d9db; --bg1:#eceeef; --bg2:#fbfbfb;
+  --ink:#0c0c0d; --mute:#63686d; --line:rgba(12,12,13,.13); --card:rgba(255,255,255,.66);
+  --char:#1d1e21; --track:#d3d6d9; --red:#e5342b; --blue:#3d6df2; --glow:#cfe0f7;
+  --night:#0b1020; --hud:#e6ecff; --hudline:rgba(255,255,255,.14);
+  --display:"Michroma","Eurostile","Trebuchet MS",sans-serif;
+  --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box}
+html{background:var(--bg2)}
+body{background:linear-gradient(180deg,var(--bg0) 0,var(--bg1) 420px,var(--bg2) 900px);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;min-height:100%}
+.wrap{max-width:1120px;margin:0 auto;padding-block:26px 72px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:30px}
+h1,h2,h3{margin:0;font-family:var(--display);font-weight:400;text-wrap:balance;line-height:1.2}
+h2{font-size:20px;letter-spacing:.04em}
+h3{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
+p{margin:0;max-width:66ch}
+.mute{color:var(--mute)} .fine{font-size:13px;color:var(--mute)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+section{display:flex;flex-direction:column;gap:22px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.pill{font-family:var(--mono);font-size:13px;background:rgba(255,255,255,.55);border:1px solid var(--line);border-radius:10px;padding:9px 14px;cursor:pointer}
+.pill b{font-weight:500;margin-right:8px}
+.by{font-family:var(--mono);font-size:13px;color:var(--mute);min-width:0;overflow-wrap:anywhere}
+
+/* Accueil */
+.hero{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;padding:44px 0 26px;text-align:center}
+.hero::before{content:"";position:absolute;inset:0 0 auto 0;height:440px;pointer-events:none;
+  background:radial-gradient(closest-side at 40% 50%,rgba(255,255,255,.95),rgba(255,255,255,0) 100%),radial-gradient(closest-side at 64% 46%,var(--glow),rgba(207,224,247,0) 100%);background-size:70% 100%,44% 78%;background-repeat:no-repeat;background-position:30% 40%,74% 30%}
+.hero>*{position:relative}
+.drop,.add{width:min(460px,100%);display:flex;flex-direction:column;align-items:center;gap:3px;border-radius:14px;cursor:pointer}
+.drop{padding:30px 18px;border:1.5px dashed rgba(12,12,13,.38);background:rgba(255,255,255,.5)}
+.drop.over{border-color:var(--blue);background:rgba(207,224,247,.6)}
+.add{padding:15px 18px;border:1px solid var(--char);background:var(--char);color:#fff}
+.add:hover{background:#000}
+.drop b,.add b{font-weight:600;font-size:16px}
+.drop small{color:var(--mute);font-size:13px}
+#imp-msg{font-size:14px;color:var(--red);min-height:1.5em}
+.logo{font-size:clamp(46px,11vw,92px);letter-spacing:.06em;line-height:1;margin-top:10px}
+.logo span{font-family:var(--mono);font-size:clamp(12px,2vw,15px);letter-spacing:.04em;color:var(--mute);margin-left:6px}
+.lede{font-size:16px;color:var(--mute)}
+.ex{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.exb{text-align:left;background:none;border:1px solid transparent;border-radius:12px;padding:14px 16px;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-width:0}
+.exb:hover{background:var(--card);border-color:var(--line)}
+.exb b{font-weight:600;font-size:19px;overflow-wrap:anywhere}
+.exb small{color:var(--mute);font-size:13px;line-height:1.45}
+
+/* Écrans de crépuscule */
+.screen{background:var(--night);border-radius:14px;overflow:hidden;box-shadow:0 26px 60px -28px rgba(20,30,70,.55);min-width:0}
+canvas{display:block;width:100%}
+#plan.editing{cursor:crosshair;touch-action:none}
+canvas.b3{aspect-ratio:5/4;touch-action:pan-y}
+.readout{display:flex;flex-wrap:wrap;gap:4px 20px;padding:10px 14px;border-top:1px solid var(--hudline);font-family:var(--mono);font-size:12px;letter-spacing:.04em;color:rgba(230,236,255,.7);font-variant-numeric:tabular-nums}
+.readout b{color:#fff;font-weight:500}
+#plan-msg{font-size:14px;color:var(--red)}
+
+/* Commandes */
+.ctl{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.btn{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 20px;font-weight:600;font-size:15px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.btn:hover:not(:disabled){border-color:var(--ink)}
+.btn:disabled{opacity:.42;cursor:default}
+.btn.go{background:var(--char);border-color:var(--char);color:#fff;min-width:130px;justify-content:center}
+.btn.sm{font-size:13px;padding:6px 12px;font-weight:500}
+.btn select{border:0;background:transparent;font-weight:600;cursor:pointer}
+.sub{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;align-items:center;font-size:14px;color:var(--mute)}
+.sub label{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.sub select{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 8px}
+input[type=checkbox]{accent-color:var(--char);width:16px;height:16px}
+#toolbox{display:flex;flex-direction:column;gap:8px;align-items:center}
+.tools{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.tool{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.tool i{width:12px;height:12px;border:1px solid rgba(12,12,13,.45);border-radius:2px;flex:none}
+.tool[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.imp{margin-top:2px}
+.imp input[type=number],#redetect input[type=number]{width:70px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 8px}
+table.wt td{vertical-align:middle}
+.wt .sw{display:inline-block;width:11px;height:11px;border:1px solid rgba(12,12,13,.45);border-radius:2px;margin-right:8px;vertical-align:-1px}
+.rg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.rg input{width:120px;accent-color:var(--char)}
+.rg output{font-family:var(--mono);font-size:12px;min-width:38px}
+.mini-l{font-size:12px;color:var(--mute);width:100%}
+.arrow{text-align:center;font-size:22px;color:var(--mute);line-height:1}
+
+/* Personas */
+.phead{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;justify-content:space-between}
+.keys{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:var(--mute)}
+.keys span{display:inline-flex;align-items:center;gap:6px}
+.keys i,.pd{width:17px;height:17px;border-radius:50%;border:1.5px solid #9aa0a6;background:transparent;flex:none}
+.keys i{width:11px;height:11px}
+.dots{display:flex;flex-wrap:wrap;gap:7px}
+.pd{padding:0;cursor:pointer}
+.pd:hover{border-color:var(--ink);transform:scale(1.25)}
+.pd[data-s="1"],.keys .k1{background:var(--blue);border-color:var(--blue);box-shadow:0 0 0 3px rgba(61,109,242,.2)}
+.pd[data-s="2"],.keys .k2{background:var(--char);border-color:var(--char)}
+.pd[data-s="2x"],.keys .k3{background:var(--red);border-color:var(--red)}
+@media(prefers-reduced-motion:reduce){.pd:hover{transform:none}}
+
+/* Résultats */
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0;display:flex;flex-direction:column;gap:14px}
+.resrow{display:flex;flex-wrap:wrap;gap:18px;align-items:center}
+.ring{width:150px;height:150px;flex:none}
+.ring .rv{font-family:var(--display);font-size:21px;fill:var(--ink)}
+.ring .rl{font-family:var(--mono);font-size:8.5px;fill:var(--mute);letter-spacing:.04em}
+.facts{flex:1;min-width:min(260px,100%);display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px 18px}
+.fact{display:flex;flex-direction:column;gap:2px;border-left:2px solid var(--char);padding-left:12px;min-width:0}
+.fact b{font-family:var(--display);font-weight:400;font-size:18px;font-variant-numeric:tabular-nums}
+.fact span{font-size:13px;color:var(--mute)}
+.chart{width:100%;height:auto;display:block}
+.chart text{font-family:var(--mono);font-size:11px;fill:var(--mute)}
+.chart .grid{stroke:var(--line);stroke-width:1}
+.chart .curve{fill:none;stroke:var(--char);stroke-width:2.5}
+.chart .thr{stroke:var(--red);stroke-width:1.2;stroke-dasharray:4 3}
+.chart .thrl{fill:var(--red)}
+.chart .stopm{fill:none;stroke:var(--red);stroke-width:1.5}
+
+/* Fiche persona */
+.pgrid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:22px;align-items:start}
+@media(max-width:860px){.pgrid{grid-template-columns:minmax(0,1fr)}}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.namecard h2{font-size:24px}
+.verdict{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+.verdict>div{flex:1;min-width:min(240px,100%)}
+.vt{font-family:var(--display);font-size:17px;letter-spacing:.03em;margin-bottom:4px}
+.vt.neg,.pts.neg{color:var(--red)}
+.tr{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 44px;gap:10px;align-items:center;font-size:14px}
+.tb{height:5px;background:var(--track);border-radius:3px;overflow:hidden}
+.tb i{display:block;height:100%;background:var(--char)}
+.tr output{font-family:var(--mono);font-size:13px;text-align:right;color:var(--mute)}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.step{display:grid;grid-template-columns:26px minmax(0,1fr) 54px;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);align-items:start}
+.step:last-child{border-bottom:0}
+.step.now{background:linear-gradient(90deg,rgba(207,224,247,.8),transparent)}
+.num{font-family:var(--mono);font-size:12px;border:1px solid var(--line);border-radius:50%;width:24px;height:24px;display:grid;place-items:center}
+.st{font-weight:600;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}
+.zc{font-family:var(--mono);font-size:11px;font-weight:400;color:var(--mute);display:inline-flex;align-items:center;gap:6px}
+.zc::before{content:"";width:9px;height:9px;background:var(--c);border:1px solid rgba(12,12,13,.5);display:inline-block}
+.sd{font-size:13px;color:var(--mute)}
+.pts{font-family:var(--mono);font-size:14px;text-align:right;font-variant-numeric:tabular-nums;padding-top:2px}
+.pts.tot{font-weight:500}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+details summary{cursor:pointer;font-weight:600}
+</style>
+
+<div class="wrap">
+  <div class="top">
+    <button class="pill" id="home"><b>LSM</b>LiveStudyMarket</button>
+    <span class="by" id="top-right">Profils : Twin-2K-500</span>
+  </div>
+
+  <section id="v-accueil">
+    <div class="hero">
+      <label class="drop" id="drop" for="file" tabindex="0"><b>Déposer le plan de la boutique</b><small>Glisse une image ici : PNG, JPG ou WebP</small></label>
+      <button class="add" id="b-add"><b>Ajouter une image</b></button>
+      <input type="file" id="file" accept="image/*" hidden>
+      <div class="sub imp"><label for="i-width">Largeur réelle du bâtiment <input type="number" id="i-width" value="12" min="3" max="45" step="0.5"> m</label><label><input type="checkbox" id="i-meubles" checked> Meubles dessinés → présentoirs</label></div>
+      <p id="imp-msg" aria-live="polite"></p>
+      <h1 class="logo">LSM<span>.live study market</span></h1>
+      <p class="lede">Dépose le plan d'une boutique. Des profils réels la parcourent, et tu vois qui reste, qui part, et au bout de combien de temps.</p>
+    </div>
+    <h3>Ou partir d'une disposition d'exemple</h3>
+    <div class="ex" id="ex"></div>
+    <p class="fine">L'image reste dans ton navigateur. Les murs épais, l'extérieur et l'entrée sont détectés automatiquement ; les meubles dessinés en traits fins deviennent des présentoirs courants. La largeur réelle sert d'échelle : une case vaut 50 cm, la place d'une personne. Vérifie le résultat et corrige-le avec « Modifier le plan ».</p>
+  </section>
+
+  <section id="v-boutique" hidden>
+    <div><h2 id="shop-name"></h2><p class="mute" id="shop-desc"></p></div>
+    <div class="screen">
+      <canvas id="plan" role="img" aria-label="Plan de la boutique avec les murs, les présentoirs et les clients en visite"></canvas>
+      <div class="readout" id="readout" aria-live="off"></div>
+    </div>
+    <p id="plan-msg" aria-live="polite"></p>
+    <div class="ctl">
+      <button class="btn go" id="b-run">Lancer</button>
+      <label class="btn" for="o-speed">Vitesse <select id="o-speed"><option value="20">lente</option><option value="60" selected>normale</option><option value="200">rapide</option><option value="0">instantanée</option></select></label>
+      <button class="btn" id="b-stop" disabled>Arrêter</button>
+    </div>
+    <div class="sub">
+      <label for="o-crowd">Affluence <select id="o-crowd"><option value="0">un client à la fois</option><option value="0.5" selected>moyenne (1 arrivée / 15 s)</option><option value="1">forte (1 arrivée / 5 s)</option></select></label>
+      <label><input type="checkbox" id="o-edit"> Modifier le plan</label>
+      <button class="btn sm" id="b-restore">Rétablir le plan</button>
+      <button class="btn sm" id="b-change">Changer de plan</button>
+    </div>
+    <div class="sub" id="redetect" hidden><label for="i-width2">Largeur réelle <input type="number" id="i-width2" value="12" min="3" max="45" step="0.5"> m</label><label><input type="checkbox" id="i-meubles2" checked> Meubles → présentoirs</label><button class="btn sm" id="b-redetect">Relancer la détection</button></div>
+    <div id="toolbox" hidden><div class="tools" id="tools"></div><p class="fine">Choisis un élément, puis clique ou glisse sur le plan. Une case fait 50 cm.</p></div>
+    <details class="card" id="wcard"><summary>Poids des espaces</summary><p class="fine">Ce que chaque type d'espace fait aux clients. L'attrait décide s'ils s'arrêtent ; la chance d'achat décide s'ils prennent un article, ce qui les envoie ensuite en caisse. Un client qui part par lassitude ne paie pas. Ces valeurs sont des hypothèses de départ.</p><div id="weights"></div><div><button class="btn sm" id="b-wdef">Revenir aux valeurs de départ</button></div></details>
+    <div class="arrow" aria-hidden="true">↓</div>
+    <div class="phead">
+      <h3>Personas testés : <span id="n-loaded">250</span></h3>
+      <div class="keys"><span><i></i>en attente</span><span><i class="k1"></i>dans la boutique</span><span><i class="k2"></i>a envie de rester</span><span><i class="k3"></i>a envie de partir</span></div>
+    </div>
+    <div class="sub" style="justify-content:flex-start"><label for="o-n">Nombre de personas <select id="o-n"><option>10</option><option>25</option><option>50</option><option>100</option><option selected>250</option><option>500</option><option>1000</option><option value="2058">2 058 (tous)</option></select></label><label for="o-pick">Choisis <select id="o-pick"><option value="premiers">dans l'ordre du jeu de données</option><option value="hasard">au hasard</option></select></label></div>
+    <div class="dots" id="dots"></div>
+    <div class="ctl"><button class="btn" id="b-more"></button></div>
+    <p class="fine">Clique un point pour ouvrir la fiche du persona, avec son cerveau en 3D et le détail de sa visite.</p>
+    <div class="card"><h3>Résultats du panel</h3><div id="res" style="display:flex;flex-direction:column;gap:14px"></div>
+      <p class="fine">Sur le plan : le bleu marque les cases les plus parcourues. Chaque présentoir affiche la part des personas sortis qui s'y sont arrêtés, encadrée en rouge à partir de 50 %.</p></div>
+    <details class="card"><summary>Ce qui est mesuré et ce qui est supposé</summary>
+      <p>Les 2 058 profils et leurs 7 traits sont réels : ils viennent du jeu Twin-2K-500 (Toubia et coll., 2025, licence CC BY 4.0), des adultes américains.</p>
+      <p>Leur réaction à un plan est un modèle d'hypothèses. Aucun poids n'est calé sur des visites réelles : les durées servent à comparer deux dispositions, pas à prédire un chiffre en magasin.</p>
+      <p><b>Déplacement :</b> champ de plancher (automate cellulaire, Burstedde et coll., 2001). Tous les clients sont simulés ensemble et une case de 50 cm accueille une seule personne. À chaque demi-seconde, le client choisit une case voisine libre au hasard : il préfère celle qui le rapproche de son but et celles où d'autres clients sont passés récemment. Un client bloqué depuis 2 s peut se faufiler. Les arrivées suivent l'affluence choisie. Le goût pour son but et pour la foule dépend des traits : ce lien est une hypothèse.</p>
+      <div class="tablewrap"><table><thead><tr><th>Étape</th><th>Élément du plan</th><th>Trait qui amplifie</th></tr></thead><tbody>
+        <tr><td>1. Perception</td><td>Présentoirs visibles depuis l'entrée, puis depuis chaque case</td><td>Ouverture</td></tr>
+        <tr><td>2. Émotion</td><td>Largeur du passage, taille de la zone d'accueil</td><td>Névrosisme</td></tr>
+        <tr><td>3. Mémoire</td><td>Sortie visible ou non, culs-de-sac</td><td>Aversion au risque</td></tr>
+        <tr><td>4. Récompense</td><td>Arrêt devant un présentoir courant, nouveautés ou promotions</td><td>Ouverture, rapport à la dépense</td></tr>
+        <tr><td>5. Fatigue</td><td>Temps passé rapporté à la patience ; un coin repos la recharge</td><td>Impatience, besoin de cognition</td></tr>
+        <tr><td>6. Influence sociale</td><td>Nombre de clients à moins de 1 m 25, plus pesant dans les passages étroits ; temps bloqué par d'autres clients</td><td>Monitorage de soi</td></tr>
+        <tr><td>7. Délibération</td><td>Choix du prochain présentoir, ou de sortir</td><td>Impatience</td></tr>
+        <tr><td>8. Décision</td><td>Envie de rester de 0 à 100 ; sortie sous 25, « envie de partir » sous 40</td><td>—</td></tr>
+      </tbody></table></div>
+    </details>
+  </section>
+
+  <section id="v-persona" hidden>
+    <div class="pgrid">
+      <div class="col">
+        <div class="screen"><div id="d-brain"></div></div>
+        <div class="namecard"><h2 id="d-name"></h2><p class="mute" id="d-fiche"></p><p class="fine" id="d-shop"></p></div>
+        <div class="card"><h3>Traits mesurés, en rang centile</h3><div id="d-traits" style="display:flex;flex-direction:column;gap:8px"></div></div>
+      </div>
+      <div class="col">
+        <div class="card"><div class="verdict" id="d-verdict" aria-live="polite"></div></div>
+        <div class="screen"><canvas id="d-plan" role="img" aria-label="Trajet du persona dans la boutique"></canvas></div>
+        <div class="card"><div id="d-chart"></div></div>
+        <div class="card"><h3>Journal de la visite</h3><ol class="steps" id="d-steps"></ol><p class="fine">À droite : points ajoutés ou retirés à l'envie de rester. Les mêmes valeurs sont reportées sur le cerveau.</p></div>
+      </div>
+    </div>
+    <div class="ctl">
+      <button class="btn" id="b-back">← Retour</button>
+      <button class="btn go" id="b-replay">Rejouer la visite</button>
+      <button class="btn" id="b-next">Persona suivant →</button>
+    </div>
+  </section>
+</div>
+
+<script>
+const DATA = {"defaults":[849,1968,631,346,7],"personnes":[[1,1,1,2,2,1,2,2,90,40,36,98,79,18,15],[2,1,2,2,2,4,1,1,29,40,74,64,88,27,71],[3,0,3,0,2,4,1,1,20,80,87,6,1,72,18],[4,0,2,0,4,0,3,1,71,40,100,93,53,93,7],[5,1,1,0,3,6,3,4,71,55,53,52,13,20,83],[6,0,2,1,2,4,1,2,14,40,64,82,50,55,9],[7,1,0,3,4,3,3,1,1,91,92,82,58,86,97],[8,1,0,2,5,1,4,2,52,-1,41,46,-1,30,47],[9,0,1,2,5,0,4,1,43,62,87,76,63,88,56],[10,0,1,3,2,6,4,1,14,52,83,4,79,77,95],[11,1,2,0,3,0,2,1,90,40,22,58,64,38,21],[12,0,2,0,5,0,4,3,14,40,41,76,43,64,9],[13,0,2,0,2,0,3,2,61,69,3,22,100,88,29],[14,1,1,2,4,3,4,2,10,40,53,58,86,61,21],[15,0,2,0,3,1,4,1,71,40,83,70,100,30,51],[16,0,2,2,2,3,2,1,71,44,53,6,77,38,37],[17,1,2,1,4,1,0,0,71,1,92,8,100,72,4],[18,0,3,1,4,0,1,1,98,40,74,70,44,89,9],[19,1,1,2,5,0,4,1,14,40,15,58,0,46,83],[20,0,1,2,5,0,4,4,43,52,18,70,38,83,32],[21,1,2,0,5,0,4,1,61,40,59,70,75,72,37],[22,1,1,0,4,2,4,2,61,86,97,46,15,88,71],[23,0,1,0,4,0,4,3,33,3,74,87,19,72,4],[24,0,0,2,1,3,0,1,82,67,78,17,100,9,89],[25,1,2,3,1,0,0,2,52,40,15,27,92,10,25],[26,1,3,2,5,1,1,0,71,40,74,70,7,64,37],[27,1,2,0,2,1,4,4,71,3,41,70,79,46,47],[28,1,1,1,5,1,2,1,71,61,64,52,70,96,64],[29,1,3,0,1,4,0,0,10,40,41,33,86,72,11],[30,0,2,2,4,0,1,1,82,-1,95,93,-1,89,9],[31,1,1,3,4,2,2,1,14,40,26,33,50,4,83],[32,0,1,0,1,3,1,1,99,40,10,22,100,4,100],[33,1,1,2,4,0,1,0,52,67,31,64,81,43,97],[34,1,0,0,1,2,2,1,25,40,92,87,72,35,68],[35,1,1,3,5,1,3,3,43,40,26,33,36,38,60],[36,1,3,0,4,4,4,1,61,40,78,52,1,98,4],[37,0,1,2,2,3,1,0,71,58,92,46,81,100,56],[38,1,2,2,1,0,4,3,99,74,3,46,-1,13,25],[39,1,2,1,2,3,3,1,33,67,22,22,36,38,37],[40,0,1,0,3,0,4,4,29,40,53,39,36,50,60],[41,1,0,0,4,0,2,0,33,-1,46,33,-1,77,86],[42,1,2,0,5,4,3,0,61,40,64,76,68,79,60],[43,0,0,0,2,5,3,3,71,69,15,27,84,35,74],[44,0,1,0,2,3,0,3,82,40,100,27,94,100,71],[45,0,2,3,2,0,4,1,43,44,78,58,39,53,21],[46,0,1,0,4,0,1,1,90,48,1,14,94,1,15],[47,0,1,1,4,0,4,4,90,92,18,52,39,92,64],[48,0,3,3,4,2,4,1,52,64,92,70,44,77,25],[49,1,1,0,1,1,1,2,71,74,41,52,36,92,56],[50,1,3,0,3,4,2,1,20,40,69,14,100,92,74],[51,0,2,0,1,0,2,1,25,90,69,33,64,66,37],[52,1,1,2,4,0,4,1,82,74,3,58,38,43,37],[53,0,2,0,4,1,0,0,82,80,46,39,87,6,74],[54,0,2,0,2,1,2,1,71,99,64,52,11,35,79],[55,1,2,0,4,4,2,1,71,40,22,10,65,50,51],[56,1,3,2,1,0,1,1,90,40,10,64,36,4,25],[57,0,1,3,5,0,4,3,1,55,53,6,-1,7,4],[58,1,3,3,3,4,0,0,82,54,53,22,74,17,64],[59,0,1,3,4,0,4,1,61,52,41,70,1,74,18],[60,0,2,0,1,0,1,2,3,76,1,64,10,1,32],[61,0,2,0,4,2,1,1,71,83,78,97,64,66,21],[62,0,1,3,2,0,3,3,61,61,92,96,82,89,71],[63,1,2,0,2,0,1,1,43,40,0,39,77,1,9],[64,0,2,1,1,0,2,3,25,80,41,14,100,77,15],[65,1,1,2,2,2,0,0,61,40,99,76,70,98,77],[66,0,1,1,4,0,2,4,43,87,53,82,74,47,7],[67,0,1,2,2,0,1,0,43,-1,87,33,-1,98,74],[68,0,1,0,4,0,4,4,29,-1,18,58,-1,46,60],[69,0,1,1,4,0,2,3,25,56,10,70,69,55,68],[70,0,2,0,2,4,2,1,52,-1,83,96,-1,50,42],[71,0,2,3,4,4,4,2,52,46,36,39,76,27,21],[72,0,1,3,2,0,4,1,52,85,46,58,25,69,29],[73,0,1,0,3,0,3,1,90,75,83,87,24,77,47],[74,0,3,3,3,2,1,2,43,40,41,17,100,77,42],[75,1,2,3,1,1,2,2,38,40,64,58,2,64,37],[76,1,3,0,2,4,1,0,33,65,12,46,100,12,83],[77,1,2,2,1,3,0,3,6,77,4,76,36,2,89],[78,0,3,3,3,4,3,1,43,65,36,58,27,30,51],[79,0,3,0,3,4,3,1,25,40,92,96,2,96,77],[80,0,3,0,4,4,0,0,98,40,78,58,27,92,7],[81,0,2,2,4,1,0,0,43,40,46,17,37,43,68],[82,1,0,3,4,0,2,3,43,48,53,33,4,7,77],[83,1,2,0,3,4,4,2,71,52,64,91,15,50,60],[84,1,2,1,2,0,0,0,90,3,92,14,77,98,99],[85,0,2,0,4,0,4,1,61,40,83,70,53,55,32],[86,1,2,2,1,6,0,3,6,93,41,97,17,4,91],[87,1,2,2,2,2,1,0,82,40,95,10,27,86,21],[88,0,0,2,4,0,3,3,29,0,36,52,71,41,56],[89,1,3,2,3,4,1,0,52,86,64,27,15,25,89],[90,1,1,3,4,2,1,0,43,40,64,39,50,27,47],[91,1,2,0,4,1,2,1,14,91,95,82,38,30,32],[92,1,1,2,2,0,2,3,29,40,26,10,37,9,95],[93,0,2,3,3,0,4,2,71,42,92,46,20,99,47],[94,0,1,2,4,0,4,2,14,78,8,3,65,41,4],[95,1,2,1,5,0,4,2,20,97,78,22,94,79,4],[96,1,0,0,2,5,0,2,61,98,31,82,11,35,71],[97,0,2,0,5,0,4,2,71,80,10,52,19,25,77],[98,1,1,3,4,0,3,0,20,40,53,82,61,38,51],[99,0,1,0,3,2,0,0,33,40,64,39,74,18,9],[100,0,1,0,5,0,1,0,20,81,97,87,50,90,64],[101,0,2,0,1,2,2,1,43,92,12,33,69,32,37],[102,0,1,1,4,3,4,4,52,44,53,22,77,38,18],[103,1,0,1,4,0,4,2,38,72,53,100,100,47,7],[104,0,1,2,3,3,1,2,61,80,53,4,62,64,29],[105,0,2,3,1,3,0,2,71,40,36,39,80,83,89],[106,1,2,3,4,4,2,0,61,52,31,46,19,88,15],[107,0,1,1,4,2,0,0,71,53,69,2,67,77,68],[108,1,2,0,4,0,3,1,38,40,31,70,23,66,47],[109,0,2,2,4,0,4,3,95,42,12,10,19,7,29],[110,1,1,0,4,0,4,2,61,40,36,14,23,38,32],[111,0,0,0,1,0,2,2,14,99,26,58,100,35,64],[112,1,2,3,4,6,3,1,43,40,22,96,36,50,60],[113,1,3,0,5,1,3,0,20,40,83,33,56,79,56],[114,0,2,1,4,2,4,0,71,46,92,52,21,66,29],[115,1,2,3,4,6,4,2,6,3,59,87,91,77,9],[116,1,2,0,4,0,1,1,6,98,69,91,39,35,74],[117,0,1,2,1,0,1,0,43,40,5,1,65,32,56],[118,0,3,2,5,4,1,1,52,62,74,27,87,53,18],[119,1,2,0,2,4,0,0,61,40,69,14,92,30,68],[120,0,3,0,3,4,2,2,43,89,78,64,72,25,21],[121,0,3,3,3,4,4,1,38,40,41,33,6,27,51],[122,1,2,2,3,0,1,1,95,69,12,76,91,55,37],[123,0,3,3,2,3,2,1,38,3,26,22,60,22,32],[124,0,1,3,4,0,1,1,71,91,31,76,27,35,37],[125,1,2,0,4,0,4,3,20,87,69,33,10,32,15],[126,1,2,2,5,0,2,0,82,40,74,27,50,66,15],[127,0,2,2,3,1,3,1,61,45,99,64,23,98,83],[128,1,3,0,5,4,1,0,52,66,41,91,21,8,7],[129,1,1,2,3,2,0,0,99,40,22,17,100,6,95],[130,0,2,0,4,0,4,0,61,63,46,82,80,69,11],[131,0,2,0,4,0,4,1,10,96,69,93,77,69,9],[132,0,1,2,1,3,3,2,71,3,87,82,64,35,100],[133,1,2,2,4,4,3,0,71,40,87,76,50,96,7],[134,1,2,3,4,6,2,1,52,44,95,14,36,43,74],[135,0,2,2,5,2,3,1,71,42,78,91,41,72,56],[136,0,1,2,2,1,1,1,71,40,36,64,94,38,91],[137,0,2,1,2,3,0,2,71,3,92,58,86,89,37],[138,1,1,2,1,0,1,0,14,40,95,58,21,79,47],[139,0,1,3,1,0,3,3,71,81,41,58,19,43,60],[140,0,2,2,5,1,4,3,52,75,69,87,20,74,15],[141,0,1,0,2,0,3,1,25,-1,83,87,-1,90,32],[142,0,2,0,2,3,0,1,71,89,46,64,41,47,74],[143,0,3,3,4,0,1,1,71,55,53,22,88,47,21],[144,1,2,3,4,0,4,1,82,40,78,58,79,84,37],[145,1,0,0,3,1,1,3,61,-1,87,52,-1,66,64],[146,1,0,0,4,6,4,1,20,40,36,70,56,15,51],[147,0,0,1,4,0,3,3,61,42,53,52,83,83,15],[148,0,2,1,4,2,4,3,90,40,59,33,74,46,64],[149,0,1,2,3,0,2,0,14,75,26,8,8,38,64],[150,1,1,2,2,0,3,3,43,40,5,39,87,4,29],[151,0,0,0,1,0,2,3,82,67,41,93,52,69,11],[152,1,2,0,1,2,2,1,71,40,22,1,10,20,29],[153,0,2,0,4,0,4,1,10,40,92,58,15,96,15],[154,0,2,0,2,1,3,1,38,52,22,52,81,77,21],[155,1,0,2,1,1,4,2,1,40,74,82,92,77,74],[156,0,0,0,2,1,0,1,61,67,59,70,36,38,86],[157,1,2,2,3,1,0,0,38,52,26,27,23,9,64],[158,0,3,1,3,4,2,3,29,94,18,10,85,24,74],[159,1,2,2,5,0,3,0,95,46,92,70,100,84,56],[160,0,2,1,2,0,2,0,29,40,97,91,100,95,11],[161,0,3,3,4,0,4,2,52,40,92,22,27,83,21],[162,1,0,0,3,1,3,4,14,73,99,76,50,99,25],[163,0,2,1,4,0,4,1,25,40,78,87,3,43,37],[164,1,2,1,0,3,0,1,71,40,31,91,36,19,21],[165,0,1,3,4,0,4,4,71,83,53,99,76,64,64],[166,0,3,1,2,0,1,1,90,40,26,76,84,4,68],[167,1,2,1,4,0,4,2,82,40,59,91,84,84,56],[168,1,3,2,4,0,4,3,38,99,6,46,100,30,68],[169,0,2,1,5,4,4,3,20,53,59,64,21,99,29],[170,1,1,0,4,0,4,3,52,44,3,33,24,13,56],[171,0,2,3,4,0,1,1,43,40,12,46,4,35,51],[172,0,2,0,4,0,3,1,82,67,5,82,39,8,15],[173,1,1,0,4,0,2,0,1,45,59,46,74,79,89],[174,1,2,2,1,0,1,1,0,80,59,91,78,93,47],[175,0,1,0,4,3,4,0,82,57,53,70,17,66,51],[176,0,2,3,4,0,3,0,20,52,87,33,-1,61,79],[177,0,2,0,2,4,4,3,90,84,4,46,79,10,64],[178,0,1,0,2,1,0,3,0,80,87,64,23,81,42],[179,1,2,3,4,1,1,1,20,52,78,70,75,7,83],[180,1,2,0,4,0,2,2,52,40,95,70,36,96,4],[181,0,2,2,3,2,3,1,95,40,31,27,88,9,21],[182,1,2,3,4,0,4,0,33,52,92,58,68,98,29],[183,1,2,2,4,1,1,0,61,60,31,58,74,69,47],[184,1,3,3,2,0,3,1,61,40,83,87,10,84,47],[185,1,3,0,4,0,1,3,82,95,26,87,94,35,37],[186,1,0,0,4,0,2,0,95,40,36,64,41,46,42],[187,0,2,0,1,4,3,2,82,40,97,58,54,77,25],[188,1,2,2,3,4,3,1,52,83,53,17,100,38,47],[189,1,2,2,4,0,2,0,43,46,18,70,42,18,32],[190,0,1,3,4,0,4,3,25,46,46,1,-1,30,60],[191,1,2,0,3,0,2,3,1,83,59,64,68,90,21],[192,0,2,0,4,0,3,0,98,40,100,76,100,100,4],[193,1,3,0,1,4,1,2,71,97,12,39,86,35,68],[194,1,3,1,3,4,1,3,90,44,46,58,25,38,37],[195,0,2,0,3,3,3,2,82,63,78,22,85,79,97],[196,1,3,3,4,4,1,1,71,1,99,22,3,96,60],[197,0,3,3,5,4,3,1,90,90,10,0,87,17,83],[198,1,1,0,4,0,3,2,52,52,83,39,94,55,86],[199,1,3,0,2,4,1,0,43,40,92,64,68,79,11],[200,1,2,0,4,2,2,2,90,40,99,76,91,98,4],[201,1,2,3,5,2,4,1,33,69,41,14,63,77,25],[202,0,0,1,4,0,2,2,43,52,31,58,51,13,42],[203,0,3,3,5,1,4,4,90,99,59,99,89,58,25],[204,1,2,0,2,0,4,0,38,40,31,27,85,64,37],[205,1,1,0,4,0,3,1,14,61,8,27,13,58,15],[206,0,2,3,4,0,4,1,99,83,100,64,100,98,11],[207,1,1,1,4,0,2,3,20,-1,31,91,-1,50,47],[208,1,3,1,1,4,4,1,6,40,18,14,88,50,51],[209,0,3,3,5,1,4,1,43,3,64,82,77,95,29],[210,0,2,2,5,2,3,2,43,-1,99,58,-1,83,79],[211,1,2,0,5,0,3,1,6,44,5,33,27,35,47],[212,0,2,0,4,0,4,3,25,67,36,58,54,50,42],[213,1,3,0,1,4,1,2,90,44,78,96,93,77,4],[214,0,1,0,4,0,3,3,71,100,22,1,36,35,64],[215,1,2,0,3,1,2,4,43,80,3,17,74,9,83],[216,0,0,3,1,1,2,2,25,99,18,100,91,41,47],[217,0,2,0,4,4,3,1,95,40,69,64,26,77,7],[218,0,2,0,4,0,3,0,61,83,41,76,15,15,86],[219,1,1,0,4,2,2,0,90,81,99,22,36,88,51],[220,0,3,0,4,0,2,2,71,42,59,46,17,72,83],[221,0,3,2,2,4,1,0,82,40,8,17,91,5,15],[222,1,2,0,3,1,2,1,33,68,31,1,68,69,9],[223,0,3,0,2,1,1,1,71,77,95,91,24,38,7],[224,0,2,1,3,0,4,3,71,100,18,46,100,30,56],[225,0,1,0,4,0,4,3,82,45,59,64,50,61,25],[226,1,1,0,3,1,2,0,71,99,97,91,36,55,9],[227,1,1,0,1,3,0,2,29,69,36,64,79,25,15],[228,1,2,0,1,4,0,1,61,67,10,27,79,81,74],[229,0,1,0,2,0,1,2,14,81,74,93,12,88,89],[230,0,2,0,4,0,4,2,82,40,31,46,60,46,56],[231,1,2,0,1,4,1,1,52,89,8,22,85,13,51],[232,1,3,0,2,4,1,0,98,77,64,39,7,74,42],[233,0,1,3,5,0,4,2,52,40,31,27,43,79,79],[234,1,3,0,2,4,2,1,52,40,18,27,50,61,56],[235,0,0,1,3,2,4,3,33,71,18,17,50,20,51],[236,1,1,1,4,3,1,1,90,1,64,99,1,77,29],[237,0,1,3,3,2,0,0,20,40,99,76,61,90,74],[238,1,2,0,5,0,4,1,82,40,59,82,74,77,37],[239,0,3,0,5,2,0,1,71,65,41,46,63,84,37],[240,0,1,0,4,1,4,1,33,-1,31,70,-1,55,74],[241,0,1,3,4,3,1,2,71,40,26,27,36,66,51],[242,1,0,2,5,0,4,4,14,58,74,99,16,32,15],[243,1,2,3,1,1,1,3,38,85,53,46,60,32,79],[244,1,2,2,5,0,4,4,52,64,41,96,8,38,29],[245,1,1,1,3,1,0,0,52,97,26,58,84,30,37],[246,0,1,3,4,0,4,2,52,54,41,64,36,55,18],[247,0,1,3,3,0,3,3,71,44,46,82,85,47,56],[248,0,2,2,5,1,4,3,71,59,26,70,36,35,29],[249,0,2,0,4,2,4,2,38,40,87,22,13,74,7],[250,0,2,0,2,2,3,1,82,44,87,82,70,53,91],[251,0,3,0,5,4,2,1,43,77,99,27,77,98,9],[252,1,3,1,5,4,3,1,43,96,36,33,91,30,37],[253,1,2,0,4,2,2,0,43,52,95,96,7,69,56],[254,0,3,2,4,4,1,0,95,40,78,70,12,96,11],[255,0,1,3,4,2,4,2,82,40,74,76,39,50,42],[256,1,1,0,5,0,4,3,52,-1,31,70,-1,13,60],[257,0,1,0,5,3,3,3,90,60,31,4,65,64,64],[258,0,2,1,3,4,1,0,82,40,4,8,36,43,21],[259,1,2,3,5,0,4,0,82,52,69,91,60,64,11],[260,0,3,0,5,0,4,4,82,97,69,70,90,30,7],[261,0,2,0,4,1,3,1,52,56,69,76,52,58,60],[262,0,3,0,5,0,3,2,20,100,26,22,94,15,68],[263,1,1,0,1,0,0,3,82,-1,74,100,100,35,47],[264,1,2,2,3,3,4,1,6,73,64,39,12,81,74],[265,1,3,1,3,4,1,1,71,40,53,33,77,89,11],[266,0,1,0,3,0,2,2,10,58,46,97,12,46,71],[267,0,1,0,4,0,2,3,71,93,97,98,84,95,4],[268,0,2,3,2,0,1,0,71,57,69,52,50,77,29],[269,0,0,0,2,5,0,4,6,42,1,0,53,2,97],[270,0,3,3,5,4,4,1,61,40,31,46,43,64,21],[271,1,2,0,2,0,3,0,3,87,92,76,58,98,77],[272,0,3,0,4,4,4,1,14,40,8,52,36,30,68],[273,0,3,1,3,4,4,1,29,68,31,22,-1,15,29],[274,1,0,0,3,0,2,2,82,84,26,33,93,43,15],[275,0,3,0,2,4,0,0,29,67,26,39,15,46,56],[276,0,2,0,1,0,2,0,52,40,36,87,41,13,95],[277,1,2,0,4,1,2,1,25,94,78,82,17,66,95],[278,0,3,3,2,0,2,1,20,87,46,17,76,72,56],[279,0,1,3,4,3,2,2,52,40,31,96,76,81,37],[280,0,3,1,3,4,4,1,61,92,59,58,41,96,4],[281,1,1,0,4,1,1,3,38,95,6,17,52,14,94],[282,0,0,3,5,0,1,1,52,63,26,70,79,83,60],[283,1,2,0,5,0,4,1,82,61,95,33,53,95,95],[284,0,0,0,2,2,3,1,38,64,26,70,2,32,42],[285,0,2,1,5,1,4,2,71,60,95,14,89,69,42],[286,0,3,0,5,0,4,3,33,42,59,82,55,32,51],[287,0,2,3,5,0,4,3,33,42,64,87,42,41,47],[288,1,0,0,1,3,2,2,10,99,59,22,76,74,97],[289,0,1,0,1,0,2,3,6,78,12,22,70,8,60],[290,0,1,0,2,1,0,2,52,67,78,27,19,79,60],[291,0,1,0,2,0,3,2,61,40,46,52,27,24,29],[292,0,1,1,2,2,1,1,52,71,64,46,100,8,83],[293,0,1,0,4,0,2,0,61,40,1,14,36,3,100],[294,0,2,0,5,0,2,3,61,72,36,87,11,30,37],[295,0,2,0,1,1,0,1,82,52,12,58,39,61,89],[296,1,1,2,5,0,2,0,3,69,31,93,17,79,64],[297,1,3,3,3,4,4,1,20,40,15,6,53,22,56],[298,1,1,0,5,0,4,2,71,56,92,82,10,100,15],[299,1,3,2,5,4,0,0,1,56,78,58,15,46,32],[300,0,1,0,4,0,4,2,33,84,18,99,4,4,11],[301,1,3,3,5,4,3,0,61,40,59,70,25,79,77],[302,1,2,2,4,3,0,1,71,40,95,58,-1,84,60],[303,1,2,0,2,4,4,0,82,40,92,76,100,66,29],[304,0,2,0,2,3,0,0,6,99,74,99,21,58,79],[305,0,0,2,2,0,1,3,82,40,26,39,41,55,32],[306,0,3,2,1,4,0,0,43,40,69,82,37,24,64],[307,0,3,0,5,4,2,1,52,48,3,46,68,1,15],[308,0,1,0,5,0,4,4,71,40,92,93,8,92,25],[309,1,2,0,3,2,1,1,25,53,53,27,20,35,21],[310,1,1,1,3,2,4,3,43,52,83,27,52,86,25],[311,1,1,1,4,0,4,2,52,40,31,52,86,30,32],[312,1,2,1,1,0,2,1,25,42,59,82,89,81,15],[313,0,1,3,4,3,0,1,3,72,87,39,65,98,89],[314,1,2,0,2,0,2,2,61,52,0,39,0,1,97],[315,0,0,3,4,0,0,0,71,40,83,70,91,93,99],[316,1,2,2,5,0,4,4,71,85,46,82,66,41,42],[317,1,1,3,5,0,4,3,38,55,36,87,83,88,4],[318,1,1,2,1,0,2,3,82,48,92,17,36,92,21],[319,0,0,0,4,0,4,4,38,40,26,46,87,35,56],[320,0,3,2,2,4,0,0,71,42,78,27,87,84,37],[321,1,2,1,3,4,0,1,52,73,31,58,89,38,60],[322,0,2,3,4,0,2,2,90,-1,69,70,-1,41,42],[323,1,3,3,4,4,1,1,43,91,5,14,15,1,4],[324,0,3,2,5,4,3,1,52,53,64,39,26,58,47],[325,1,2,1,1,4,2,1,1,52,3,58,36,4,37],[326,1,3,0,3,2,2,3,43,40,78,39,8,66,4],[327,0,3,0,3,4,4,1,43,40,46,0,24,27,25],[328,1,2,3,4,0,4,1,3,40,2,14,50,14,7],[329,0,3,4,4,2,2,1,38,92,31,52,7,79,4],[330,1,2,3,2,6,3,4,14,77,2,96,16,18,47],[331,0,2,3,3,0,3,1,20,55,53,93,58,25,60],[332,0,2,0,5,0,4,4,61,40,78,33,36,96,15],[333,1,3,1,5,0,4,1,25,92,59,76,39,25,29],[334,1,1,2,4,0,4,1,14,40,64,93,85,79,42],[335,0,3,1,3,0,3,1,52,53,36,82,54,35,18],[336,1,1,3,4,0,3,0,82,40,26,76,100,27,51],[337,0,2,0,5,2,1,2,38,40,74,52,77,27,74],[338,1,2,0,4,2,0,1,61,99,26,3,100,2,37],[339,0,2,0,5,0,4,2,25,58,59,39,71,53,64],[340,0,0,1,4,1,1,3,90,83,36,82,83,13,77],[341,0,1,3,4,0,4,2,20,40,26,70,52,30,64],[342,0,0,1,4,0,4,2,82,60,59,97,55,72,42],[343,0,1,3,5,0,4,1,71,70,31,58,39,8,86],[344,0,0,0,1,0,4,4,38,40,46,39,10,12,37],[345,0,2,1,4,0,2,3,25,-1,8,76,-1,32,64],[346,0,1,0,1,0,3,0,99,80,97,96,1,100,4],[347,1,3,1,3,4,1,1,71,74,36,17,50,69,71],[348,1,1,3,4,2,4,3,20,67,64,22,87,72,64],[349,1,2,1,1,0,0,1,61,40,36,52,36,58,21],[350,0,1,1,4,0,4,2,25,0,41,46,50,41,15],[351,0,0,1,2,2,1,2,52,40,53,76,52,66,71],[352,1,3,2,3,1,2,1,0,59,95,76,56,72,86],[353,0,1,3,4,0,4,4,61,80,69,76,63,61,47],[354,1,1,0,4,0,4,4,71,-1,99,27,-1,96,11],[355,0,0,3,4,0,2,2,90,52,18,22,39,43,77],[356,1,1,0,3,0,0,2,95,95,59,97,27,61,91],[357,0,1,2,1,1,0,0,43,83,46,46,100,24,47],[358,0,1,0,5,0,4,2,90,90,36,39,90,35,56],[359,0,2,3,2,2,0,0,82,40,74,82,10,64,15],[360,0,2,2,5,0,4,3,71,87,12,58,36,30,11],[361,1,2,0,2,2,0,0,52,58,87,52,26,66,60],[362,1,2,3,4,0,4,2,14,-1,53,70,-1,72,56],[363,0,1,3,1,0,1,1,10,63,59,22,44,69,51],[364,1,2,3,4,0,4,2,14,40,46,52,8,35,15],[365,1,0,0,5,0,4,1,0,97,18,82,92,58,25],[366,1,2,2,1,2,1,1,25,40,5,46,81,2,56],[367,0,1,0,2,3,1,2,61,80,78,8,50,98,56],[368,1,2,0,4,0,4,3,52,65,10,87,66,15,42],[369,1,1,0,2,2,4,3,43,52,2,52,44,55,86],[370,1,2,0,2,0,2,1,20,3,41,93,100,69,7],[371,1,2,0,4,0,4,1,38,40,10,46,94,50,15],[372,0,1,0,2,0,1,2,10,94,41,93,83,77,37],[373,1,3,0,2,4,1,0,20,60,92,52,7,88,9],[374,0,2,3,2,0,2,1,52,3,95,76,100,89,7],[375,0,3,0,3,1,2,2,6,40,10,10,62,12,11],[376,0,2,2,4,2,0,0,61,40,78,76,28,72,60],[377,0,0,0,4,3,0,3,20,85,31,58,25,30,60],[378,1,1,0,4,0,4,3,14,40,92,22,4,98,51],[379,0,2,0,4,0,3,3,43,-1,46,27,-1,66,42],[380,1,0,2,4,1,4,3,20,40,46,70,54,35,68],[381,0,1,2,5,0,4,3,33,80,36,58,61,72,18],[382,0,2,0,4,4,4,2,98,40,100,64,8,98,4],[383,0,3,2,3,4,4,2,33,88,15,22,27,17,37],[384,1,3,0,4,4,1,0,82,76,46,58,36,14,7],[385,0,2,3,2,2,0,0,71,58,99,91,79,88,7],[386,0,2,1,2,2,1,0,43,90,46,27,80,43,21],[387,1,2,0,4,2,3,1,61,77,78,52,75,50,51],[388,1,3,2,4,4,0,0,82,47,95,27,100,53,7],[389,1,3,1,4,4,3,1,52,40,59,27,44,72,11],[390,0,3,0,4,4,2,1,61,44,2,46,23,5,37],[391,0,2,3,5,0,3,1,61,53,41,39,81,83,15],[392,1,0,0,2,5,3,3,61,40,59,17,68,47,29],[393,0,2,0,3,0,2,3,43,45,87,76,20,95,25],[394,1,3,0,4,0,4,0,52,40,100,70,80,81,4],[395,1,2,0,4,0,1,2,95,73,92,100,75,35,32],[396,0,1,2,1,0,1,1,99,40,95,96,50,99,4],[397,0,3,0,5,4,4,1,52,42,31,17,50,92,7],[398,1,2,3,3,4,0,0,10,-1,53,10,-1,50,7],[399,1,3,3,5,4,3,1,61,90,41,39,54,69,71],[400,1,2,1,4,2,2,0,20,40,97,27,100,47,47],[401,0,0,0,0,3,1,3,52,67,10,27,86,10,77],[402,1,2,1,4,0,3,0,10,40,100,99,-1,88,47],[403,0,1,0,2,0,3,2,6,87,69,52,4,4,60],[404,0,1,0,2,0,4,3,1,40,12,82,4,14,29],[405,0,2,1,4,0,3,3,90,1,31,39,69,55,9],[406,0,0,2,1,3,0,2,3,42,53,8,60,46,100],[407,0,2,0,4,0,2,0,61,40,64,27,39,96,11],[408,1,3,3,4,2,3,1,61,61,83,39,60,53,89],[409,0,1,1,4,0,4,2,82,61,92,100,80,98,56],[410,1,0,1,4,0,3,1,43,67,69,87,51,74,18],[411,0,1,0,4,0,4,2,82,61,87,99,80,98,56],[412,0,1,3,4,0,4,3,14,67,26,99,72,32,56],[413,1,1,3,1,6,1,4,90,89,83,91,10,53,37],[414,1,2,0,4,0,4,1,6,40,78,58,50,66,32],[415,0,3,3,5,4,1,1,43,40,74,27,36,100,29],[416,0,1,0,4,0,3,1,71,52,53,64,63,96,32],[417,0,3,1,4,2,0,0,20,1,83,22,45,64,32],[418,0,2,0,5,1,2,0,61,54,26,64,83,30,29],[419,0,1,2,4,0,4,1,33,40,26,39,79,30,18],[420,0,2,2,5,0,3,4,61,96,26,87,18,55,42],[421,1,2,0,2,4,0,0,0,40,53,82,4,41,86],[422,1,2,3,2,4,2,1,82,40,41,91,12,46,42],[423,0,0,2,4,0,3,0,71,63,69,76,63,41,11],[424,0,2,1,3,0,4,1,14,58,95,64,50,84,37],[425,0,2,0,4,0,3,2,38,40,64,17,36,14,32],[426,1,0,2,4,0,2,2,71,40,78,87,12,74,21],[427,0,3,2,4,2,4,1,52,48,78,58,77,95,42],[428,0,0,0,4,0,3,0,90,-1,78,46,-1,55,56],[429,1,2,3,2,0,4,2,20,40,78,64,25,95,25],[430,1,1,3,1,0,3,2,38,67,83,70,52,84,18],[431,0,1,3,4,0,4,1,61,-1,26,82,-1,84,9],[432,0,1,0,4,1,0,1,38,40,41,52,44,84,56],[433,1,0,2,1,0,4,2,14,86,64,97,25,53,83],[434,0,2,3,5,2,0,0,61,76,59,91,70,55,11],[435,0,2,0,1,0,2,2,71,58,83,27,36,96,21],[436,1,1,0,3,1,0,1,52,40,46,22,15,58,77],[437,1,1,3,5,2,4,2,10,53,95,27,20,83,60],[438,0,0,1,1,0,2,0,61,-1,95,33,-1,93,11],[439,1,2,1,1,4,4,3,52,57,0,87,6,1,42],[440,1,1,3,5,0,4,0,0,40,26,82,3,30,64],[441,0,2,0,4,2,3,0,61,-1,59,64,69,66,37],[442,1,2,3,3,3,2,0,82,40,36,58,93,46,25],[443,0,1,3,2,3,0,1,90,46,92,33,50,84,4],[444,0,0,3,5,0,1,0,29,88,59,93,88,61,89],[445,0,1,3,2,0,1,2,52,40,87,82,10,53,4],[446,1,1,2,2,6,1,3,43,88,41,4,27,18,83],[447,0,2,0,4,2,0,0,14,52,4,70,36,2,7],[448,0,1,1,2,0,3,4,3,-1,8,70,-1,22,86],[449,1,2,0,3,4,4,1,82,40,69,46,100,96,4],[450,1,1,0,1,0,1,3,3,67,87,6,43,38,86],[451,1,3,2,4,0,1,0,52,73,87,64,82,92,4],[452,0,1,3,5,0,4,4,52,40,92,82,61,88,11],[453,0,0,3,2,1,4,4,90,74,18,93,53,7,74],[454,0,1,3,5,2,1,3,82,45,22,52,58,53,64],[455,1,1,1,3,1,4,2,43,40,31,70,50,32,37],[456,1,1,1,5,6,4,4,14,76,26,27,23,43,42],[457,1,3,0,3,4,1,1,61,80,10,14,92,38,18],[458,1,1,0,5,1,1,2,33,-1,74,39,-1,47,42],[459,1,2,0,1,2,4,2,38,80,53,8,-1,66,91],[460,0,1,1,2,0,2,0,90,52,12,22,13,41,29],[461,0,2,0,5,1,4,2,90,40,59,76,23,86,7],[462,1,3,0,2,4,0,0,0,53,59,70,43,43,29],[463,1,0,3,4,0,2,0,14,40,2,22,36,20,99],[464,1,0,1,2,3,0,2,38,40,64,46,26,69,89],[465,1,0,3,4,5,4,2,25,99,22,46,100,25,51],[466,0,2,3,4,0,4,1,82,40,64,33,36,43,97],[467,1,0,3,4,3,1,2,43,40,22,22,60,14,77],[468,1,2,0,5,4,4,3,61,74,5,64,70,30,60],[469,1,1,2,4,0,4,3,52,69,83,76,36,89,60],[470,0,0,1,2,3,2,1,3,83,6,10,27,13,83],[471,1,0,4,4,2,0,4,98,40,83,76,92,11,71],[472,0,3,0,2,4,1,2,25,52,31,27,11,77,60],[473,1,2,0,5,0,3,0,52,69,41,52,43,64,47],[474,1,1,0,5,0,4,3,43,100,100,97,68,66,32],[475,0,0,3,4,0,3,1,95,40,5,33,36,10,77],[476,1,1,0,4,6,3,1,82,40,26,33,83,69,29],[477,0,2,0,2,0,4,1,25,40,31,76,15,30,25],[478,0,2,1,4,0,4,0,52,56,74,96,-1,90,29],[479,0,2,0,5,4,4,3,71,70,31,82,58,38,15],[480,0,1,1,2,2,3,4,20,78,31,64,71,35,60],[481,1,0,0,1,3,2,2,20,42,46,8,17,35,91],[482,0,3,0,4,1,2,3,10,98,41,91,91,32,47],[483,1,1,0,1,6,3,3,71,40,31,97,8,8,89],[484,1,1,1,3,0,2,3,25,40,31,96,21,53,47],[485,1,2,2,4,2,2,1,43,83,46,64,50,99,47],[486,1,2,0,4,0,2,1,82,40,53,93,25,77,15],[487,1,0,1,2,2,0,4,38,91,69,98,7,25,32],[488,1,2,2,2,1,0,0,98,42,46,58,16,12,11],[489,1,1,1,4,0,2,1,25,54,31,100,36,24,47],[490,1,1,0,2,1,0,0,29,83,74,33,83,4,91],[491,0,1,3,3,0,3,2,29,66,78,70,23,46,32],[492,1,2,0,1,6,2,2,95,80,18,22,100,32,94],[493,1,3,0,4,2,2,0,61,40,59,33,79,74,21],[494,1,3,1,2,3,1,1,1,40,83,27,64,5,77],[495,1,3,0,5,4,1,1,29,75,69,70,50,79,29],[496,1,2,1,5,0,4,3,61,94,64,99,94,32,15],[497,1,2,2,4,0,4,3,10,42,36,82,36,41,68],[498,0,3,0,1,4,1,1,33,74,8,46,58,20,15],[499,0,2,0,2,2,4,1,38,57,41,17,6,35,68],[500,1,2,2,4,2,0,1,95,40,100,22,3,93,42],[501,0,1,1,1,0,3,2,43,46,92,58,0,74,94],[502,1,3,1,2,4,1,0,43,52,1,52,56,6,18],[503,1,3,0,1,4,0,0,82,91,26,52,100,9,42],[504,0,2,2,3,2,0,0,99,96,69,10,100,86,4],[505,0,2,1,4,0,3,3,38,40,46,87,54,79,64],[506,0,3,1,4,2,1,0,82,62,99,39,52,77,18],[507,0,2,0,4,0,4,1,52,99,53,17,-1,15,25],[508,0,1,0,1,0,2,2,6,84,69,22,44,72,89],[509,1,2,0,5,1,1,3,33,95,31,70,83,32,68],[510,0,1,2,5,0,4,3,71,52,95,82,76,77,15],[511,0,2,1,4,0,4,4,71,100,69,91,71,92,11],[512,1,0,2,4,0,4,1,6,75,74,93,66,84,74],[513,0,2,0,4,0,3,1,61,57,46,82,18,46,71],[514,0,3,3,4,4,2,1,43,60,1,46,56,19,15],[515,0,2,3,4,0,4,1,71,40,69,70,44,100,4],[516,0,2,2,1,0,1,1,71,93,74,4,8,72,42],[517,1,0,3,3,5,3,2,90,98,78,87,41,43,74],[518,0,2,3,4,0,4,1,61,40,97,82,36,86,4],[519,0,1,1,2,0,4,4,25,40,0,64,60,8,42],[520,0,3,0,5,2,4,1,90,40,53,39,85,53,4],[521,1,2,0,4,0,3,1,61,80,87,27,45,74,47],[522,1,3,3,5,4,0,0,10,64,83,17,94,77,77],[523,1,1,3,3,0,2,4,43,69,41,6,90,15,37],[524,1,3,0,3,4,0,0,71,40,46,10,75,74,95],[525,0,1,0,5,0,4,2,61,40,15,27,58,55,29],[526,1,2,0,5,4,0,2,71,85,92,64,23,98,4],[527,1,2,3,2,4,4,4,52,40,92,46,3,64,64],[528,1,1,2,2,0,2,1,10,-1,36,39,-1,25,79],[529,0,1,0,4,0,4,2,43,66,64,64,25,30,42],[530,0,3,2,1,4,2,1,38,52,78,82,53,81,32],[531,1,2,3,5,1,4,2,71,74,59,14,67,43,42],[532,0,1,0,4,0,3,1,6,40,64,82,4,64,25],[533,0,3,2,4,1,2,1,61,-1,41,14,-1,22,60],[534,0,3,1,5,4,1,1,43,52,36,46,52,61,29],[535,1,0,3,4,0,2,2,1,56,95,96,38,88,94],[536,0,2,1,2,2,0,0,33,40,100,91,75,96,37],[537,0,1,1,2,0,1,0,90,40,12,46,-1,1,42],[538,1,2,2,3,4,3,0,14,97,46,96,6,35,64],[539,1,2,0,2,1,0,0,33,68,59,82,83,43,89],[540,1,3,0,4,4,0,1,20,56,31,46,-1,35,47],[541,0,1,0,4,1,4,1,33,40,41,97,36,32,60],[542,1,1,0,4,0,1,1,52,66,3,64,79,2,99],[543,0,1,1,2,0,3,3,33,88,95,46,36,74,51],[544,0,1,0,5,0,4,4,43,67,53,87,36,61,51],[545,1,2,0,1,1,4,3,71,90,46,1,74,47,21],[546,0,1,0,1,2,4,1,33,68,15,10,100,22,60],[547,1,2,0,3,0,0,2,61,1,31,39,37,46,29],[548,0,3,1,4,2,3,1,61,81,36,27,100,38,83],[549,1,1,0,5,0,4,4,82,60,78,64,20,81,32],[550,0,1,0,4,0,4,3,82,84,74,93,15,58,32],[551,0,1,0,4,0,4,3,52,42,64,22,15,55,25],[552,1,0,2,4,1,3,3,10,40,18,6,4,38,98],[553,0,1,0,4,0,4,1,14,40,22,22,6,50,32],[554,1,3,0,2,1,3,1,29,94,3,70,66,24,99],[555,1,2,2,2,3,0,1,90,78,74,27,58,74,42],[556,1,1,2,1,6,1,2,43,40,46,52,68,3,94],[557,0,1,3,4,0,2,2,33,52,15,33,50,43,42],[558,0,1,0,4,1,2,1,20,99,36,8,100,20,86],[559,1,1,2,5,0,3,2,20,-1,59,39,-1,83,94],[560,0,2,0,4,2,4,4,38,96,78,91,36,55,77],[561,1,1,3,1,0,2,4,71,3,18,64,3,15,77],[562,1,3,0,3,4,1,2,33,64,22,93,-1,9,9],[563,0,1,3,4,0,3,3,61,40,41,46,38,81,68],[564,1,1,3,4,0,2,2,38,40,53,52,23,64,25],[565,1,2,3,4,1,3,4,90,89,12,2,50,30,77],[566,1,0,3,1,3,0,0,33,93,31,64,90,19,68],[567,1,1,1,2,5,0,0,3,93,78,52,76,61,95],[568,1,2,4,4,0,2,1,82,56,83,27,83,66,21],[569,0,3,3,4,1,0,1,61,69,87,91,36,88,4],[570,0,3,0,5,4,0,0,95,64,87,58,1,46,60],[571,0,2,1,4,1,0,0,99,83,2,17,38,5,98],[572,0,0,0,4,3,4,3,3,96,53,87,36,25,71],[573,1,3,0,4,2,0,0,71,40,64,76,74,77,29],[574,0,0,0,2,5,4,3,43,40,41,58,23,79,47],[575,1,3,0,5,4,0,2,43,40,92,8,37,72,77],[576,1,1,2,4,2,0,1,95,40,83,39,100,86,97],[577,1,0,0,1,3,0,2,71,97,6,33,79,2,94],[578,1,3,1,4,1,4,1,98,40,78,91,-1,96,37],[579,1,0,1,4,0,0,1,3,61,46,58,21,18,97],[580,1,1,1,5,0,4,4,71,40,53,58,16,46,42],[581,1,1,2,5,0,4,3,6,46,53,96,50,46,29],[582,0,1,0,3,3,0,3,33,78,10,64,56,22,32],[583,0,2,1,2,4,1,2,3,98,26,82,23,6,56],[584,1,1,0,4,2,0,3,33,-1,83,46,-1,58,77],[585,0,2,1,5,0,4,0,82,40,12,14,100,24,94],[586,1,1,0,2,0,0,2,71,40,41,97,87,9,25],[587,0,0,0,1,3,2,1,90,55,5,46,82,2,21],[588,0,0,3,4,1,2,2,0,-1,74,64,-1,69,99],[589,1,0,3,4,1,3,3,25,55,92,82,61,83,7],[590,1,2,0,5,0,3,1,82,54,95,46,70,69,60],[591,1,2,2,4,3,4,1,14,52,12,17,23,46,11],[592,0,2,2,2,0,2,1,3,96,2,46,55,25,51],[593,0,3,0,4,0,4,4,52,99,41,87,100,95,7],[594,0,1,0,2,0,4,4,10,40,6,70,4,20,56],[595,1,2,0,3,0,4,2,90,80,78,33,42,98,4],[596,0,2,3,2,1,0,0,82,1,92,58,58,69,56],[597,1,2,2,1,6,1,3,29,3,41,70,43,35,83],[598,1,3,3,4,2,1,1,1,40,95,27,-1,100,89],[599,0,3,3,2,0,3,2,61,89,87,87,75,92,18],[600,1,3,0,3,4,2,1,25,46,46,14,72,43,68],[601,0,1,0,5,0,3,4,82,40,78,64,71,99,21],[602,0,0,3,2,5,4,4,14,40,1,46,56,53,42],[603,0,1,0,2,3,3,1,29,40,59,98,36,90,56],[604,0,2,1,5,0,4,3,38,-1,53,2,-1,55,21],[605,0,0,2,1,3,1,3,95,59,41,87,53,79,71],[606,0,1,0,3,0,4,2,61,88,53,39,44,81,51],[607,0,1,0,0,3,0,1,43,97,83,82,91,81,60],[608,1,0,0,4,0,1,1,61,89,26,52,83,41,29],[609,1,2,0,4,0,4,4,43,53,53,10,13,69,47],[610,0,2,2,3,4,0,1,29,80,53,1,-1,46,47],[611,0,0,3,2,5,4,3,43,73,83,82,60,53,4],[612,0,3,0,5,0,4,1,38,40,97,76,13,98,4],[613,1,1,2,4,6,4,4,52,40,74,52,77,74,64],[614,1,1,1,3,2,0,0,95,40,97,17,94,100,18],[615,0,2,3,4,0,3,0,20,42,92,14,36,96,86],[616,1,2,0,4,0,3,1,82,67,46,93,50,8,77],[617,0,1,0,3,3,0,1,29,83,36,22,27,11,83],[618,0,0,0,4,0,2,0,52,40,18,52,36,27,60],[619,0,3,0,2,4,3,1,38,40,53,8,90,81,21],[620,0,2,0,2,3,0,1,3,77,64,64,17,18,83],[621,1,1,2,1,6,0,0,61,56,92,8,13,55,68],[622,1,3,2,3,4,4,1,38,46,31,27,100,43,11],[623,0,3,0,2,4,2,1,52,46,64,33,56,46,21],[624,1,3,2,3,2,4,0,29,40,100,64,91,100,4],[625,0,1,2,1,0,2,0,3,48,64,64,11,81,68],[626,0,1,1,4,0,1,2,43,77,41,91,37,53,47],[627,0,2,1,3,2,0,1,95,74,8,4,100,17,32],[628,0,0,0,2,5,0,1,61,75,46,27,69,41,74],[629,0,0,3,2,3,1,2,20,40,97,70,36,74,97],[630,1,2,3,3,2,1,2,90,40,59,82,50,86,18],[631,1,1,3,3,0,4,1,6,72,1,96,56,6,98],[632,1,2,0,4,3,0,1,10,3,78,64,100,66,15],[633,0,1,0,4,0,1,2,10,75,83,52,53,74,47],[634,0,0,1,1,3,0,0,98,88,31,33,70,41,83],[635,0,1,0,4,1,1,0,61,93,69,70,54,35,21],[636,1,0,2,2,5,2,2,33,40,15,39,100,32,32],[637,1,1,2,4,6,4,3,3,61,6,87,15,12,95],[638,1,3,0,2,4,1,0,52,40,64,52,60,64,4],[639,1,2,3,4,0,1,1,82,40,36,4,94,5,100],[640,0,2,2,1,4,0,1,61,64,18,22,36,22,47],[641,0,2,4,3,3,0,0,25,68,18,14,83,22,89],[642,1,1,3,2,2,0,4,25,72,87,76,80,47,18],[643,0,3,1,4,4,3,1,61,40,95,64,36,96,7],[644,1,2,1,2,0,4,1,43,73,15,87,42,6,83],[645,0,3,0,3,1,2,4,10,93,46,76,-1,46,56],[646,0,1,0,2,6,3,2,71,40,36,39,58,43,71],[647,1,2,3,4,2,4,2,61,100,78,27,90,95,25],[648,1,1,1,4,2,4,3,90,40,69,52,65,35,74],[649,0,2,3,2,2,2,1,61,40,74,46,54,58,47],[650,1,1,1,1,3,0,1,71,3,36,33,92,14,99],[651,0,3,0,4,4,4,1,14,86,64,76,36,77,4],[652,1,1,1,4,0,4,2,38,40,6,76,41,27,32],[653,0,0,2,1,0,0,2,38,98,12,52,90,41,51],[654,0,2,2,5,2,2,0,33,94,97,58,86,95,42],[655,0,2,1,4,0,2,3,90,40,41,39,68,53,11],[656,1,1,0,1,2,1,3,52,95,12,76,84,5,100],[657,1,1,0,5,0,1,2,6,94,41,52,77,41,25],[658,0,1,0,5,0,4,1,95,40,22,64,36,88,60],[659,0,1,1,5,0,4,4,33,40,83,70,85,81,11],[660,1,3,0,5,4,1,0,0,40,69,17,74,79,91],[661,1,3,2,4,4,0,0,38,40,31,33,23,72,74],[662,1,2,1,3,3,0,2,43,58,15,4,-1,24,29],[663,1,2,0,3,0,0,3,98,71,46,99,79,32,11],[664,1,2,0,2,4,0,1,61,75,78,46,58,30,71],[665,0,1,0,4,0,2,3,82,3,59,82,62,35,25],[666,0,0,2,1,3,2,2,14,-1,95,14,-1,81,99],[667,0,2,0,4,0,1,0,38,40,22,46,100,47,42],[668,0,1,4,4,0,4,3,10,80,5,64,13,27,56],[669,0,0,3,2,5,3,4,29,40,22,52,20,50,71],[670,0,2,1,2,0,4,3,33,40,36,82,81,30,51],[671,0,1,2,1,0,0,1,52,40,87,33,8,64,51],[672,1,2,2,2,2,1,2,3,80,64,64,61,58,79],[673,0,1,3,4,0,4,1,71,40,15,91,43,74,7],[674,0,1,0,1,0,1,0,38,71,78,10,43,66,77],[675,1,2,2,2,3,3,1,1,40,4,22,7,3,99],[676,1,1,0,2,3,4,3,61,40,53,4,60,38,79],[677,0,0,3,2,0,3,3,43,44,36,33,20,41,7],[678,1,3,1,4,1,2,0,38,55,74,70,71,72,60],[679,0,0,2,2,1,3,4,3,-1,12,39,-1,47,95],[680,0,1,3,5,2,2,2,71,47,99,93,43,98,37],[681,1,0,0,1,6,1,3,82,48,69,58,60,66,32],[682,1,1,0,5,1,0,0,71,66,95,39,89,11,95],[683,1,3,3,4,1,2,1,6,67,78,87,58,20,71],[684,1,0,1,5,0,2,0,10,40,53,6,50,77,86],[685,1,2,1,3,3,2,1,38,86,69,96,-1,74,51],[686,0,2,1,2,4,2,1,82,40,95,52,51,58,47],[687,1,0,0,1,3,2,4,95,94,8,27,8,15,74],[688,0,0,3,2,2,1,1,43,100,69,58,100,12,77],[689,0,0,0,5,0,4,2,10,60,8,82,67,25,64],[690,1,2,1,5,4,4,1,14,52,59,10,50,98,25],[691,1,2,0,4,0,1,1,71,86,59,58,20,27,25],[692,1,2,0,5,0,1,0,52,85,46,14,23,79,15],[693,1,1,0,4,2,1,3,71,65,83,46,63,38,71],[694,0,1,3,4,3,4,1,43,40,83,70,11,89,18],[695,1,0,1,2,2,2,1,61,81,83,76,66,90,94],[696,0,2,0,4,2,4,1,14,61,31,52,100,61,51],[697,0,2,0,4,0,2,3,90,83,92,93,50,88,29],[698,1,0,0,1,5,1,4,3,-1,22,46,-1,35,83],[699,1,0,1,4,0,1,3,33,65,59,64,80,17,79],[700,0,3,3,2,0,3,2,14,63,99,46,43,98,9],[701,1,2,2,5,6,2,1,33,-1,74,10,-1,90,37],[702,0,3,0,4,0,3,1,82,40,87,64,86,88,18],[703,0,1,2,1,0,2,1,61,3,53,91,100,79,64],[704,0,0,0,4,0,2,2,6,46,64,46,23,89,71],[705,0,1,3,5,0,4,4,14,40,64,70,11,86,9],[706,1,2,1,5,3,4,2,71,48,0,22,86,3,15],[707,1,1,2,0,3,1,1,98,40,74,58,79,55,98],[708,1,2,0,1,4,1,1,14,52,18,22,1,4,29],[709,1,0,1,4,3,1,4,3,40,46,8,23,24,71],[710,1,2,1,4,0,4,1,43,44,18,82,60,1,94],[711,1,3,0,1,4,0,1,20,71,8,39,68,9,94],[712,0,2,0,2,0,1,1,14,40,95,33,15,93,77],[713,1,2,2,4,1,4,1,10,73,53,33,64,66,56],[714,1,2,1,5,1,4,2,52,40,1,27,19,8,18],[715,1,1,0,3,1,1,1,38,100,22,96,50,50,71],[716,0,0,3,4,2,2,2,14,84,69,82,20,77,29],[717,1,3,3,5,0,2,2,61,40,87,10,71,93,91],[718,1,2,2,2,3,1,1,61,40,15,87,89,53,95],[719,1,2,1,5,1,1,0,52,40,83,82,78,84,11],[720,1,3,1,4,1,3,2,98,42,15,58,19,61,60],[721,0,2,1,4,0,3,1,52,44,64,27,36,22,7],[722,1,2,1,5,4,0,0,95,40,64,22,83,47,42],[723,0,1,2,2,0,1,0,52,-1,36,39,-1,19,64],[724,0,2,0,4,0,1,0,71,94,53,33,88,58,37],[725,0,1,3,4,3,0,1,61,40,12,14,36,6,60],[726,0,2,0,0,3,0,0,3,70,53,27,87,20,15],[727,1,2,0,2,4,0,2,14,-1,15,82,-1,77,32],[728,1,2,2,1,0,2,0,71,1,41,52,100,24,79],[729,0,0,0,2,1,1,2,10,62,26,64,36,22,99],[730,1,1,1,4,0,4,2,71,40,18,33,77,38,51],[731,0,2,0,5,0,4,4,82,60,64,96,72,55,7],[732,0,3,1,4,0,4,1,52,3,59,2,36,69,9],[733,1,2,0,5,1,4,1,14,46,36,14,88,46,47],[734,1,3,3,3,1,1,0,43,60,64,33,36,35,51],[735,0,1,1,2,0,1,3,61,40,92,14,60,100,4],[736,1,3,2,2,4,1,1,61,40,31,1,72,50,32],[737,1,2,2,2,3,0,0,61,40,83,46,83,25,4],[738,1,1,3,4,0,3,1,43,40,64,52,36,66,21],[739,1,3,0,5,1,3,1,43,46,83,91,81,61,7],[740,1,3,0,3,4,2,4,38,94,53,52,100,12,11],[741,1,2,2,4,1,0,0,43,40,26,33,36,90,47],[742,0,2,3,4,0,2,0,71,64,97,91,50,66,7],[743,1,1,1,5,1,3,3,20,91,59,98,38,35,32],[744,0,2,3,4,0,3,1,52,40,5,70,4,20,64],[745,1,2,0,4,0,4,1,33,64,18,27,52,50,51],[746,1,2,1,5,0,4,3,33,40,18,27,36,64,83],[747,1,0,1,4,3,3,2,71,42,5,33,54,3,94],[748,0,1,1,2,1,1,1,98,86,18,27,61,19,98],[749,0,3,0,5,0,4,4,82,70,78,27,79,98,4],[750,0,1,3,5,3,2,1,71,46,78,33,50,41,77],[751,0,1,0,5,0,4,2,52,61,99,76,50,74,4],[752,1,3,2,2,3,1,1,52,65,92,27,16,9,21],[753,0,1,0,4,0,1,2,61,83,18,17,68,24,42],[754,1,1,0,2,2,3,1,90,40,92,46,82,74,60],[755,1,0,0,2,5,1,3,61,67,53,33,100,30,32],[756,0,1,1,1,3,0,2,61,62,87,46,58,55,25],[757,1,0,0,1,0,1,3,52,40,64,93,36,79,71],[758,1,2,0,2,1,0,1,43,61,92,70,38,72,29],[759,1,1,1,5,3,1,3,0,89,31,39,10,64,86],[760,0,1,0,4,0,4,3,43,40,12,4,64,77,15],[761,1,1,2,5,0,2,3,90,71,78,82,94,72,56],[762,0,2,0,2,0,4,4,25,44,36,27,87,17,9],[763,0,1,1,4,0,4,4,43,95,83,91,100,93,68],[764,0,0,1,2,0,2,2,61,40,92,82,77,61,21],[765,0,1,0,4,2,3,3,71,77,36,14,52,77,71],[766,1,0,1,5,0,4,3,10,96,59,93,76,69,51],[767,1,2,0,5,6,4,1,0,53,6,33,58,20,97],[768,1,1,0,5,0,4,3,95,-1,74,87,-1,30,74],[769,0,2,1,4,0,3,1,82,83,53,82,63,58,47],[770,1,1,0,3,0,1,2,82,-1,64,3,-1,27,51],[771,1,2,2,4,6,3,1,95,86,3,4,36,2,15],[772,0,0,2,2,5,3,2,43,52,41,70,36,14,29],[773,1,1,1,1,3,1,4,82,55,41,46,60,50,89],[774,0,3,1,1,4,1,1,95,75,2,17,10,1,9],[775,0,1,0,4,0,2,2,90,40,59,97,50,32,25],[776,0,1,1,4,0,4,1,82,40,22,8,72,43,51],[777,1,1,1,4,0,4,3,71,64,6,58,41,41,18],[778,1,1,2,2,3,0,1,10,100,22,99,44,89,99],[779,1,2,1,2,2,0,0,71,42,83,17,15,8,86],[780,0,1,0,4,0,4,3,14,52,12,33,7,18,68],[781,0,1,2,4,0,4,2,25,-1,12,70,-1,66,21],[782,1,1,2,5,0,3,0,14,40,74,82,25,89,25],[783,1,1,0,1,6,3,4,43,-1,22,39,-1,15,56],[784,1,0,2,4,2,1,3,52,91,59,10,15,66,94],[785,1,1,1,4,2,4,3,95,68,99,64,44,77,89],[786,0,0,0,4,0,2,1,14,52,46,93,50,22,89],[787,0,1,0,4,0,2,0,38,97,74,97,100,53,18],[788,0,2,0,2,2,0,2,25,40,53,58,42,61,29],[789,1,2,2,1,0,2,1,82,40,3,3,5,3,4],[790,1,2,3,1,1,1,2,33,96,53,76,75,35,9],[791,0,2,0,3,4,1,2,1,40,36,96,4,90,11],[792,1,1,0,1,0,0,1,29,-1,5,58,-1,1,98],[793,1,2,3,3,4,0,0,1,40,36,33,50,77,89],[794,0,2,3,4,0,1,0,38,40,36,27,53,32,74],[795,1,0,2,4,0,3,0,38,87,64,52,44,22,21],[796,0,0,0,1,2,0,1,33,80,59,97,16,81,83],[797,1,1,3,1,3,0,1,0,73,36,58,100,5,100],[798,1,1,1,1,6,4,2,82,-1,46,76,-1,86,42],[799,0,0,1,3,0,3,3,90,77,46,4,76,0,98],[800,1,2,1,1,4,0,1,82,-1,64,27,-1,35,7],[801,0,2,0,2,2,2,1,95,61,95,70,27,50,42],[802,1,2,0,2,2,2,1,82,40,59,52,27,69,42],[803,0,1,0,1,0,0,0,25,60,99,64,84,79,68],[804,1,1,0,4,0,2,1,6,40,12,87,78,5,83],[805,1,1,2,4,6,3,4,38,40,22,64,36,22,83],[806,1,2,1,5,4,4,2,6,40,53,70,85,69,32],[807,1,0,0,2,1,2,1,20,71,26,6,70,35,86],[808,0,1,4,3,2,3,2,61,84,53,76,92,66,86],[809,1,0,1,4,0,3,1,38,80,53,99,69,83,77],[810,1,2,1,4,1,1,0,52,91,53,46,7,38,21],[811,1,0,0,2,1,0,4,95,40,53,98,41,61,74],[812,0,0,2,1,3,3,3,29,42,15,10,3,10,83],[813,0,2,0,4,0,1,0,52,52,74,87,80,4,25],[814,0,1,1,4,3,3,3,25,71,97,39,8,83,86],[815,1,3,2,4,0,3,1,14,40,53,17,54,50,37],[816,0,2,1,2,2,1,0,82,83,99,8,-1,89,97],[817,0,0,2,3,1,0,2,71,80,15,10,4,64,60],[818,1,2,0,4,1,2,1,52,40,69,70,68,89,94],[819,1,0,2,2,5,3,2,38,62,64,52,83,84,42],[820,0,0,1,2,5,0,0,25,52,59,93,39,20,71],[821,1,1,3,4,0,2,2,43,99,74,27,88,41,18],[822,0,1,0,5,0,4,3,20,40,41,99,52,41,11],[823,1,3,0,4,4,1,0,71,61,92,76,12,47,15],[824,0,2,2,5,2,1,0,10,71,97,46,80,81,18],[825,0,2,1,3,4,3,2,38,40,53,87,1,55,15],[826,1,3,3,2,1,3,1,61,77,59,3,25,55,29],[827,0,1,1,4,2,3,2,43,52,74,91,51,9,32],[828,0,3,2,3,1,2,1,38,72,59,87,64,11,37],[829,0,3,2,2,1,1,0,38,88,1,52,100,5,83],[830,0,1,3,4,0,4,3,20,91,74,64,91,83,47],[831,0,2,0,1,4,3,2,52,63,1,93,27,1,99],[832,1,0,0,2,5,3,2,3,71,12,52,56,46,79],[833,0,1,3,4,0,3,2,90,80,99,46,50,96,4],[834,0,1,0,4,0,1,0,71,40,59,64,50,89,9],[835,1,2,0,5,0,4,4,95,64,69,64,19,53,89],[836,0,3,2,4,0,0,0,52,40,99,70,64,90,64],[837,0,3,0,4,0,4,1,71,40,69,70,100,95,15],[838,0,1,3,5,0,4,2,61,78,31,64,63,58,89],[839,0,2,2,4,0,4,0,6,61,53,46,69,50,51],[840,0,1,1,5,0,4,3,95,98,22,33,68,30,71],[841,1,2,0,3,1,1,2,33,68,69,10,61,19,51],[842,1,2,3,4,4,1,0,20,3,53,27,50,19,56],[843,1,0,0,1,2,1,2,29,40,59,64,6,9,79],[844,0,1,1,4,0,2,1,43,91,31,70,82,66,71],[845,1,2,3,4,0,0,0,82,40,92,14,1,84,74],[846,1,0,3,2,5,4,4,43,40,64,64,19,25,91],[847,0,3,3,5,0,3,1,25,-1,83,93,-1,88,15],[848,1,1,1,5,0,4,4,29,40,31,76,25,2,32],[849,0,3,1,2,4,0,0,61,40,46,39,50,61,42],[850,0,1,0,4,2,1,2,61,40,92,8,36,86,77],[851,1,3,2,3,2,1,0,43,58,74,10,2,58,32],[852,0,0,0,2,1,2,0,20,97,31,91,58,24,89],[853,0,0,2,2,5,4,4,61,54,15,46,58,24,60],[854,1,2,0,2,3,0,3,61,99,22,22,80,13,37],[855,0,3,3,4,4,0,0,10,69,87,76,4,20,74],[856,1,3,0,2,1,0,1,61,40,87,82,1,38,32],[857,1,2,0,2,4,1,2,33,40,92,70,50,72,64],[858,1,1,0,1,6,0,3,25,99,53,87,100,35,4],[859,0,1,2,2,2,0,1,61,96,95,87,16,64,37],[860,1,2,0,4,1,2,1,71,40,97,76,94,98,21],[861,0,2,0,2,1,3,0,38,60,74,76,87,98,21],[862,1,0,1,4,0,4,2,20,78,22,93,6,9,32],[863,0,3,1,3,2,1,0,82,55,83,82,74,24,60],[864,0,3,2,5,0,4,4,20,40,41,64,53,30,32],[865,1,2,2,2,2,2,1,20,40,74,64,19,64,47],[866,1,2,1,4,1,2,0,3,80,97,91,63,89,11],[867,0,1,1,4,3,2,1,61,83,26,91,72,46,37],[868,1,2,0,4,1,4,4,14,84,69,82,43,50,32],[869,1,1,1,4,0,2,4,10,55,46,76,44,72,29],[870,1,2,1,4,4,4,2,14,3,15,46,60,11,56],[871,1,3,1,5,0,4,3,82,87,46,96,71,58,15],[872,0,2,0,2,0,1,0,6,48,53,27,36,64,64],[873,1,2,0,1,3,0,0,6,40,31,64,10,43,89],[874,0,2,3,2,4,1,0,10,48,53,1,100,30,9],[875,0,0,0,1,1,4,1,71,70,69,64,7,46,68],[876,1,3,0,3,4,0,0,43,90,26,58,89,10,32],[877,1,1,1,4,2,1,0,61,40,64,8,100,27,95],[878,1,2,0,4,4,3,1,82,40,36,39,25,69,47],[879,1,2,3,3,4,1,0,0,40,8,33,100,4,94],[880,0,2,0,4,2,4,0,43,42,87,70,39,95,64],[881,0,0,0,2,0,2,2,14,58,46,27,43,8,91],[882,0,1,1,2,0,3,3,25,76,6,87,41,17,42],[883,0,0,2,4,0,3,2,61,65,74,58,52,46,51],[884,1,0,3,4,2,3,3,33,40,53,87,23,58,42],[885,0,2,2,5,4,1,1,82,40,12,22,36,24,60],[886,1,3,0,5,4,4,1,61,40,83,64,50,64,25],[887,1,2,3,2,6,1,3,95,40,53,27,100,90,83],[888,1,3,1,2,4,1,1,33,40,83,8,58,50,68],[889,0,0,2,4,0,2,1,82,40,22,22,15,18,91],[890,0,2,0,3,4,3,1,82,56,18,52,24,99,86],[891,1,3,0,4,4,2,1,71,40,69,82,-1,66,11],[892,0,1,0,4,2,0,0,14,87,64,46,25,98,91],[893,1,2,0,4,3,2,1,33,40,46,82,7,35,47],[894,1,3,1,3,4,4,1,14,87,99,91,91,89,25],[895,1,1,1,5,0,4,3,3,42,64,0,58,43,64],[896,1,2,0,3,0,2,2,29,53,69,93,41,72,7],[897,0,2,2,5,4,4,1,90,44,64,39,74,89,37],[898,1,2,1,5,0,3,3,0,40,36,76,11,86,21],[899,1,3,1,5,2,2,1,90,40,46,52,36,58,25],[900,1,3,3,5,4,4,2,20,40,95,39,67,93,64],[901,1,1,1,4,0,4,1,29,40,92,100,23,92,37],[902,1,3,2,3,2,0,0,43,44,31,17,17,50,42],[903,1,0,0,2,1,4,3,43,-1,69,87,-1,38,9],[904,0,0,0,2,3,4,3,3,88,41,58,55,24,95],[905,0,2,0,1,4,0,2,71,-1,53,14,-1,64,68],[906,0,0,3,3,5,0,2,25,-1,26,17,-1,41,56],[907,1,2,3,1,4,1,2,52,62,15,3,41,13,56],[908,1,0,2,1,5,3,0,43,44,8,46,19,41,74],[909,1,2,3,1,2,3,2,90,52,18,91,69,19,79],[910,0,2,2,5,0,2,4,25,97,41,96,67,17,25],[911,0,2,1,4,1,2,0,25,44,97,76,50,81,86],[912,0,1,3,1,0,1,1,90,40,83,27,78,98,7],[913,1,0,2,4,6,2,1,82,40,83,52,36,72,83],[914,0,2,1,3,0,3,2,71,55,46,3,74,27,29],[915,1,2,1,4,2,2,0,29,40,64,8,74,90,91],[916,0,2,0,3,4,2,3,43,40,31,82,38,17,71],[917,0,1,1,2,3,0,0,52,95,53,17,64,27,83],[918,0,2,2,2,1,0,0,43,44,36,46,21,41,98],[919,1,3,2,5,4,1,0,82,40,31,70,62,50,37],[920,0,2,1,5,0,4,4,14,80,26,97,50,53,15],[921,1,1,0,1,6,0,1,38,40,31,22,8,2,89],[922,1,2,0,2,2,4,1,1,40,59,33,70,14,51],[923,0,1,2,1,2,2,1,71,40,22,39,60,8,37],[924,0,1,0,4,1,0,0,10,80,83,10,7,69,97],[925,1,3,0,3,4,0,1,25,40,15,6,50,18,15],[926,1,2,2,4,4,0,0,90,40,12,0,8,3,11],[927,0,2,2,3,0,4,3,20,44,87,91,36,95,9],[928,0,0,1,1,3,0,4,1,67,59,27,56,88,94],[929,0,0,0,3,0,1,1,52,3,59,76,56,25,68],[930,0,1,2,3,0,4,2,25,61,46,87,24,27,71],[931,1,3,1,1,4,0,0,71,76,59,39,23,79,37],[932,1,0,0,1,3,1,1,52,92,46,46,87,22,89],[933,1,3,3,2,4,0,0,82,40,53,64,36,79,32],[934,1,1,1,4,1,4,4,61,40,69,39,60,95,29],[935,0,1,0,5,0,2,0,52,40,2,33,82,43,47],[936,0,1,0,4,3,0,1,43,90,10,76,11,5,91],[937,0,1,3,2,0,1,0,1,-1,31,39,-1,72,71],[938,0,1,1,0,6,1,2,98,53,59,10,19,41,86],[939,1,2,0,2,3,3,1,52,92,15,46,27,5,47],[940,0,0,0,2,3,0,1,99,40,18,91,19,9,98],[941,1,2,1,2,3,0,2,71,-1,78,96,-1,69,68],[942,1,1,4,1,6,3,2,43,40,41,33,7,72,83],[943,0,1,0,4,0,1,0,90,3,78,52,62,92,94],[944,0,3,1,5,0,4,1,99,40,22,39,100,64,42],[945,1,1,3,1,0,1,3,98,40,59,87,100,92,4],[946,1,2,0,5,4,4,2,61,58,41,14,50,58,68],[947,1,1,0,3,2,1,2,43,40,95,10,60,83,89],[948,1,2,3,2,0,4,2,10,53,46,39,36,55,71],[949,0,2,3,4,2,0,0,43,53,53,22,82,24,94],[950,0,1,1,2,0,4,2,38,65,46,46,36,69,60],[951,1,1,1,2,2,2,0,14,85,18,6,41,41,47],[952,1,1,0,1,1,1,3,1,69,78,27,100,46,74],[953,0,2,0,1,4,1,0,10,40,10,8,74,7,94],[954,1,0,1,3,0,3,2,29,44,59,87,21,66,37],[955,1,2,0,3,6,4,3,29,81,87,70,25,92,47],[956,0,1,2,4,1,4,3,14,77,83,58,61,69,56],[957,1,1,0,3,2,2,3,3,91,31,39,60,9,89],[958,1,2,2,4,4,4,2,25,40,83,27,10,81,47],[959,1,0,0,1,5,4,4,3,100,36,39,92,15,56],[960,0,1,2,2,0,2,0,14,-1,46,58,-1,64,29],[961,1,1,0,3,0,0,3,6,47,92,87,-1,88,47],[962,0,0,2,1,3,0,2,90,90,87,70,23,92,60],[963,0,3,2,4,4,2,1,43,40,69,64,36,74,56],[964,1,1,0,5,0,4,4,29,40,31,22,3,47,91],[965,0,1,0,2,1,0,1,71,92,92,64,85,88,4],[966,0,0,3,2,3,2,2,6,86,41,70,38,38,77],[967,1,3,2,3,1,2,1,43,63,22,58,16,64,77],[968,0,1,2,2,3,2,2,29,63,99,58,66,92,4],[969,1,1,0,4,0,4,1,61,40,26,76,36,25,29],[970,0,2,0,1,0,2,1,95,40,83,52,10,66,71],[971,1,2,2,2,2,2,1,38,40,46,8,94,69,97],[972,0,3,0,5,4,4,1,61,40,53,10,100,92,32],[973,0,1,1,5,0,3,3,52,84,97,91,21,77,7],[974,1,0,0,1,3,3,2,61,90,8,17,11,9,74],[975,0,3,3,5,4,2,1,29,48,12,39,50,58,51],[976,1,1,1,5,2,3,2,38,-1,74,93,-1,74,89],[977,0,3,2,5,0,4,3,71,86,69,70,42,95,83],[978,1,0,1,1,0,3,4,33,62,41,33,42,17,68],[979,1,2,0,1,3,0,1,10,61,8,46,-1,19,47],[980,1,1,1,3,1,1,3,71,3,41,4,79,55,4],[981,0,2,1,4,4,2,1,52,92,22,46,54,47,15],[982,1,2,2,4,2,4,1,43,40,3,76,61,72,25],[983,0,2,0,5,0,4,4,20,40,41,96,16,32,32],[984,0,2,1,2,3,2,1,61,71,83,39,41,61,83],[985,0,2,0,2,0,4,3,71,68,53,6,15,35,56],[986,1,2,0,2,0,4,1,14,40,69,64,100,83,7],[987,0,2,0,5,1,4,3,0,57,95,22,55,90,21],[988,0,2,3,4,3,1,2,82,64,18,58,53,43,11],[989,1,1,2,5,1,2,1,29,75,92,76,83,61,37],[990,1,0,0,4,3,4,2,52,40,83,14,85,50,97],[991,0,1,0,5,1,1,3,33,40,53,52,67,69,21],[992,0,2,0,5,1,1,1,90,40,22,64,77,30,42],[993,0,2,1,2,2,0,3,61,89,97,64,36,86,21],[994,1,1,3,4,6,3,2,25,52,46,33,10,69,71],[995,0,3,1,2,2,2,2,61,-1,31,27,-1,30,60],[996,0,1,0,4,0,4,4,71,84,10,70,36,89,9],[997,1,1,0,2,0,1,0,10,40,100,64,1,100,86],[998,0,1,3,5,0,4,3,52,52,69,46,50,72,51],[999,1,3,1,0,3,1,1,61,40,2,91,10,0,15],[1000,0,1,1,1,2,0,2,82,1,87,33,6,38,79],[1001,0,0,0,0,3,2,2,14,89,31,27,55,18,77],[1002,0,2,0,2,4,0,0,52,40,99,76,19,84,60],[1003,1,2,0,3,1,0,0,61,40,59,39,100,18,74],[1004,0,1,1,2,3,4,3,82,40,3,22,68,27,99],[1005,1,1,3,4,1,2,1,14,52,64,27,36,74,98],[1006,1,3,2,4,2,0,0,90,40,8,46,55,10,77],[1007,0,1,0,1,0,1,1,71,47,69,70,7,14,37],[1008,0,3,2,2,1,0,0,25,86,92,33,58,79,56],[1009,0,1,0,2,0,1,1,82,40,87,17,76,64,86],[1010,1,2,1,5,2,3,1,71,66,100,70,100,96,4],[1011,1,1,0,5,0,4,3,14,44,15,39,100,8,21],[1012,0,1,2,4,0,2,1,25,40,99,70,36,86,42],[1013,1,0,1,4,3,1,1,95,44,64,14,50,46,98],[1014,0,2,1,5,0,4,2,52,40,97,27,77,90,47],[1015,1,0,0,3,5,0,3,52,-1,64,39,-1,77,64],[1016,1,0,0,3,5,4,2,10,40,31,33,10,24,86],[1017,1,1,3,3,2,0,1,6,40,59,46,36,12,95],[1018,1,0,1,4,0,3,0,43,40,87,64,36,98,21],[1019,1,1,1,5,6,3,3,82,85,36,52,85,58,51],[1020,1,2,0,5,0,4,2,33,-1,74,93,-1,93,18],[1021,0,1,2,5,0,0,0,95,40,36,64,71,14,99],[1022,1,0,3,1,0,1,3,43,42,59,6,2,77,91],[1023,0,0,0,1,0,1,1,14,40,92,91,60,98,56],[1024,0,2,3,5,4,0,0,20,40,15,52,90,5,74],[1025,1,1,3,2,2,0,2,61,69,69,39,13,7,79],[1026,1,3,0,4,1,0,0,61,93,92,22,94,92,11],[1027,1,1,1,1,2,0,4,95,93,69,91,100,90,71],[1028,1,1,3,1,2,3,2,43,58,97,96,50,96,25],[1029,1,1,0,3,3,0,1,6,99,87,87,77,66,89],[1030,1,1,1,1,6,2,2,82,44,5,22,-1,4,83],[1031,0,2,1,5,3,4,2,29,1,83,2,36,77,18],[1032,1,1,3,2,0,1,2,61,40,15,76,15,2,95],[1033,0,2,0,3,1,0,0,90,3,74,46,100,81,32],[1034,0,3,0,1,4,0,1,29,40,64,96,89,47,11],[1035,0,1,1,1,2,1,1,61,44,26,6,51,15,56],[1036,1,1,1,5,0,4,2,10,40,36,87,24,35,42],[1037,1,0,2,2,6,0,2,6,40,53,46,3,96,71],[1038,0,1,1,4,0,4,1,33,40,78,27,23,69,11],[1039,0,1,0,3,0,2,1,71,-1,41,93,-1,14,9],[1040,0,1,1,4,2,0,1,61,40,97,76,91,89,42],[1041,0,1,0,3,0,2,3,61,3,26,70,100,55,56],[1042,0,2,3,5,0,4,2,61,40,31,14,7,27,68],[1043,1,1,1,3,1,1,2,6,58,59,14,62,64,47],[1044,1,1,3,2,2,4,4,14,40,31,52,19,46,83],[1045,1,2,0,4,4,0,2,0,46,18,46,68,9,83],[1046,1,2,3,2,4,4,1,10,75,31,17,44,66,42],[1047,1,3,0,5,0,1,1,52,40,8,46,100,20,4],[1048,0,1,2,1,0,3,2,98,40,46,76,92,64,9],[1049,0,1,1,4,0,4,2,3,52,100,87,43,96,68],[1050,0,2,3,5,4,4,1,14,74,59,70,43,72,29],[1051,0,0,1,2,1,3,2,61,70,46,14,51,22,99],[1052,1,2,1,4,3,0,1,90,40,8,14,68,9,77],[1053,1,0,3,4,0,4,1,61,67,64,91,18,79,32],[1054,0,3,1,4,0,4,3,38,74,69,10,75,72,47],[1055,0,1,0,5,0,4,3,61,40,97,52,92,83,64],[1056,0,1,0,3,0,2,2,61,93,74,91,85,72,64],[1057,1,1,2,5,0,4,1,1,40,92,39,25,88,99],[1058,1,3,0,2,4,1,1,1,3,36,58,100,19,83],[1059,0,1,1,2,3,2,1,33,40,78,76,23,50,89],[1060,0,1,2,4,0,2,0,38,40,92,52,64,100,4],[1061,0,1,3,4,0,1,0,71,40,74,52,83,43,99],[1062,1,2,0,3,3,0,0,14,40,74,52,15,20,51],[1063,1,0,1,4,1,4,4,90,95,59,33,4,47,79],[1064,0,0,1,4,2,4,4,82,60,74,58,64,15,32],[1065,0,1,1,2,0,4,2,38,88,31,76,36,38,29],[1066,1,2,0,2,2,1,1,82,-1,12,39,-1,14,47],[1067,0,2,0,1,4,0,0,33,69,78,39,0,55,56],[1068,1,2,1,4,0,1,0,33,67,95,70,11,86,42],[1069,1,1,1,4,5,0,2,0,45,6,33,58,4,100],[1070,1,2,0,3,3,0,0,61,64,4,10,8,43,47],[1071,1,3,0,2,4,0,0,99,75,83,76,-1,74,7],[1072,0,0,1,1,0,2,4,43,44,31,22,89,13,68],[1073,0,3,2,2,1,0,1,90,70,53,39,50,25,60],[1074,1,2,2,2,1,1,1,14,74,46,76,78,88,47],[1075,1,2,0,2,2,3,2,82,-1,83,64,-1,79,74],[1076,1,1,0,4,3,0,1,71,40,92,17,100,72,95],[1077,1,3,1,4,4,4,0,29,42,69,8,100,83,29],[1078,1,1,3,4,0,3,0,71,42,95,99,36,50,95],[1079,0,3,2,4,4,2,1,71,83,46,27,100,64,51],[1080,0,2,1,4,2,1,0,20,93,83,39,56,46,91],[1081,1,2,3,4,0,2,1,82,91,100,76,86,95,11],[1082,1,1,2,1,0,0,2,43,94,69,52,100,6,100],[1083,0,2,3,5,0,4,3,6,52,78,39,92,86,4],[1084,1,1,1,2,2,4,4,29,40,36,33,38,74,89],[1085,1,0,2,2,3,1,1,14,69,74,33,8,22,97],[1086,1,1,3,2,3,1,2,71,40,53,46,64,64,51],[1087,1,2,2,5,1,0,1,61,80,83,52,36,98,64],[1088,1,2,0,3,3,2,0,61,99,41,87,93,58,51],[1089,1,3,0,2,4,0,0,10,71,78,46,94,92,98],[1090,1,2,0,2,6,0,0,1,64,8,3,10,32,94],[1091,0,3,1,4,4,1,1,61,40,2,6,50,1,42],[1092,1,1,1,4,0,4,4,52,97,95,76,88,95,18],[1093,1,2,1,1,1,2,1,99,56,1,52,23,3,21],[1094,1,1,0,4,0,1,3,98,40,69,58,50,32,89],[1095,0,0,3,1,3,0,3,20,57,22,17,91,41,60],[1096,1,1,0,2,3,0,1,14,40,3,17,88,7,94],[1097,1,2,1,4,2,0,1,10,95,64,52,15,69,25],[1098,1,1,4,4,3,0,0,61,54,95,58,10,93,68],[1099,1,2,3,5,0,4,3,10,40,69,58,18,83,47],[1100,0,1,0,2,0,1,1,71,40,83,82,15,74,7],[1101,0,0,1,2,6,4,4,71,3,18,33,10,12,60],[1102,0,1,1,1,3,0,0,90,40,26,8,36,19,77],[1103,1,0,0,2,1,3,4,14,64,5,39,64,11,56],[1104,1,2,0,2,6,0,2,61,40,12,58,36,5,91],[1105,1,0,2,2,5,0,4,61,76,10,52,61,11,94],[1106,0,0,0,4,0,4,2,90,40,46,96,100,35,60],[1107,0,1,0,5,0,3,1,52,40,69,58,36,35,51],[1108,1,2,0,3,1,0,4,61,45,31,17,6,47,42],[1109,0,2,1,2,2,3,2,33,40,53,17,25,58,7],[1110,0,2,1,5,0,4,1,61,1,41,17,50,55,15],[1111,0,2,1,2,2,4,3,3,40,95,87,21,90,25],[1112,0,3,0,3,4,2,2,43,53,8,14,54,24,37],[1113,1,2,0,5,1,4,1,52,40,69,99,3,77,7],[1114,0,2,1,4,0,3,0,25,40,100,70,74,95,29],[1115,1,1,0,2,0,0,1,20,40,18,33,86,32,71],[1116,0,0,3,0,3,0,2,52,48,5,22,74,24,32],[1117,0,1,0,5,2,0,0,82,40,53,64,50,18,42],[1118,0,0,1,4,3,0,0,3,40,31,17,1,64,64],[1119,0,1,0,1,2,0,2,14,83,78,91,15,47,94],[1120,0,1,1,2,0,2,4,52,86,87,82,27,69,51],[1121,1,2,1,3,3,1,1,71,57,36,64,74,24,51],[1122,0,0,3,4,3,2,2,14,80,46,87,69,32,74],[1123,1,2,3,4,0,4,3,3,52,12,82,6,17,89],[1124,1,1,0,2,1,0,1,61,-1,92,46,-1,84,56],[1125,0,1,1,4,2,1,3,61,75,74,17,44,64,51],[1126,1,2,2,2,0,4,2,0,87,87,96,7,79,18],[1127,0,2,1,2,0,2,0,38,73,87,46,15,86,9],[1128,1,0,3,4,2,4,4,33,40,87,58,36,20,95],[1129,1,2,1,4,0,4,1,90,57,15,82,15,25,71],[1130,1,0,0,4,0,1,2,6,69,69,14,78,46,97],[1131,0,1,0,4,1,1,1,95,76,46,87,20,38,94],[1132,1,2,1,5,2,3,1,33,40,59,87,52,61,64],[1133,1,3,1,4,4,1,1,52,40,31,4,10,61,32],[1134,1,1,0,4,0,4,4,20,-1,12,27,-1,9,68],[1135,0,2,1,2,2,0,0,61,44,26,4,83,13,21],[1136,0,0,1,2,5,3,4,25,40,53,52,86,61,86],[1137,0,2,1,5,4,2,0,95,40,46,33,70,12,83],[1138,0,1,0,4,0,2,0,82,40,53,87,94,100,4],[1139,1,3,1,4,1,4,4,38,40,69,98,74,72,4],[1140,0,2,1,4,0,4,1,14,86,31,46,19,27,21],[1141,0,0,0,4,1,3,2,43,40,53,58,36,61,42],[1142,0,2,3,1,0,2,1,6,45,26,33,78,8,79],[1143,1,2,0,5,0,4,2,14,64,83,52,52,90,91],[1144,0,2,0,2,0,1,2,52,98,1,8,90,35,47],[1145,1,1,1,4,1,1,0,20,-1,36,52,-1,72,37],[1146,0,0,0,2,1,3,4,61,40,92,70,72,61,7],[1147,0,1,2,3,2,3,1,61,40,97,4,23,95,97],[1148,1,1,0,4,0,4,2,61,74,31,39,50,18,83],[1149,0,0,0,2,5,4,2,10,40,69,52,76,46,83],[1150,0,0,0,1,3,4,4,43,53,53,14,6,24,74],[1151,0,2,0,2,0,3,2,43,69,31,39,69,64,56],[1152,0,0,2,0,3,0,4,33,57,59,27,13,72,60],[1153,1,1,1,4,0,3,0,52,60,31,87,11,47,56],[1154,1,1,1,2,0,1,2,82,-1,83,39,-1,77,71],[1155,1,2,2,4,1,2,1,0,81,31,6,39,55,42],[1156,0,1,0,5,0,4,3,25,40,26,52,39,24,56],[1157,1,1,2,2,1,1,0,61,53,64,4,2,74,42],[1158,0,1,2,1,0,1,4,61,86,26,46,100,27,15],[1159,1,3,1,4,4,1,0,29,60,99,64,100,93,21],[1160,0,0,0,2,1,2,0,61,84,6,58,50,22,56],[1161,1,1,0,4,0,2,2,82,95,36,46,7,43,83],[1162,0,2,3,4,0,4,1,43,42,46,46,17,50,21],[1163,0,2,1,1,3,0,1,99,40,0,17,85,2,95],[1164,0,3,1,5,3,0,0,43,55,87,82,75,93,32],[1165,1,1,1,4,6,3,3,52,40,64,97,94,43,95],[1166,1,0,0,2,2,2,3,38,71,59,39,19,4,89],[1167,0,1,0,1,0,2,2,0,97,46,3,60,3,100],[1168,0,1,2,4,0,1,0,82,71,64,27,50,53,47],[1169,1,2,1,2,0,4,1,33,96,59,46,74,83,60],[1170,1,0,1,2,6,2,4,20,93,69,27,23,64,83],[1171,0,1,1,2,1,1,2,43,40,69,76,36,61,51],[1172,0,3,2,4,0,2,1,71,40,31,14,36,38,9],[1173,1,3,1,4,3,1,1,61,42,53,96,50,24,68],[1174,1,2,2,4,3,0,0,52,66,92,46,72,84,47],[1175,1,1,1,3,1,4,3,61,40,64,82,77,79,37],[1176,0,1,0,2,2,1,1,43,83,59,22,77,74,86],[1177,1,3,1,4,4,3,1,52,64,15,52,68,84,37],[1178,1,0,1,4,3,1,4,43,75,12,27,74,30,71],[1179,0,3,1,5,4,2,2,25,96,87,33,36,64,74],[1180,1,3,3,2,2,4,1,82,40,97,10,3,81,18],[1181,1,0,1,5,0,1,2,14,40,83,3,21,92,64],[1182,0,2,2,1,0,2,1,71,40,36,39,80,3,32],[1183,1,2,0,4,4,1,1,52,59,12,17,84,24,71],[1184,0,1,1,1,0,1,0,99,40,12,58,36,53,4],[1185,1,1,1,4,2,1,1,52,40,18,64,36,47,89],[1186,1,1,2,2,2,1,2,71,63,3,70,84,1,83],[1187,0,0,2,2,0,4,2,29,53,53,10,27,64,56],[1188,0,0,1,2,3,0,1,71,40,5,70,11,24,37],[1189,1,1,4,1,3,2,3,52,40,10,27,77,20,86],[1190,1,1,0,3,3,1,1,10,40,46,14,88,10,83],[1191,0,2,1,1,2,3,1,61,1,64,22,100,47,86],[1192,0,1,4,2,0,0,2,43,87,22,27,63,41,71],[1193,0,1,1,4,0,2,2,14,71,10,46,58,53,42],[1194,0,1,0,4,1,0,0,10,40,64,14,61,66,99],[1195,1,1,0,4,1,1,1,6,40,74,33,100,72,71],[1196,1,1,0,4,0,4,3,90,83,83,87,66,58,25],[1197,1,2,2,3,1,4,4,95,77,12,52,54,13,51],[1198,1,1,0,3,1,2,3,14,85,31,64,36,98,21],[1199,0,2,2,5,2,4,0,90,83,69,91,36,99,37],[1200,0,1,0,5,3,2,1,82,42,78,99,60,83,7],[1201,0,1,3,4,3,3,0,10,1,12,64,90,38,99],[1202,0,2,0,5,0,4,2,71,40,15,76,-1,50,47],[1203,0,0,1,4,2,1,1,38,44,26,46,17,9,56],[1204,1,0,1,5,5,4,2,29,62,74,64,38,64,98],[1205,0,2,1,2,2,0,1,29,85,53,17,50,55,25],[1206,1,3,3,1,0,1,0,61,77,3,46,50,9,60],[1207,1,1,0,5,0,4,1,82,-1,22,64,100,79,86],[1208,1,1,1,4,0,4,4,71,74,64,76,77,20,29],[1209,1,3,0,1,4,0,1,95,84,83,33,64,88,18],[1210,1,1,0,4,6,4,3,52,-1,15,39,-1,55,60],[1211,0,1,2,3,1,0,0,99,40,5,1,87,35,91],[1212,0,1,0,3,0,3,4,6,40,92,99,41,61,91],[1213,1,2,3,4,2,0,0,25,-1,97,87,-1,50,56],[1214,0,1,2,2,0,2,2,95,93,36,33,82,3,42],[1215,1,2,0,5,2,3,1,33,61,69,46,7,47,95],[1216,0,3,0,4,4,2,1,61,40,97,64,4,83,7],[1217,1,2,1,3,0,4,4,14,56,64,70,8,89,32],[1218,0,1,0,2,2,3,3,14,52,87,91,10,79,7],[1219,0,2,3,1,4,2,2,71,80,12,33,54,38,37],[1220,0,0,0,1,3,1,2,61,93,3,14,92,1,79],[1221,0,0,0,3,1,0,1,61,40,5,14,36,8,79],[1222,0,0,1,2,5,1,4,71,40,31,46,41,13,42],[1223,1,1,3,5,1,4,1,20,42,78,97,24,50,60],[1224,1,2,2,4,0,4,1,61,40,22,27,85,61,37],[1225,0,3,3,5,2,3,0,33,40,5,82,50,38,4],[1226,1,2,0,3,0,3,3,29,-1,74,76,-1,47,42],[1227,1,1,0,4,0,1,4,99,58,5,64,56,27,64],[1228,0,1,1,4,2,4,2,20,52,22,52,58,66,97],[1229,1,1,0,2,1,3,1,52,74,59,97,50,41,71],[1230,0,1,2,4,0,1,4,3,77,2,46,41,2,42],[1231,1,2,3,5,3,0,0,90,40,36,6,36,50,25],[1232,0,0,0,4,0,1,3,14,94,15,87,-1,27,74],[1233,0,1,0,4,3,0,0,38,40,26,64,63,41,64],[1234,0,0,0,2,0,2,3,98,40,5,58,44,9,18],[1235,0,3,3,4,3,0,0,71,63,36,17,74,86,15],[1236,0,2,1,4,0,2,0,29,3,87,87,27,50,4],[1237,1,0,2,2,3,0,1,71,67,22,0,100,35,29],[1238,1,2,2,1,4,0,1,43,99,6,70,90,15,7],[1239,0,0,0,4,0,3,0,52,55,18,14,12,79,56],[1240,0,0,0,1,0,4,3,25,40,15,87,53,81,71],[1241,1,2,0,4,0,4,0,6,40,53,70,36,58,64],[1242,0,1,1,1,0,4,2,25,40,2,52,36,9,94],[1243,1,2,3,4,1,1,0,98,40,31,27,100,3,77],[1244,0,1,1,4,1,4,2,71,-1,36,70,-1,35,56],[1245,0,2,1,2,3,2,1,43,40,78,46,4,86,18],[1246,1,1,0,4,1,2,4,20,90,78,91,39,12,37],[1247,0,1,2,4,0,3,0,95,40,46,39,75,43,21],[1248,0,2,2,1,0,1,1,29,40,69,33,74,64,56],[1249,1,2,0,1,3,0,0,82,40,6,27,84,22,100],[1250,1,1,0,2,0,4,2,10,48,53,93,50,69,83],[1251,1,0,0,5,0,3,2,3,40,87,52,36,46,74],[1252,0,1,0,4,0,3,2,33,-1,10,6,-1,50,15],[1253,1,1,0,4,0,1,2,61,87,74,82,36,43,37],[1254,0,0,2,3,1,2,2,52,77,22,91,10,38,25],[1255,0,1,1,4,0,3,0,14,52,22,39,36,53,15],[1256,1,1,2,2,0,2,2,82,46,46,82,56,15,77],[1257,0,0,2,0,3,2,4,3,42,59,64,1,13,98],[1258,0,0,1,1,5,1,2,82,96,12,22,53,11,71],[1259,0,0,0,1,2,2,4,71,52,31,93,54,27,51],[1260,1,2,3,4,3,4,1,25,40,87,64,88,93,91],[1261,0,1,1,5,0,4,3,14,92,64,70,60,64,18],[1262,0,1,1,2,0,2,0,6,62,8,64,55,6,97],[1263,0,2,3,4,2,2,1,71,64,74,96,-1,77,91],[1264,0,0,1,2,3,1,3,90,-1,92,39,-1,19,89],[1265,1,2,1,2,2,4,2,52,40,22,82,85,64,64],[1266,0,1,0,2,3,1,1,61,52,8,1,1,3,97],[1267,0,3,0,2,2,2,0,82,-1,12,39,-1,14,51],[1268,0,2,0,2,0,1,0,71,69,18,58,15,11,9],[1269,1,2,0,4,2,2,2,43,44,46,64,36,81,25],[1270,1,0,0,3,1,4,3,25,52,26,52,36,19,71],[1271,1,1,2,1,0,0,2,90,52,99,39,7,100,15],[1272,1,3,3,3,4,2,1,6,-1,41,22,-1,30,37],[1273,0,2,0,2,0,3,1,82,67,74,82,10,88,91],[1274,1,1,0,4,1,1,1,52,40,83,39,62,50,42],[1275,0,0,1,4,0,4,0,1,69,4,87,20,90,4],[1276,1,1,2,2,2,2,0,90,80,64,64,15,61,15],[1277,1,1,1,3,2,2,3,43,76,83,46,25,86,97],[1278,0,1,1,2,0,1,0,1,80,59,46,44,50,79],[1279,0,1,1,2,3,1,3,90,83,22,46,71,10,91],[1280,1,2,1,3,0,1,0,98,40,15,64,36,55,79],[1281,1,1,2,2,5,1,1,3,85,74,33,60,86,99],[1282,1,3,2,3,1,1,2,71,-1,46,14,3,66,7],[1283,0,0,1,4,0,4,2,10,83,31,58,60,38,42],[1284,1,2,1,4,4,2,1,71,40,78,76,15,84,9],[1285,0,0,2,2,5,3,4,82,59,41,46,3,58,42],[1286,0,1,3,1,0,1,0,61,40,87,87,36,86,25],[1287,0,1,1,4,3,0,0,90,69,83,22,58,77,94],[1288,0,0,1,4,2,2,3,20,92,59,99,2,38,60],[1289,0,1,1,3,3,0,2,71,42,18,33,74,27,74],[1290,1,1,3,5,5,4,2,90,40,59,39,36,77,83],[1291,0,0,2,2,5,4,4,43,86,26,58,39,41,56],[1292,1,0,1,1,5,2,3,33,40,97,27,70,83,68],[1293,1,3,0,3,1,2,3,10,55,59,76,19,61,37],[1294,0,0,0,2,5,0,1,82,77,83,46,36,9,25],[1295,1,2,1,4,4,1,1,43,93,59,33,79,50,51],[1296,1,2,1,2,2,0,0,90,77,83,33,77,89,68],[1297,0,3,2,4,0,4,1,71,40,78,87,75,72,7],[1298,1,1,3,2,0,4,1,52,40,18,39,51,61,47],[1299,1,1,0,2,2,1,2,29,88,59,70,38,50,95],[1300,0,3,0,5,1,3,4,52,3,8,6,71,17,11],[1301,1,1,0,1,1,3,4,71,40,100,99,94,98,47],[1302,0,1,1,4,0,3,0,95,100,92,99,88,77,51],[1303,1,2,0,4,3,0,1,43,55,46,3,89,15,18],[1304,0,2,0,5,2,4,1,38,40,74,17,12,72,15],[1305,1,1,3,5,1,1,1,29,40,31,52,74,46,94],[1306,0,1,1,4,0,2,3,82,52,41,70,24,17,56],[1307,0,2,1,5,2,4,3,33,57,97,76,61,96,15],[1308,1,2,0,4,1,2,1,61,40,95,76,54,12,64],[1309,0,1,1,4,0,1,3,14,44,53,39,42,20,74],[1310,1,0,0,2,5,3,4,10,89,64,93,36,79,68],[1311,1,1,2,4,3,1,1,10,44,22,3,90,6,99],[1312,0,1,0,2,0,1,2,33,88,74,96,91,13,42],[1313,1,2,2,1,2,2,1,29,-1,92,91,-1,69,32],[1314,0,1,0,1,3,1,2,43,80,36,1,86,13,7],[1315,0,1,1,4,0,4,1,82,55,69,91,18,38,83],[1316,1,2,2,3,4,0,2,61,74,74,46,50,86,86],[1317,1,1,0,5,0,2,1,71,3,18,17,56,27,42],[1318,1,1,2,3,1,3,3,1,-1,78,96,-1,1,95],[1319,1,1,3,5,1,2,3,52,40,59,70,74,61,51],[1320,0,2,2,2,0,2,2,0,58,22,98,63,17,86],[1321,1,2,0,4,6,4,3,3,75,12,70,69,18,86],[1322,0,1,1,1,0,2,2,29,58,83,82,21,86,29],[1323,0,2,0,4,0,3,2,71,40,53,27,81,53,47],[1324,1,2,2,5,0,3,1,38,40,83,91,43,99,25],[1325,0,0,1,4,0,3,3,82,40,74,100,60,93,4],[1326,1,1,1,5,3,2,2,6,83,83,46,2,83,86],[1327,1,2,0,5,2,0,0,25,40,31,17,18,99,11],[1328,0,2,3,5,0,4,3,52,83,46,96,68,72,68],[1329,1,0,0,1,0,1,1,61,3,41,87,2,7,71],[1330,1,2,3,2,0,2,0,3,40,92,46,1,88,32],[1331,1,3,3,5,0,1,0,33,52,99,33,23,92,18],[1332,0,1,3,1,3,0,1,61,76,18,52,67,15,64],[1333,1,1,1,4,0,2,1,10,3,83,82,13,72,42],[1334,1,0,2,5,0,3,1,71,40,10,87,12,35,56],[1335,1,1,0,4,2,1,3,90,-1,22,22,-1,20,86],[1336,1,2,2,4,0,4,1,43,3,6,46,88,6,15],[1337,1,1,2,4,1,1,1,33,40,59,17,64,4,89],[1338,0,0,0,4,2,1,1,90,72,64,17,54,38,71],[1339,1,2,1,3,2,0,0,82,53,74,87,85,69,64],[1340,0,1,1,4,0,4,2,90,40,92,76,7,98,18],[1341,0,1,3,2,0,4,1,20,40,59,22,-1,61,91],[1342,0,3,0,4,0,2,2,82,40,46,14,91,25,37],[1343,0,1,3,4,0,4,3,20,40,46,33,64,53,47],[1344,1,1,1,3,0,4,1,43,40,59,46,36,90,77],[1345,0,0,1,4,3,4,2,43,40,64,8,70,81,83],[1346,0,2,2,4,0,4,1,52,40,87,70,36,98,4],[1347,0,2,1,4,0,2,0,25,40,3,17,19,30,71],[1348,1,2,0,4,4,2,0,43,83,99,33,64,86,64],[1349,1,3,0,4,1,4,3,71,40,3,10,64,4,42],[1350,0,1,1,4,0,4,1,71,40,10,39,53,10,15],[1351,0,0,0,4,0,1,1,29,40,31,39,66,3,89],[1352,0,1,0,3,3,0,1,29,80,1,10,36,9,91],[1353,1,2,1,4,0,2,1,33,87,95,76,39,66,71],[1354,1,2,0,3,4,0,0,61,90,83,27,36,86,32],[1355,0,1,0,1,2,1,1,38,46,69,14,68,58,25],[1356,0,2,0,3,3,0,0,90,60,36,22,42,53,56],[1357,0,1,1,1,1,1,1,43,40,83,39,39,79,74],[1358,1,2,2,4,0,4,2,82,-1,74,6,-1,81,15],[1359,0,2,3,3,1,3,3,90,-1,8,6,-1,20,51],[1360,1,2,0,5,6,0,1,61,44,53,82,60,53,71],[1361,0,2,1,2,2,0,0,71,64,92,52,50,43,4],[1362,0,0,2,2,2,3,2,71,55,78,52,17,43,15],[1363,1,2,2,1,0,2,1,10,40,31,33,55,72,64],[1364,0,3,2,5,0,2,1,61,46,74,93,5,88,4],[1365,1,0,1,5,0,4,1,98,76,18,76,66,6,56],[1366,0,3,0,1,2,0,0,38,58,92,33,51,86,29],[1367,1,0,0,3,2,1,3,25,40,92,33,27,61,89],[1368,0,1,2,2,3,1,2,10,40,53,4,6,55,64],[1369,0,2,3,4,0,4,1,10,90,59,64,41,25,83],[1370,1,2,1,3,3,0,0,33,44,4,17,100,46,86],[1371,1,1,3,2,1,4,3,52,40,78,96,8,69,47],[1372,1,1,0,4,2,4,1,14,96,41,82,-1,43,47],[1373,0,1,0,1,1,2,1,14,-1,41,27,-1,32,56],[1374,1,2,1,2,4,0,3,52,40,10,14,66,8,60],[1375,1,2,3,4,1,0,1,3,40,31,52,75,86,42],[1376,1,3,0,5,4,0,0,38,88,99,64,16,90,15],[1377,0,2,0,4,2,2,2,38,80,41,52,87,9,25],[1378,0,2,0,2,0,2,3,10,70,74,39,69,32,71],[1379,1,1,1,4,6,4,2,6,40,31,14,3,41,83],[1380,1,1,3,5,0,4,0,29,40,18,70,25,46,15],[1381,1,0,1,4,6,4,3,90,40,36,87,79,72,42],[1382,1,0,1,1,2,0,2,82,40,83,39,86,83,79],[1383,1,0,0,4,0,1,2,61,40,53,87,17,93,79],[1384,1,2,3,4,0,4,1,43,95,46,27,82,17,68],[1385,0,3,3,5,0,1,0,61,44,83,87,70,92,15],[1386,0,1,1,2,0,4,3,20,87,95,96,15,50,7],[1387,1,0,0,1,3,0,2,43,83,78,64,17,53,64],[1388,0,1,3,3,0,4,2,71,71,97,8,91,98,4],[1389,1,3,0,2,4,0,0,90,40,22,22,100,22,11],[1390,1,2,1,4,0,3,1,90,40,87,17,23,72,47],[1391,1,1,2,5,2,4,3,52,40,10,82,44,30,47],[1392,1,3,1,5,4,4,2,33,83,3,46,68,18,68],[1393,0,2,0,4,2,2,4,52,58,83,97,80,43,64],[1394,0,1,1,4,0,3,3,52,40,18,39,71,13,56],[1395,0,0,2,4,0,4,4,90,40,36,0,85,69,56],[1396,0,1,0,4,0,2,0,71,52,15,58,79,30,64],[1397,1,3,2,1,0,1,0,61,40,92,82,2,9,42],[1398,1,2,0,2,1,2,3,0,91,64,6,89,58,68],[1399,0,3,3,2,1,0,0,71,67,53,58,15,50,56],[1400,1,0,2,2,5,4,4,14,40,59,70,1,58,89],[1401,1,2,0,0,4,0,1,71,40,5,98,75,1,94],[1402,0,3,0,4,4,3,1,20,61,53,6,68,81,29],[1403,1,1,0,4,0,1,0,10,40,59,91,36,55,97],[1404,0,0,2,1,1,4,3,61,77,78,82,24,47,37],[1405,0,1,0,4,0,3,2,14,90,95,52,62,92,21],[1406,0,0,2,2,3,4,3,99,40,83,70,43,58,56],[1407,0,1,0,4,2,2,1,82,-1,95,82,-1,89,15],[1408,0,2,1,4,2,4,2,98,44,53,87,25,6,99],[1409,0,0,0,4,2,0,0,82,40,87,52,88,74,91],[1410,0,0,2,1,3,2,1,43,57,26,22,66,12,77],[1411,1,3,2,3,4,0,0,20,67,97,52,37,90,21],[1412,1,1,2,4,1,1,2,10,66,53,17,4,47,79],[1413,0,1,0,4,0,1,0,90,40,31,64,78,61,29],[1414,1,2,1,5,3,4,3,38,40,59,17,15,47,18],[1415,0,0,3,1,0,2,2,20,80,78,39,23,69,9],[1416,0,1,1,4,0,4,4,90,65,83,52,27,53,4],[1417,1,1,0,2,0,4,1,6,-1,2,87,-1,1,9],[1418,1,1,0,4,0,4,2,71,53,8,70,24,84,9],[1419,1,0,1,1,3,3,1,38,42,69,22,68,46,89],[1420,1,1,4,3,6,4,1,52,44,46,58,80,47,77],[1421,0,2,1,4,2,4,1,90,53,10,22,17,18,83],[1422,1,3,0,2,4,0,1,82,40,69,39,53,66,29],[1423,0,2,0,3,0,2,3,82,70,59,10,23,35,25],[1424,1,1,2,3,0,4,3,52,45,69,52,6,47,68],[1425,1,2,1,4,2,4,1,82,52,95,70,60,74,15],[1426,0,1,0,2,3,1,2,52,40,36,6,74,35,56],[1427,1,3,0,1,1,1,0,90,40,95,87,36,27,91],[1428,1,3,3,1,4,2,4,25,100,5,91,66,7,21],[1429,1,0,0,2,3,2,1,52,40,59,58,44,17,56],[1430,1,1,0,4,0,1,1,33,80,92,52,36,41,94],[1431,1,2,1,3,0,3,1,25,40,99,96,64,99,47],[1432,1,0,2,4,1,3,3,90,66,59,17,38,58,99],[1433,0,0,1,1,0,3,4,38,40,26,39,75,50,47],[1434,1,1,3,2,0,3,4,14,40,31,91,3,50,42],[1435,1,1,1,3,0,2,1,38,3,83,76,19,74,21],[1436,0,0,0,1,3,2,4,71,40,26,27,74,22,97],[1437,1,2,0,4,4,3,1,52,44,59,27,36,9,21],[1438,0,1,0,2,3,3,2,14,64,74,76,62,79,91],[1439,0,1,1,4,0,4,1,33,90,64,76,66,53,32],[1440,1,2,3,3,4,4,1,71,40,74,93,41,84,25],[1441,0,0,2,4,1,4,3,71,85,53,64,41,10,99],[1442,0,3,3,4,4,1,1,52,83,78,82,44,77,29],[1443,1,1,2,2,3,0,0,14,48,22,46,77,46,98],[1444,0,1,0,4,0,4,3,3,84,41,10,36,25,32],[1445,1,0,1,2,5,3,1,71,84,26,14,58,32,42],[1446,1,1,2,4,0,1,0,33,40,10,64,36,64,71],[1447,1,0,1,4,1,1,1,14,-1,53,46,-1,53,86],[1448,0,0,2,4,5,1,2,61,40,26,33,15,66,77],[1449,1,0,2,3,5,2,4,29,40,69,97,44,2,83],[1450,0,1,3,2,3,1,3,1,40,64,76,79,96,68],[1451,0,2,1,1,1,3,3,25,40,31,70,1,27,42],[1452,0,1,1,2,0,4,2,10,40,46,27,100,58,32],[1453,1,2,0,3,1,1,1,52,87,31,33,77,19,51],[1454,1,0,3,2,5,4,3,38,60,59,91,56,53,47],[1455,1,0,0,4,0,0,0,61,93,92,97,13,30,60],[1456,0,1,0,1,0,1,0,29,40,83,87,92,84,4],[1457,1,2,2,5,0,4,1,43,94,78,99,1,19,51],[1458,0,3,3,5,0,4,4,43,97,36,39,86,13,56],[1459,0,0,0,2,1,1,1,3,40,78,93,27,86,77],[1460,0,0,0,4,0,1,3,6,90,74,70,15,61,94],[1461,1,1,1,4,0,0,1,6,40,64,82,-1,22,11],[1462,1,1,2,3,0,3,3,10,40,78,82,2,90,42],[1463,0,1,2,2,0,0,1,99,40,4,70,69,11,99],[1464,0,3,0,2,4,1,0,14,83,36,4,36,61,21],[1465,0,0,1,4,2,4,1,71,52,74,58,60,77,29],[1466,0,2,3,4,4,3,3,52,60,53,58,39,86,4],[1467,0,3,3,4,4,1,0,52,40,26,64,50,66,42],[1468,0,1,1,2,0,4,4,61,40,8,46,58,38,15],[1469,0,1,0,5,0,2,2,14,53,18,99,3,27,37],[1470,1,1,1,5,2,4,2,25,40,87,14,41,81,94],[1471,0,1,0,1,6,2,1,82,71,87,33,50,66,77],[1472,0,1,3,1,2,0,1,52,86,64,33,63,53,56],[1473,1,1,0,3,1,1,4,38,44,87,76,75,79,4],[1474,1,1,2,1,6,3,4,25,89,69,58,85,86,94],[1475,1,0,0,3,5,1,2,3,58,12,33,36,25,68],[1476,1,1,1,1,0,1,2,71,-1,69,96,-1,25,37],[1477,0,0,0,2,5,2,1,95,40,74,33,50,74,4],[1478,0,2,0,5,0,4,3,61,40,31,87,24,53,7],[1479,1,1,0,2,2,2,4,61,40,78,82,50,43,77],[1480,0,3,1,4,4,0,1,43,40,97,22,16,50,79],[1481,0,1,0,5,0,4,4,3,83,74,93,68,81,37],[1482,0,2,2,2,3,0,0,33,69,78,76,76,61,51],[1483,1,2,1,2,2,2,2,90,83,53,22,67,25,83],[1484,0,2,1,3,0,4,4,20,57,59,8,74,61,60],[1485,1,1,0,1,6,0,3,14,80,18,14,50,10,71],[1486,1,1,0,4,0,1,4,38,-1,46,82,-1,61,47],[1487,1,0,3,4,1,1,4,6,40,15,93,50,13,37],[1488,0,2,1,4,4,1,0,33,48,69,27,21,64,37],[1489,0,1,2,2,0,2,2,6,94,92,91,100,41,60],[1490,1,2,3,2,1,1,0,29,65,69,97,2,69,83],[1491,0,0,0,4,0,3,1,71,76,26,76,3,17,42],[1492,1,1,1,0,2,0,3,29,80,12,17,16,15,91],[1493,1,1,0,4,6,3,2,43,92,87,76,6,61,83],[1494,1,2,1,2,3,0,0,71,53,31,14,62,27,51],[1495,0,2,2,3,4,4,1,20,86,83,87,25,69,37],[1496,0,0,0,4,0,3,1,38,-1,31,46,-1,46,42],[1497,0,1,1,2,3,2,3,90,40,8,58,36,53,18],[1498,0,2,0,4,1,0,1,33,40,74,64,60,61,56],[1499,0,2,1,3,0,2,1,1,40,97,87,13,81,60],[1500,0,1,0,3,0,3,3,95,56,59,33,38,13,94],[1501,0,2,1,2,3,0,0,38,90,53,33,50,24,64],[1502,0,1,1,1,0,1,3,43,45,53,91,17,13,21],[1503,0,2,0,4,0,3,3,52,52,22,91,56,58,29],[1504,0,2,0,3,4,0,0,14,63,59,2,58,92,56],[1505,1,0,2,2,2,0,2,71,-1,74,87,-1,64,89],[1506,0,1,1,2,0,1,1,82,74,41,93,50,24,74],[1507,1,1,1,4,1,4,4,33,42,8,52,54,1,68],[1508,0,1,0,2,2,2,0,61,40,31,17,91,35,51],[1509,1,1,1,3,3,4,1,90,40,74,3,84,69,97],[1510,1,0,1,1,6,2,4,52,62,10,99,28,2,99],[1511,0,2,0,4,6,1,4,38,40,83,52,19,11,37],[1512,1,2,1,2,2,0,1,61,3,5,76,88,13,47],[1513,1,1,0,5,0,4,3,6,-1,53,58,-1,98,32],[1514,1,1,3,5,0,4,3,20,40,12,70,50,41,25],[1515,1,1,1,4,0,3,0,20,40,46,64,16,35,68],[1516,0,3,0,5,4,2,0,61,46,92,17,27,58,15],[1517,0,1,0,2,0,1,4,43,58,46,46,74,74,51],[1518,0,0,3,4,5,4,4,33,40,8,8,41,30,60],[1519,0,1,0,2,2,2,1,38,75,59,46,1,38,94],[1520,0,2,0,3,0,2,0,43,55,36,14,63,38,7],[1521,0,1,1,4,0,3,1,71,40,69,39,93,64,9],[1522,0,1,3,3,3,2,3,10,40,10,14,-1,9,86],[1523,1,0,2,4,3,4,3,71,40,26,98,-1,64,79],[1524,1,3,1,2,4,0,0,61,-1,97,87,-1,83,29],[1525,1,1,2,2,6,3,3,6,59,12,82,16,9,95],[1526,0,0,0,4,0,3,2,6,65,99,96,62,64,47],[1527,1,3,0,2,0,3,2,20,84,59,64,11,19,68],[1528,0,1,2,2,2,1,0,90,58,87,64,11,77,37],[1529,0,0,1,1,3,0,3,52,84,87,76,54,83,74],[1530,0,3,3,5,1,2,1,82,40,8,46,36,15,4],[1531,1,2,2,4,0,3,3,20,62,95,82,10,89,95],[1532,1,2,0,2,3,2,3,38,40,15,2,12,8,97],[1533,0,0,0,4,1,2,1,14,40,46,22,39,58,89],[1534,0,1,0,2,0,2,2,52,52,87,93,91,79,29],[1535,1,1,2,2,1,4,4,3,98,26,87,41,5,83],[1536,1,2,0,4,0,2,0,38,40,95,91,6,27,32],[1537,1,3,1,4,4,4,0,82,40,100,52,1,100,60],[1538,0,1,0,2,3,1,2,38,73,92,52,1,72,25],[1539,1,0,0,1,0,2,0,14,-1,69,91,-1,88,56],[1540,0,2,1,4,0,3,4,29,58,41,46,68,24,51],[1541,1,0,0,1,3,0,1,1,40,36,27,19,35,74],[1542,1,2,1,3,1,3,1,98,85,18,52,50,15,68],[1543,1,1,0,2,1,3,4,1,74,22,39,2,50,25],[1544,1,1,1,4,3,2,1,33,40,59,14,20,38,74],[1545,0,1,2,2,0,4,3,71,40,22,33,21,55,4],[1546,1,1,1,4,1,0,1,61,88,78,87,87,72,79],[1547,0,0,3,2,0,2,0,61,40,74,27,20,6,74],[1548,1,0,0,4,0,3,2,10,40,92,76,21,58,60],[1549,1,1,2,2,0,0,3,61,61,53,39,39,69,71],[1550,1,1,3,4,2,1,0,71,70,97,58,60,81,89],[1551,1,3,0,2,2,2,2,25,92,87,70,58,64,60],[1552,0,0,0,1,5,3,3,61,70,15,8,25,13,77],[1553,1,3,3,1,0,2,0,90,74,36,6,90,38,56],[1554,0,2,0,2,1,1,0,71,68,95,96,74,95,47],[1555,1,0,1,3,1,1,2,90,-1,64,6,-1,61,83],[1556,1,1,0,4,2,2,0,61,71,83,91,28,79,64],[1557,0,2,0,4,0,4,1,25,86,83,82,75,79,29],[1558,0,2,2,4,0,4,3,20,-1,69,70,-1,93,42],[1559,0,2,3,4,0,4,3,20,65,2,27,78,2,86],[1560,1,0,0,4,0,1,0,52,52,46,39,43,32,79],[1561,1,1,4,3,0,1,0,52,-1,53,64,-1,90,83],[1562,0,2,1,1,0,2,2,3,-1,5,14,-1,32,42],[1563,1,1,0,4,0,4,3,61,85,5,58,6,3,68],[1564,1,2,0,2,0,3,4,71,63,5,17,8,50,42],[1565,1,3,2,4,2,0,0,14,40,64,76,60,30,74],[1566,0,0,1,4,0,2,2,33,77,74,76,71,55,32],[1567,0,1,0,4,0,3,1,20,40,69,91,41,81,60],[1568,1,1,0,1,1,1,4,20,97,59,64,92,53,64],[1569,0,1,0,1,0,2,3,14,90,18,96,36,4,94],[1570,0,0,1,2,0,4,3,3,40,41,82,56,4,95],[1571,0,1,3,4,3,3,2,82,40,69,58,83,79,4],[1572,1,1,0,4,0,4,1,20,40,59,52,84,14,77],[1573,1,0,0,2,0,2,2,82,97,41,99,39,66,83],[1574,0,0,0,4,1,3,2,71,42,59,70,61,64,94],[1575,0,0,0,2,5,2,4,90,40,1,10,36,4,37],[1576,0,3,1,5,4,2,1,82,74,31,4,36,92,94],[1577,1,2,3,4,0,3,2,90,45,36,17,7,46,64],[1578,1,2,0,4,0,2,1,82,40,83,33,82,95,9],[1579,1,3,0,2,4,1,4,71,40,36,14,50,5,74],[1580,0,0,1,1,2,1,2,33,85,83,70,-1,89,56],[1581,1,1,2,2,0,2,0,38,83,78,91,60,92,25],[1582,0,1,0,4,3,0,4,10,95,18,96,91,30,60],[1583,0,0,1,5,0,2,0,61,69,53,17,15,24,18],[1584,1,1,3,4,0,3,1,71,65,59,46,84,55,89],[1585,0,2,1,2,1,1,1,25,40,59,93,-1,50,25],[1586,0,1,1,4,0,2,1,52,-1,64,52,-1,74,68],[1587,1,2,3,3,2,2,1,90,40,95,58,66,81,51],[1588,0,2,0,4,0,4,2,33,42,36,93,50,38,74],[1589,0,2,0,4,2,0,0,52,62,26,27,36,18,60],[1590,0,1,0,2,3,2,3,82,89,64,100,8,43,42],[1591,1,0,3,2,0,1,1,61,-1,69,33,-1,30,89],[1592,1,2,0,2,3,0,1,71,90,69,33,85,22,21],[1593,1,0,0,2,0,1,0,1,62,15,70,-1,5,97],[1594,1,2,2,5,0,3,3,71,78,83,27,82,72,51],[1595,1,0,3,1,3,0,3,61,-1,46,33,-1,22,83],[1596,1,0,0,4,0,4,0,82,40,10,64,-1,18,100],[1597,1,2,3,4,0,1,4,38,89,12,82,71,17,86],[1598,0,0,1,1,3,0,0,61,-1,26,17,-1,53,94],[1599,1,1,0,2,0,2,2,38,40,41,3,100,69,79],[1600,0,1,0,0,3,0,4,71,75,83,52,38,72,74],[1601,0,2,2,5,3,4,4,82,89,10,64,62,64,71],[1602,1,0,2,1,3,0,3,71,40,10,22,41,61,86],[1603,1,3,2,1,4,1,1,52,77,46,0,19,35,18],[1604,1,2,0,4,4,2,4,82,40,69,33,26,83,47],[1605,1,1,1,4,2,4,3,0,40,78,87,100,20,98],[1606,1,0,1,4,3,0,1,10,99,59,99,81,27,68],[1607,0,1,2,3,0,3,1,6,70,22,93,68,47,79],[1608,1,1,1,2,2,1,0,71,40,83,39,87,66,77],[1609,0,3,0,4,0,3,3,61,61,26,82,27,88,4],[1610,1,1,0,2,2,3,1,29,92,78,99,10,32,91],[1611,1,1,0,4,0,4,1,3,40,41,96,15,13,15],[1612,0,3,3,5,1,3,1,33,52,41,52,68,43,29],[1613,0,1,0,2,0,2,1,43,-1,36,70,-1,47,29],[1614,0,1,3,4,0,4,0,38,42,59,58,51,88,25],[1615,1,1,1,5,1,3,1,95,40,74,64,50,25,29],[1616,1,2,3,5,0,2,2,3,-1,59,76,-1,2,11],[1617,1,2,3,4,0,4,3,6,-1,59,39,-1,72,94],[1618,1,2,2,4,0,4,1,43,60,46,46,89,74,25],[1619,0,0,0,1,3,0,3,14,-1,59,91,-1,69,74],[1620,1,1,0,5,0,4,3,71,74,95,91,21,84,25],[1621,1,1,1,1,3,0,3,6,97,26,14,75,10,71],[1622,1,3,0,3,1,1,3,38,96,53,52,74,20,21],[1623,0,1,2,5,0,3,1,82,55,18,70,13,83,42],[1624,1,1,0,1,0,2,2,52,80,31,22,88,64,74],[1625,0,1,1,1,3,2,4,95,44,46,46,79,38,32],[1626,1,3,0,4,4,3,2,90,40,22,64,80,24,4],[1627,1,0,2,4,0,0,0,25,80,92,70,15,41,89],[1628,1,3,2,2,1,1,1,52,40,31,33,50,53,25],[1629,1,1,0,5,1,3,2,38,53,95,82,10,92,32],[1630,1,2,0,1,0,2,1,61,94,64,64,45,55,51],[1631,0,3,1,4,2,0,1,25,67,36,2,91,55,60],[1632,1,0,0,4,0,4,1,33,46,78,46,61,69,68],[1633,1,1,3,4,0,2,4,61,40,92,96,2,96,4],[1634,1,2,0,3,0,4,1,14,40,46,39,10,61,51],[1635,0,0,3,5,0,4,1,14,40,41,98,8,32,74],[1636,1,3,0,3,4,0,0,71,64,36,64,19,53,21],[1637,1,0,0,2,3,0,2,95,40,46,58,6,20,68],[1638,1,0,0,1,5,3,4,6,40,8,8,60,43,83],[1639,0,0,0,4,0,2,2,82,40,46,22,58,77,42],[1640,0,1,0,4,0,3,3,52,89,53,91,20,93,15],[1641,1,2,0,3,4,2,1,14,40,64,33,83,19,71],[1642,1,2,0,4,0,2,1,82,90,46,76,18,41,56],[1643,1,1,2,3,6,4,4,95,40,5,22,36,38,77],[1644,1,2,0,4,0,4,3,71,77,64,76,60,83,97],[1645,0,1,4,4,0,4,2,61,42,6,52,58,32,9],[1646,0,1,0,4,1,1,0,43,64,100,76,25,100,42],[1647,0,2,1,2,4,4,3,38,47,59,58,18,47,47],[1648,0,2,0,2,0,2,3,52,-1,18,76,-1,18,18],[1649,1,1,4,4,0,0,0,52,40,22,33,100,50,47],[1650,0,1,2,2,2,0,0,20,44,2,64,66,9,74],[1651,1,0,1,2,5,1,4,61,92,31,58,81,30,83],[1652,1,1,2,4,0,1,0,25,97,92,27,85,2,11],[1653,0,0,0,2,0,2,1,25,60,53,8,44,22,56],[1654,0,0,1,2,5,4,3,61,92,87,2,4,96,32],[1655,1,3,0,1,4,0,1,43,92,46,91,88,19,9],[1656,0,2,2,1,0,1,1,43,96,12,91,55,38,51],[1657,0,1,0,4,0,3,2,71,40,74,87,50,83,42],[1658,0,1,2,3,3,0,1,38,40,31,8,88,18,64],[1659,0,0,2,3,5,2,3,43,96,53,14,76,74,91],[1660,1,0,2,1,3,1,1,95,40,92,76,-1,72,77],[1661,0,1,3,3,0,1,0,43,94,69,91,87,11,86],[1662,1,2,0,3,2,0,1,10,40,69,14,100,10,74],[1663,1,1,0,2,6,4,3,71,40,59,64,69,53,86],[1664,1,3,1,2,3,0,0,71,-1,92,17,-1,64,89],[1665,0,3,1,5,2,1,0,29,44,97,70,63,95,15],[1666,1,0,1,2,5,0,0,43,40,26,10,79,30,77],[1667,1,0,0,4,3,4,3,82,58,46,64,65,22,77],[1668,0,1,3,3,3,1,1,61,40,22,22,50,41,21],[1669,1,3,3,4,2,0,3,52,40,26,17,90,43,68],[1670,1,0,1,3,5,2,2,61,96,36,64,81,13,77],[1671,0,2,1,2,2,0,0,82,40,64,58,43,61,94],[1672,0,2,1,2,0,4,2,71,40,74,14,70,43,25],[1673,0,2,2,2,0,3,0,14,77,92,64,69,90,37],[1674,0,2,2,4,4,0,0,29,-1,99,33,-1,74,99],[1675,1,1,0,2,3,1,1,29,-1,8,8,-1,9,94],[1676,1,0,0,4,5,4,4,82,90,53,64,76,46,56],[1677,1,2,1,0,0,4,4,1,46,95,96,69,96,11],[1678,1,0,0,2,3,4,3,43,40,64,33,78,5,94],[1679,0,2,0,0,0,1,0,0,96,46,17,56,22,74],[1680,0,2,1,2,0,2,1,43,80,22,39,52,74,11],[1681,1,1,0,4,0,1,1,33,94,22,2,100,13,51],[1682,0,1,1,3,1,3,2,20,40,97,82,60,95,25],[1683,1,2,1,4,0,4,1,10,61,6,2,1,22,15],[1684,0,2,2,5,1,1,1,43,69,59,64,10,61,21],[1685,1,2,2,3,2,2,1,10,40,41,64,-1,46,94],[1686,1,1,0,3,3,2,1,52,87,53,100,28,35,47],[1687,1,1,0,4,6,3,3,90,42,97,82,26,84,9],[1688,1,1,0,4,0,4,3,61,40,1,8,50,0,56],[1689,1,2,0,3,3,1,1,43,56,46,46,6,61,74],[1690,0,2,1,2,3,3,1,71,40,83,52,87,74,4],[1691,1,1,2,3,0,0,0,14,56,41,58,15,19,86],[1692,1,0,2,1,1,2,2,90,-1,69,52,-1,55,83],[1693,1,2,0,5,0,3,4,52,44,83,64,41,84,18],[1694,1,0,0,2,5,1,3,1,40,5,17,60,3,95],[1695,0,2,0,5,0,3,0,61,52,41,87,8,83,51],[1696,1,0,3,2,5,3,2,6,67,31,82,75,22,95],[1697,0,2,2,4,0,4,0,38,48,53,10,27,46,29],[1698,0,0,1,1,0,0,3,14,76,64,46,93,72,83],[1699,0,0,1,4,0,2,1,33,-1,41,91,-1,35,29],[1700,0,1,1,4,0,2,1,25,40,18,33,90,43,25],[1701,1,2,0,4,3,1,4,14,73,46,76,74,22,37],[1702,0,1,1,4,0,4,2,29,75,12,93,12,27,71],[1703,1,2,0,4,4,1,1,10,40,99,58,84,96,77],[1704,0,1,3,5,3,1,0,43,-1,87,46,-1,84,89],[1705,1,0,1,4,0,4,3,82,40,87,76,15,47,56],[1706,0,0,1,1,0,3,3,29,75,92,91,3,50,79],[1707,0,1,0,5,0,1,4,20,92,53,97,91,27,51],[1708,1,2,0,4,0,2,2,20,72,41,46,80,64,21],[1709,0,1,0,3,1,0,1,71,77,59,14,18,35,47],[1710,1,2,0,5,0,2,2,20,99,8,33,100,27,68],[1711,0,1,0,4,0,4,3,71,46,59,91,21,32,37],[1712,1,1,3,2,0,2,3,61,40,100,70,74,98,21],[1713,0,2,1,5,4,4,0,29,3,26,91,50,22,74],[1714,1,2,0,3,1,1,1,52,83,36,14,50,90,7],[1715,1,2,0,4,1,1,2,52,72,78,87,67,61,86],[1716,1,2,1,2,5,2,2,71,-1,95,52,-1,100,71],[1717,0,2,1,2,5,1,4,52,48,59,27,55,72,60],[1718,0,0,1,1,3,0,2,52,84,87,87,36,22,68],[1719,1,1,1,3,1,0,2,90,78,59,33,5,17,83],[1720,0,0,2,2,1,1,3,82,-1,97,93,-1,98,7],[1721,1,1,2,4,1,4,3,29,40,41,64,94,2,56],[1722,1,1,1,4,6,4,2,38,83,53,76,36,35,64],[1723,0,1,2,2,3,1,3,71,64,97,27,83,64,83],[1724,1,1,0,4,0,2,0,0,92,6,82,-1,20,18],[1725,1,0,1,4,2,0,0,29,40,64,87,27,5,94],[1726,1,2,1,4,1,0,0,71,55,78,58,15,47,86],[1727,0,1,0,2,2,0,1,25,45,92,76,50,89,42],[1728,1,1,1,1,3,0,0,82,54,22,33,50,43,56],[1729,1,3,3,5,0,4,1,6,74,92,99,50,92,11],[1730,1,1,0,4,3,2,2,10,-1,6,58,-1,10,97],[1731,0,0,0,2,0,1,1,38,99,31,6,56,25,74],[1732,1,1,2,2,2,0,2,29,-1,74,52,-1,41,68],[1733,0,1,0,2,3,0,0,29,94,53,76,36,53,89],[1734,1,3,0,2,4,4,1,6,60,53,8,19,58,9],[1735,1,1,0,4,0,3,3,43,40,31,2,92,53,56],[1736,0,1,2,4,2,0,3,25,40,36,46,36,84,99],[1737,1,2,0,4,0,4,1,82,40,83,70,41,90,32],[1738,0,1,3,4,0,3,2,98,53,26,17,51,92,94],[1739,1,0,0,1,0,1,1,33,-1,31,87,-1,7,97],[1740,1,1,2,2,6,3,4,14,40,78,39,36,30,91],[1741,0,0,0,4,0,2,1,43,67,64,70,89,96,21],[1742,0,2,0,0,1,1,2,38,90,5,64,23,4,64],[1743,0,1,3,4,2,2,0,61,72,78,39,36,25,51],[1744,0,2,1,1,2,0,1,82,40,53,4,36,96,7],[1745,1,3,3,5,2,0,0,20,40,92,33,72,69,71],[1746,1,1,0,2,0,4,4,90,68,92,96,100,22,29],[1747,0,2,0,2,2,2,2,71,40,41,70,92,46,32],[1748,1,2,1,5,0,4,2,71,54,53,27,25,58,94],[1749,0,1,1,3,1,1,2,33,91,64,70,91,22,18],[1750,0,2,3,4,3,4,2,33,40,92,82,36,93,77],[1751,1,1,0,4,1,4,4,1,48,18,52,41,24,89],[1752,1,2,0,4,0,2,3,29,40,26,27,17,24,68],[1753,0,0,0,1,1,0,2,14,97,100,58,24,88,37],[1754,1,3,3,5,4,2,1,52,86,69,70,52,93,68],[1755,1,2,0,1,1,0,2,71,56,36,76,37,92,9],[1756,0,3,0,5,2,1,1,61,46,64,39,12,55,47],[1757,1,2,0,3,0,2,1,20,56,78,27,15,46,21],[1758,0,1,0,5,0,4,4,43,56,95,14,78,90,25],[1759,0,1,2,4,0,1,2,71,84,92,76,70,84,7],[1760,0,2,0,1,0,2,2,61,-1,22,93,-1,30,47],[1761,1,0,2,5,0,1,2,90,40,87,6,36,98,25],[1762,1,2,0,3,2,3,4,33,54,64,6,54,38,56],[1763,1,1,0,4,0,3,4,20,40,83,97,68,69,56],[1764,0,0,1,5,0,2,3,52,-1,92,91,-1,38,83],[1765,1,1,0,4,1,0,0,52,60,87,33,74,30,60],[1766,0,1,0,2,3,2,1,3,-1,41,17,-1,66,74],[1767,1,0,2,2,5,1,4,61,78,74,87,54,83,79],[1768,0,1,0,5,0,4,3,52,40,78,93,84,64,18],[1769,1,0,3,4,0,2,3,43,52,87,82,21,83,18],[1770,1,1,2,5,0,4,1,71,40,10,4,50,58,77],[1771,0,0,0,3,0,4,3,25,97,69,76,70,74,89],[1772,1,2,1,5,1,4,3,10,40,5,17,50,13,37],[1773,0,0,2,1,2,2,2,99,61,64,52,63,32,47],[1774,1,2,1,3,0,4,2,33,-1,53,70,-1,35,32],[1775,0,2,1,4,4,2,3,98,40,22,99,-1,81,15],[1776,1,1,0,2,2,3,1,3,56,92,64,12,4,89],[1777,0,1,1,2,2,0,4,95,40,59,52,100,53,64],[1778,0,2,3,4,0,4,3,38,66,41,82,36,61,47],[1779,0,1,1,2,2,2,0,82,94,53,14,67,50,51],[1780,0,1,1,4,0,4,1,90,-1,64,14,-1,64,64],[1781,0,1,3,1,0,0,0,25,40,1,52,85,2,71],[1782,0,1,0,3,0,2,2,71,40,53,82,8,58,60],[1783,1,2,2,1,4,1,2,38,53,59,46,86,20,15],[1784,0,0,1,4,5,0,1,10,-1,36,96,-1,47,60],[1785,1,2,0,1,1,1,1,52,48,87,10,100,92,29],[1786,0,2,1,2,0,3,1,38,52,87,39,82,66,29],[1787,1,1,3,1,3,1,2,20,66,64,97,8,27,47],[1788,1,3,3,5,1,4,1,25,56,41,14,41,50,77],[1789,0,1,2,3,0,4,1,71,44,41,10,52,77,42],[1790,1,1,2,2,1,0,0,52,3,64,14,36,96,86],[1791,1,2,0,4,0,4,4,38,71,46,1,52,66,11],[1792,1,3,1,5,4,3,1,43,-1,46,52,-1,55,21],[1793,1,2,0,2,2,0,1,71,55,18,27,75,10,21],[1794,0,2,3,4,0,4,1,10,40,64,70,69,27,37],[1795,1,1,2,4,0,0,0,20,-1,92,58,-1,83,97],[1796,0,1,1,4,0,1,1,82,40,97,82,18,99,21],[1797,1,1,2,4,0,4,3,20,84,69,76,87,69,37],[1798,0,2,1,4,0,4,1,71,40,74,58,43,90,42],[1799,0,1,1,3,0,1,2,20,98,18,87,87,27,64],[1800,1,1,2,3,2,1,4,90,55,41,87,66,58,71],[1801,0,2,1,5,2,4,1,82,-1,36,8,-1,66,86],[1802,0,1,1,4,3,0,0,71,42,74,22,38,43,32],[1803,1,2,0,2,2,4,2,61,95,78,91,43,93,42],[1804,1,2,1,4,5,1,3,1,-1,92,91,-1,96,29],[1805,0,1,0,4,2,2,1,95,40,59,33,92,27,51],[1806,1,2,1,5,1,2,2,14,72,31,58,83,30,60],[1807,1,0,1,4,2,0,0,61,40,74,52,23,61,60],[1808,1,3,2,3,4,1,0,61,70,46,33,53,22,71],[1809,0,0,0,1,0,1,1,95,86,31,39,68,55,64],[1810,1,2,1,4,0,2,3,95,40,74,14,52,72,29],[1811,1,1,3,1,1,0,1,43,40,36,52,60,10,89],[1812,1,1,2,4,0,2,0,29,87,83,82,50,46,83],[1813,0,1,0,5,0,4,3,61,40,22,96,27,61,7],[1814,1,0,2,3,5,4,4,52,72,15,52,85,22,64],[1815,1,2,1,4,4,2,1,71,65,69,10,36,96,60],[1816,1,2,1,4,0,4,3,14,74,69,33,36,24,71],[1817,1,2,3,4,2,3,3,82,-1,46,27,-1,72,83],[1818,1,1,0,5,6,1,1,20,68,36,64,41,10,56],[1819,0,1,2,4,0,3,2,1,83,59,82,36,84,29],[1820,1,1,0,4,0,2,0,61,40,87,70,21,92,60],[1821,1,1,1,3,0,4,1,61,40,69,46,50,92,29],[1822,1,2,1,4,0,4,1,1,75,10,87,36,15,74],[1823,0,0,1,2,1,0,4,52,40,18,27,69,27,74],[1824,0,0,1,2,5,1,3,43,98,53,46,36,55,60],[1825,1,0,0,1,2,0,1,6,-1,78,39,-1,46,91],[1826,1,1,1,5,0,2,0,14,40,18,39,50,83,51],[1827,0,1,3,5,0,4,2,25,1,22,96,100,41,60],[1828,1,1,1,4,6,2,1,82,52,92,52,16,35,83],[1829,1,0,2,4,2,1,1,52,40,92,27,80,92,32],[1830,0,2,3,3,2,3,3,29,-1,26,82,-1,58,32],[1831,1,0,0,4,0,3,1,10,40,69,52,94,32,91],[1832,0,2,3,5,0,2,0,14,-1,31,39,-1,47,37],[1833,1,0,2,2,0,4,4,43,-1,41,22,-1,18,94],[1834,1,2,1,4,4,2,0,43,88,78,27,39,95,47],[1835,1,1,3,4,0,1,0,6,40,22,4,-1,41,47],[1836,0,1,3,5,0,4,3,29,3,22,46,100,32,47],[1837,0,0,1,1,1,2,4,10,86,22,91,2,24,42],[1838,0,1,0,4,0,3,1,43,-1,36,3,-1,64,56],[1839,1,0,3,4,2,1,2,61,40,18,22,36,30,95],[1840,1,1,1,2,3,3,1,43,-1,15,46,-1,43,56],[1841,1,1,0,2,3,0,0,52,72,95,52,50,93,94],[1842,0,2,0,2,0,2,4,71,99,99,98,81,88,4],[1843,0,1,0,4,2,0,4,90,72,74,82,36,50,60],[1844,0,0,0,3,5,1,4,52,85,26,8,65,6,86],[1845,1,2,3,5,0,3,1,52,40,36,33,52,47,47],[1846,1,2,2,2,6,0,2,6,52,26,22,23,18,79],[1847,0,1,1,5,4,2,0,52,71,5,39,71,38,42],[1848,0,2,1,4,0,2,3,71,-1,69,70,-1,14,11],[1849,0,0,0,4,1,2,1,90,91,46,1,91,19,64],[1850,1,0,2,4,1,1,1,10,40,26,14,36,53,51],[1851,0,1,2,2,0,2,0,43,40,46,3,54,79,94],[1852,1,2,3,5,0,4,3,25,40,31,91,100,41,29],[1853,0,0,0,2,0,1,3,71,61,36,97,70,27,86],[1854,0,2,2,4,1,1,3,10,83,87,46,81,83,83],[1855,1,0,2,2,5,0,4,20,1,36,76,15,61,18],[1856,1,0,1,4,5,0,0,29,75,0,82,6,1,95],[1857,0,1,3,5,0,4,4,29,40,15,87,100,50,21],[1858,1,2,1,2,0,4,3,52,71,74,17,10,32,18],[1859,0,0,0,1,0,0,0,29,90,53,1,36,50,25],[1860,0,1,0,5,0,3,0,43,40,41,58,39,35,68],[1861,0,0,0,4,5,3,4,10,61,26,64,39,58,74],[1862,0,1,3,5,0,4,2,82,40,95,76,27,96,56],[1863,1,1,1,4,3,3,1,14,71,18,52,70,17,74],[1864,0,3,3,4,0,4,2,20,52,22,87,60,15,21],[1865,0,0,2,2,0,1,0,38,40,15,52,74,66,71],[1866,1,1,0,2,2,1,0,0,-1,4,17,-1,4,51],[1867,1,3,1,4,4,2,4,52,40,15,46,83,72,47],[1868,1,2,0,4,0,4,4,20,1,36,76,56,50,37],[1869,0,0,1,1,0,1,2,61,40,4,76,74,46,56],[1870,1,1,1,3,1,2,4,20,63,15,39,18,46,83],[1871,0,1,0,4,0,1,1,14,3,92,76,70,89,60],[1872,0,1,1,2,2,3,0,33,64,95,87,3,88,29],[1873,1,1,4,4,0,3,1,71,40,31,87,44,69,64],[1874,1,0,1,1,3,2,2,61,-1,41,27,-1,18,64],[1875,1,0,0,5,0,2,0,29,40,15,4,100,2,79],[1876,0,2,3,5,0,4,1,38,40,83,99,-1,46,47],[1877,1,1,1,4,1,2,4,43,48,41,46,66,61,83],[1878,0,1,2,1,1,3,4,43,96,18,33,11,38,68],[1879,1,2,0,3,2,1,1,43,40,22,52,19,27,21],[1880,0,2,2,5,0,4,3,20,52,41,58,41,89,100],[1881,1,2,0,2,4,0,0,10,1,59,64,84,27,79],[1882,0,1,3,2,0,1,1,14,40,64,10,36,4,56],[1883,1,1,0,2,0,1,2,14,78,36,27,71,61,15],[1884,0,2,2,4,0,4,2,90,40,64,46,36,79,83],[1885,0,3,0,3,0,1,0,95,40,12,33,82,11,37],[1886,0,0,0,2,1,2,0,52,77,92,46,45,86,25],[1887,0,0,1,5,3,4,3,6,83,15,39,23,53,42],[1888,0,3,2,4,2,3,1,52,-1,83,87,-1,88,47],[1889,0,1,2,3,0,1,0,52,1,31,70,41,79,64],[1890,0,1,0,2,3,3,1,61,-1,36,46,-1,46,18],[1891,1,0,1,1,1,2,3,71,63,53,46,25,41,71],[1892,0,1,2,2,0,2,1,20,-1,87,70,-1,92,21],[1893,1,0,0,2,5,4,3,10,40,36,52,82,41,97],[1894,1,2,1,2,1,4,2,29,-1,18,10,-1,11,64],[1895,0,1,1,4,0,3,4,43,-1,46,76,-1,86,7],[1896,1,3,0,5,0,3,3,25,-1,36,97,-1,41,74],[1897,0,1,3,4,0,3,1,43,-1,22,76,-1,50,51],[1898,0,1,2,1,1,0,4,43,81,74,8,94,30,79],[1899,0,1,1,4,0,0,4,52,40,31,91,68,61,11],[1900,0,2,3,3,3,0,0,29,93,97,82,56,55,94],[1901,1,1,0,4,0,4,4,43,40,74,96,68,32,83],[1902,0,2,0,4,2,4,0,71,88,53,17,41,55,74],[1903,1,1,0,5,3,4,3,29,53,74,4,81,92,71],[1904,0,1,1,4,0,2,0,3,44,87,22,85,46,68],[1905,0,2,0,4,2,4,1,61,89,99,10,75,88,77],[1906,1,0,3,2,1,1,4,38,-1,46,14,-1,38,68],[1907,1,1,3,5,0,4,2,38,40,3,14,53,22,79],[1908,1,1,0,3,1,2,2,82,55,36,82,8,8,79],[1909,1,2,2,2,0,3,3,82,40,36,3,68,17,11],[1910,1,0,0,4,0,2,2,20,61,36,97,50,74,42],[1911,1,0,3,5,0,1,2,25,-1,74,10,-1,15,11],[1912,0,1,1,4,3,3,3,38,-1,41,8,-1,72,79],[1913,1,1,2,4,0,0,0,38,-1,74,96,-1,24,97],[1914,1,1,0,2,0,2,0,38,55,87,46,39,81,29],[1915,1,0,0,2,3,3,2,61,40,69,8,23,66,98],[1916,1,1,0,3,2,4,1,14,-1,69,87,-1,14,29],[1917,1,0,2,3,0,3,2,10,40,83,100,38,83,42],[1918,0,2,0,4,3,2,1,20,53,95,82,64,77,71],[1919,0,1,2,2,0,2,4,29,53,8,10,41,50,11],[1920,0,0,0,1,3,0,2,14,-1,46,58,-1,7,29],[1921,0,0,0,1,1,1,2,90,-1,46,46,-1,72,56],[1922,1,1,0,4,2,0,1,14,-1,69,14,-1,79,86],[1923,1,2,1,4,0,4,3,82,40,53,58,52,61,11],[1924,0,0,0,1,3,1,3,1,40,22,2,60,24,99],[1925,1,2,0,2,1,0,1,25,-1,31,96,-1,38,29],[1926,1,2,2,4,3,3,1,6,46,18,76,38,19,68],[1927,0,1,0,4,0,1,0,90,40,100,82,60,100,15],[1928,1,3,0,4,4,2,0,6,95,36,39,36,22,71],[1929,1,3,0,4,2,3,1,14,-1,53,70,-1,79,83],[1930,0,0,0,2,5,3,1,90,93,22,52,-1,64,95],[1931,0,2,0,1,4,1,2,38,40,36,17,18,35,56],[1932,1,0,0,2,5,4,3,6,40,53,22,10,53,94],[1933,1,0,3,1,5,1,2,38,52,22,10,41,7,79],[1934,1,1,1,2,1,3,4,3,-1,46,93,-1,38,83],[1935,0,0,0,4,2,3,2,71,83,92,87,19,92,11],[1936,1,2,2,1,0,1,0,1,61,46,82,62,64,37],[1937,1,0,2,2,5,4,4,6,40,59,93,100,35,60],[1938,1,1,0,2,0,3,1,25,52,64,87,12,81,15],[1939,0,0,0,4,0,2,1,33,-1,15,76,-1,50,64],[1940,1,2,1,4,0,1,1,61,40,83,27,15,15,7],[1941,1,0,0,4,0,2,2,71,-1,64,39,-1,72,77],[1942,0,1,0,2,0,2,1,6,63,74,64,44,53,15],[1943,1,0,1,1,4,2,2,1,40,36,33,13,17,98],[1944,0,0,2,3,0,1,1,1,69,26,39,36,8,99],[1945,1,1,1,3,1,1,4,10,52,92,27,6,64,86],[1946,1,0,0,4,1,3,4,82,42,97,87,82,64,68],[1947,0,1,3,1,1,0,4,43,-1,53,58,-1,14,86],[1948,1,2,0,4,0,4,3,20,40,31,33,13,8,94],[1949,0,0,0,2,5,1,2,3,-1,78,99,-1,95,56],[1950,1,3,2,4,4,3,1,25,45,64,52,68,72,47],[1951,0,1,0,2,2,0,0,82,40,69,8,10,41,60],[1952,0,1,0,4,2,4,4,20,40,87,46,7,96,71],[1953,0,2,1,4,0,4,3,61,-1,74,96,-1,81,32],[1954,1,1,2,2,0,2,4,29,40,53,96,100,25,77],[1955,1,1,0,3,0,4,3,3,-1,59,52,-1,50,32],[1956,1,0,2,4,1,0,0,43,-1,26,17,-1,11,83],[1957,1,1,0,2,3,2,2,38,-1,41,87,-1,53,97],[1958,1,1,2,5,0,3,3,10,-1,74,82,-1,84,15],[1959,0,1,0,3,0,3,2,25,99,22,10,89,24,64],[1960,0,2,3,5,0,4,3,10,-1,78,22,-1,98,29],[1961,1,3,0,3,4,1,4,10,83,59,22,44,58,60],[1962,0,2,1,5,4,2,0,43,53,46,39,36,35,56],[1963,0,1,2,2,2,1,0,71,83,83,46,56,72,64],[1964,1,0,3,4,3,0,1,82,40,59,22,44,55,89],[1965,0,2,0,2,1,1,0,82,40,18,93,54,17,79],[1966,1,0,0,4,0,4,1,14,73,59,58,50,66,74],[1967,1,1,3,4,3,0,0,10,81,6,8,78,14,98],[1968,1,0,0,1,3,2,2,0,1,87,82,3,8,91],[1969,1,0,0,4,0,2,1,43,-1,83,93,-1,43,25],[1970,1,2,3,2,1,0,4,6,93,87,93,60,58,37],[1971,1,2,0,4,0,3,2,82,40,10,87,78,9,79],[1972,0,0,0,4,3,1,4,3,83,69,70,23,12,15],[1973,1,0,1,4,0,1,4,29,40,26,1,58,30,68],[1974,0,1,1,4,0,3,1,6,3,64,64,7,77,37],[1975,0,1,3,1,0,3,1,90,-1,78,3,-1,64,91],[1976,1,1,2,2,0,2,2,20,52,31,52,26,13,94],[1977,1,0,3,4,3,0,2,29,40,53,22,52,13,83],[1978,0,1,3,4,0,2,1,71,60,15,4,67,32,64],[1979,1,3,1,5,1,1,0,10,40,64,58,63,72,18],[1980,1,1,2,4,1,1,3,52,-1,97,10,-1,86,37],[1981,1,0,0,4,0,2,3,0,-1,22,6,-1,69,99],[1982,0,1,1,2,2,2,0,38,88,41,22,66,69,51],[1983,0,1,1,2,3,0,0,6,83,69,27,64,61,91],[1984,1,1,0,4,0,4,4,71,-1,18,98,-1,25,15],[1985,0,0,3,2,0,1,1,90,80,31,93,6,72,32],[1986,0,1,4,3,2,2,2,20,40,31,39,66,41,83],[1987,0,0,1,2,5,4,3,43,54,26,39,16,41,42],[1988,1,1,2,1,3,0,1,52,76,8,17,94,10,68],[1989,1,1,1,5,1,4,4,98,40,95,22,27,8,68],[1990,0,2,3,4,3,0,1,52,40,12,58,100,72,77],[1991,1,0,1,4,3,1,1,90,40,15,3,64,4,89],[1992,1,2,1,3,2,2,3,43,-1,99,52,-1,79,60],[1993,1,1,1,4,0,4,3,82,-1,87,46,-1,90,37],[1994,0,0,2,4,0,4,2,95,57,12,76,75,17,9],[1995,0,1,1,3,0,2,4,25,73,22,46,53,32,64],[1996,1,2,0,2,2,1,3,29,-1,31,46,-1,38,56],[1997,1,1,2,5,0,3,2,3,68,41,58,76,74,74],[1998,1,2,0,4,2,0,1,10,78,46,6,50,43,56],[1999,1,1,0,2,6,1,3,20,56,1,52,39,1,89],[2000,0,2,0,5,0,2,4,29,95,83,70,37,83,32],[2001,1,2,2,4,3,4,1,38,64,69,58,36,81,25],[2002,0,0,0,2,1,0,0,71,44,26,10,83,35,68],[2003,0,0,3,1,2,4,3,52,71,78,87,6,24,60],[2004,0,1,0,4,0,1,4,61,-1,26,70,-1,55,4],[2005,0,2,0,5,0,4,3,38,40,41,14,50,55,68],[2006,0,1,0,3,0,4,1,43,-1,97,39,-1,92,74],[2007,0,0,1,4,1,0,0,71,-1,15,2,-1,30,64],[2008,1,2,1,4,1,1,4,90,-1,36,76,-1,17,42],[2009,1,2,0,1,0,2,1,29,46,2,33,10,5,74],[2010,1,1,3,4,0,4,0,0,40,8,8,66,58,37],[2011,0,0,1,3,0,1,1,29,80,36,87,41,96,71],[2012,0,1,3,4,0,4,1,38,40,22,64,13,61,42],[2013,1,1,3,4,0,4,1,29,40,69,33,53,50,64],[2014,0,1,2,1,3,2,3,10,90,31,70,50,46,83],[2015,1,0,2,4,0,1,3,52,-1,6,22,-1,4,37],[2016,0,0,0,2,1,0,2,43,40,41,46,61,84,56],[2017,0,0,2,1,3,0,2,6,95,31,76,44,30,89],[2018,0,0,0,4,1,0,2,43,56,18,10,3,35,51],[2019,1,2,0,2,0,4,2,1,40,95,22,50,77,99],[2020,1,3,0,4,1,2,1,52,40,53,39,-1,35,47],[2021,1,1,0,4,0,3,1,52,40,46,91,12,18,97],[2022,1,2,0,4,2,2,1,25,40,92,39,100,88,4],[2023,1,1,0,1,6,1,2,33,44,69,64,54,19,83],[2024,1,2,0,4,0,4,2,33,-1,69,22,-1,19,56],[2025,0,3,3,1,4,0,1,1,40,36,17,65,0,98],[2026,0,1,1,2,2,2,2,82,40,18,70,75,20,64],[2027,0,1,0,3,5,0,1,61,40,0,1,20,1,42],[2028,1,0,2,5,0,4,2,43,40,22,87,60,61,11],[2029,0,1,3,3,2,0,2,52,-1,74,39,-1,41,77],[2030,1,3,3,1,4,0,0,82,65,53,46,36,58,4],[2031,0,1,0,3,0,2,3,61,40,74,93,10,77,18],[2032,1,0,3,4,3,3,0,20,40,95,39,4,64,47],[2033,1,1,2,2,0,2,2,14,80,18,46,15,24,79],[2034,0,1,2,4,0,4,1,61,40,46,87,67,43,15],[2035,1,0,0,3,0,0,2,61,40,64,93,77,38,91],[2036,0,0,0,1,3,1,4,71,91,31,82,15,50,64],[2037,1,2,0,4,1,4,1,38,76,26,93,36,81,71],[2038,1,1,0,3,0,4,4,10,86,31,76,74,64,68],[2039,0,2,0,1,2,3,2,71,-1,99,52,-1,83,4],[2040,1,1,2,4,0,2,1,82,-1,74,64,-1,20,83],[2041,0,2,3,5,0,0,0,71,-1,95,6,-1,98,60],[2042,1,1,3,3,2,3,1,10,70,4,3,27,10,37],[2043,1,1,0,2,3,4,3,71,-1,26,64,-1,47,89],[2044,0,0,0,2,0,1,4,90,91,74,97,89,30,15],[2045,1,0,2,2,0,1,3,6,-1,53,70,-1,47,74],[2046,0,0,1,4,0,1,2,3,44,92,27,8,46,47],[2047,1,1,1,4,1,2,4,25,-1,87,46,-1,84,47],[2048,1,1,0,2,0,1,2,3,-1,59,39,-1,17,91],[2049,1,0,0,2,0,2,1,1,-1,92,91,-1,81,91],[2050,0,2,0,5,0,4,4,25,-1,46,39,-1,50,68],[2051,1,2,2,5,0,4,4,71,-1,53,97,-1,69,11],[2052,0,0,2,1,3,4,3,43,-1,83,58,-1,79,42],[2053,0,3,0,4,0,4,3,43,-1,18,64,-1,30,15],[2054,1,1,1,5,0,4,3,43,-1,36,82,-1,93,7],[2055,0,1,2,2,2,2,3,61,-1,87,33,-1,93,51],[2056,0,0,1,4,0,2,4,29,-1,15,17,-1,55,60],[2057,1,0,3,4,3,1,2,90,-1,59,39,-1,69,95],[2058,0,1,0,5,0,4,3,71,-1,74,46,-1,98,56]]};
+// ---- Moteur : plan de boutique, analyse spatiale, parcours d'un profil ----
+let GW=24,GH=16,NC=GW*GH;const CELL=.5;
+const setDims=(w,h)=>{GW=w;GH=h;NC=w*h};
+const T={SOL:0,MUR:1,ENT:2,CAI:3,COU:4,NOU:5,PRO:6,REP:7};
+const CH={"#":1,".":0,"E":2,"C":3,"c":4,"N":5,"P":6,"R":7};
+const isWalk=t=>t===0||t===2, isUnit=t=>t>=3, isShown=t=>t>=4&&t!==7;
+const PLANS=[
+ {nom:"Grille",desc:"Allées droites de 1 m, nouveautés près de l'entrée",rows:[
+ "########################","#cccccccccccccccccccccc#","#......................#","#..cc..cc..cc..cc..cc..#","#..cc..cc..cc..cc..cc..#","#..cc..cc..cc..cc..cc..#","#..cc..cc..cc..cc..cc..#","#..cc..cc..cc..cc..cc..#","#..cc..cc..cc..PP..cc..#","#..cc..cc..cc..PP..cc..#","#......................#","#......................#","#.NN................CC.#","#.NN................CC.#","#......................#","##########EE############"]},
+ {nom:"Boucle",desc:"Îlot central qui impose un tour, nouveautés au fond",rows:[
+ "########################","#ccccccccNNNNNNcccccccc#","#......................#","#......................#","#c...cccccccccccccc...c#","#c...c############c...c#","#c...c############c...c#","#c...c############c...c#","#c...c############c...c#","#c...cccccPPPPccccc...c#","#......................#","#......................#","#.CC...................#","#.CC................RR.#","#...................RR.#","##########EE############"]},
+ {nom:"Libre",desc:"Îlots espacés, nouveautés dans l'axe de l'entrée",rows:[
+ "########################","#cccc..............cccc#","#......................#","#....cc........cc......#","#....cc...PP...cc...c..#","#.........PP........c..#","#..cc...............c..#","#..cc......cc..........#","#..........cc....cc....#","#................cc....#","#...RR.................#","#...RR....NN........CC.#","#.........NN........CC.#","#......................#","#......................#","##########EE############"]},
+ {nom:"Encombrée",desc:"Allées de 50 cm, entrée chargée, nouveautés cachées au fond",rows:[
+ "########################","#NN.cccccccccccccccc.cc#","#NN....................#","#.ccc.ccc.cccc.ccc.ccc.#","#.ccc.ccc.cccc.ccc.ccc.#","#......................#","#.ccc.ccc.cccc.ccc.ccc.#","#.ccc.ccc.cccc.ccc.ccc.#","#......................#","#.ccc.ccc.PPPP.ccc.ccc.#","#.ccc.ccc.PPPP.ccc.ccc.#","#......................#","#.cccccc.c..c.cccc.CCC.#","#.cccccc.c..c.cccc.CCC.#","#........c..c..........#","##########EE############"]}
+];
+const parsePlan=rows=>{setDims(rows[0].length,rows.length);const g=new Uint8Array(NC);rows.forEach((r,y)=>{for(let x=0;x<GW;x++)g[y*GW+x]=CH[r[x]]??0});return g};
+// Poids du modèle : ce sont des hypothèses, aucune n'est ajustée sur des données.
+const WT={patience:360,stim:.05,narrow:.3,space:.025,crowd:.16,orient:.012,lost:.05,dead:.06,fatigue:.12,leave:25,explore:44,thr:3.1,gain:.5,partE:40,
+  aCou:6,aNou:12,aPro:10,aRep:8,decay:.9,
+  bCou:.25,bNou:.15,bPro:.4,tCai:40,queue:.06,
+  kS:1.8,kD:.8,dDecay:.08,dDiff:.12,block:.12,dens:.03,squeeze:.3,impDecomp:6,impView:6,impNou:9,impPro:6,impNarrow:8};
+const NB=[[1,0],[-1,0],[0,1],[0,-1]];
+function analyse(g){
+  const ent=g.indexOf(T.ENT);if(ent<0)return {err:"Le plan n'a pas d'entrée. Ajoute au moins une case « Entrée »."};
+  const walk=i=>isWalk(g[i]);
+  const bfs=src=>{const d=new Int16Array(NC).fill(-1),q=[src];d[src]=0;for(let h=0;h<q.length;h++){const c=q[h],x=c%GW,y=(c-x)/GW;for(const [dx,dy] of NB){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=GW||ny>=GH)continue;const n=ny*GW+nx;if(d[n]<0&&walk(n)){d[n]=d[c]+1;q.push(n)}}}return d};
+  const dE=bfs(ent);
+  const w=new Uint8Array(NC),dead=new Uint8Array(NC);let nWalk=0,minW=99,nDead=0;
+  for(let i=0;i<NC;i++){if(!walk(i)||dE[i]<0)continue;nWalk++;const x=i%GW,y=(i-x)/GW;let h=1,v=1;
+    for(let k=x+1;k<GW&&walk(y*GW+k);k++)h++;for(let k=x-1;k>=0&&walk(y*GW+k);k--)h++;
+    for(let k=y+1;k<GH&&walk(k*GW+x);k++)v++;for(let k=y-1;k>=0&&walk(k*GW+x);k--)v++;
+    w[i]=Math.min(h,v,9);if(g[i]!==T.ENT)minW=Math.min(minW,w[i]);
+    let n=0;for(const [dx,dy] of NB){const nx=x+dx,ny=y+dy;if(nx>=0&&ny>=0&&nx<GW&&ny<GH&&walk(ny*GW+nx))n++}
+    if(n<=1&&g[i]!==T.ENT){dead[i]=1;nDead++}}
+  // unités : groupes de cases contiguës de même type, découpés au-delà de 6 cases
+  const unitOf=new Int16Array(NC).fill(-1),units=[];
+  for(let i=0;i<NC;i++){if(!isUnit(g[i])||unitOf[i]>=0)continue;const cells=[i],q=[i];unitOf[i]=-2;
+    for(let h=0;h<q.length;h++){const c=q[h],x=c%GW,y=(c-x)/GW;for(const [dx,dy] of NB){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=GW||ny>=GH)continue;const n=ny*GW+nx;if(g[n]===g[i]&&unitOf[n]===-1){unitOf[n]=-2;q.push(n);cells.push(n)}}}
+    const kx=new Set(cells.map(c=>c%GW)).size,ky=new Set(cells.map(c=>(c/GW)|0)).size,horiz=kx>=ky,key=c=>horiz?c%GW:(c/GW)|0;
+    const k0=Math.min(...cells.map(key)),parts=Math.ceil(cells.length/6),per=Math.ceil((horiz?kx:ky)/parts),groups=new Map();
+    for(const c of cells){const p=Math.floor((key(c)-k0)/per);if(!groups.has(p))groups.set(p,[]);groups.get(p).push(c)}
+    for(const cs of groups.values()){const id=units.length;cs.forEach(c=>unitOf[c]=id);units.push({id,type:g[i],cells:cs})}}
+  const bfsM=srcs=>{const d=new Int16Array(NC).fill(-1),q=[...srcs];for(const c of srcs)d[c]=0;for(let h=0;h<q.length;h++){const c=q[h],x=c%GW,y=(c-x)/GW;for(const [dx,dy] of NB){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=GW||ny>=GH)continue;const n=ny*GW+nx;if(d[n]<0&&walk(n)){d[n]=d[c]+1;q.push(n)}}}return d};
+  for(const u of units){const acc=new Uint8Array(NC),list=[];let best=-1;
+    for(const c of u.cells){const x=c%GW,y=(c-x)/GW;for(const [dx,dy] of NB){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=GW||ny>=GH)continue;const n=ny*GW+nx;
+      if(walk(n)&&dE[n]>=0&&!acc[n]&&g[n]!==T.ENT){acc[n]=1;list.push(n);if(best<0||dE[n]<dE[best])best=n}}}
+    u.acc=acc;u.access=best;u.ok=best>=0;u.dist=u.ok?bfsM(list):null;u.depth=u.ok?dE[best]:-1;
+    u.cx=u.cells.reduce((s,c)=>s+c%GW,0)/u.cells.length;u.cy=u.cells.reduce((s,c)=>s+((c/GW)|0),0)/u.cells.length}
+  const U=units.length;
+  const los=(a,b,u)=>{const ax=a%GW,ay=(a-ax)/GW,bx=b%GW,by=(b-bx)/GW,d=Math.hypot(bx-ax,by-ay);if(d>16)return false;const n=Math.ceil(d*2);
+    for(let i=1;i<n;i++){const c=Math.round(ay+(by-ay)*i/n)*GW+Math.round(ax+(bx-ax)*i/n);if(c===a||c===b)continue;const t=g[c];if(t===T.MUR)return false;if(isUnit(t)&&unitOf[c]!==u)return false}return true};
+  const vis=new Uint8Array(NC*Math.max(1,U)),seeExit=new Uint8Array(NC);
+  for(let i=0;i<NC;i++){if(!walk(i)||dE[i]<0)continue;seeExit[i]=los(i,ent,-9)?1:0;
+    for(const u of units){if(u.type===T.REP&&false)continue;let near=u.cells[0],bd=1e9;const x=i%GW,y=(i-x)/GW;for(const c of u.cells){const d=Math.hypot(c%GW-x,((c/GW)|0)-y);if(d<bd){bd=d;near=c}}
+      if(los(i,near,u.id))vis[i*U+u.id]=1}}
+  const visList=new Array(NC);for(let i=0;i<NC;i++){const a=[];if(dE[i]>=0)for(let u=0;u<U;u++)if(vis[i*U+u])a.push(u);visList[i]=Int16Array.from(a)}
+  let nNarrow=0;for(let i=0;i<NC;i++)if(dE[i]>=0&&w[i]===1&&g[i]!==T.ENT)nNarrow++;
+  let decomp=0;for(let i=0;i<NC;i++)if(dE[i]>=0&&dE[i]<=4)decomp++;
+  const shown=units.filter(u=>isShown(u.type));let visEnt=0,nouEnt=0,proEnt=0;
+  for(const u of shown)if(vis[ent*U+u.id]){visEnt++;if(u.type===T.NOU)nouEnt=1;if(u.type===T.PRO)proEnt=1}
+  const okU=shown.filter(u=>u.ok);
+  const caisses=units.filter(u=>u.type===T.CAI&&u.ok);
+  return {g,ent,dE,w,dead,units,U,seeExit,unitOf,visList,caisses,
+    ind:{nWalk,pNarrow:nWalk?nNarrow/nWalk:0,surf:nWalk*CELL*CELL,part:nWalk/NC,minW:minW===99?0:minW*CELL,decomp,visEnt,nShown:shown.length,nouEnt,proEnt,nDead,
+      nCaisse:caisses.length,profMoy:okU.length?okU.reduce((s,u)=>s+u.depth,0)/okU.length*CELL:0,inacc:shown.length-okU.length}};
+}
+const TRAITS=["prix","impuls","nouveau","social","risque","analyse","nevro"];
+const traitsOf=row=>{const t={pid:row[0]};TRAITS.forEach((k,i)=>t[k]=row[8+i]<0?null:row[8+i]);return t};
+// ---- Déplacement : champ de plancher (automate cellulaire, Burstedde et coll. 2001 ; Kirchner et Schadschneider 2002) ----
+// Tous les clients sont simulés ensemble. Une case de 50 cm accueille une seule personne.
+// Chaque pas, le client choisit une case voisine libre au hasard, avec un poids
+//   exp(kS × rapprochement du but) × exp(kD × traces laissées par les autres clients).
+// kS (suivre son but) et kD (suivre la foule) dépendent des traits : ce sont des hypothèses.
+const pop=v=>{v=v-((v>>>1)&0x55555555);v=(v&0x33333333)+((v>>>2)&0x33333333);return(((v+(v>>>4))&0x0F0F0F0F)*0x01010101)>>>24};
+const hash2=(a,b)=>{let h=(a*374761393+b*668265263+1013904223)|0;h=(h^(h>>>13))*1274126177|0;return((h^(h>>>16))>>>0)/4294967296};
+const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const ARRIVEE={0:null,0.5:15,1:5}; // secondes en moyenne entre deux arrivées ; null : un client à la fois
+// rows : lignes de profils ; o : {crowd, rec : indice du client à enregistrer en détail, seed}
+function crowd(L,rows,o){
+  const rnd=mulberry(o.seed||20261124),dt=.5,N=rows.length,U=L.U,units=L.units,W=WT,gap=ARRIVEE[o.crowd]===undefined?15:ARRIVEE[o.crowd];
+  const occ=new Uint8Array(NC),Dn=new Float32Array(NC),Dt=new Float32Array(NC),heat=new Uint32Array(NC);
+  // voisins précalculés et cases de circulation
+  const NBR=new Int16Array(NC*4).fill(-1),WALK=[];
+  for(let c=0;c<NC;c++){const x=c%GW,y=(c-x)/GW;NB.forEach(([dx,dy],k)=>{const nx=x+dx,ny=y+dy;if(nx>=0&&ny>=0&&nx<GW&&ny<GH)NBR[c*4+k]=ny*GW+nx});if(isWalk(L.g[c])&&L.dE[c]>=0)WALK.push(c)}
+  const iD=W.impDecomp*(Math.min(1,L.ind.decomp/20)*2-1),iV0=L.ind.nShown?L.ind.visEnt/L.ind.nShown:0;
+  let tA=0;const A=rows.map((row,i)=>{const t=traitsOf(row),X={};for(const k of TRAITS)X[k]=t[k]==null?0:(t[k]-50)/100;
+    const a={i,pid:row[0],X,arr:gap===null?Infinity:tA,t0:-1,st:0,
+      patience:W.patience*(1-.9*X.impuls)*(1+.5*X.analyse),
+      kS:Math.max(.9,Math.min(4,W.kS*(1+.6*X.impuls+.4*X.analyse-.5*X.nouveau))),
+      kD:Math.max(0,W.kD*(1+1.2*X.social)),
+      visited:new Uint8Array(U),stopped:new Uint8Array(U),known:new Uint8Array(U),cnt:{4:0,5:0,6:0,7:0},buy:0,paid:0,abandon:0,queueT:0,caisse:-1,
+      c:{per:0,emo:0,mem:0,rew:0,eff:0,soc:0},dec:{stops:0,skip:0,explo:0,total:L.ind.nShown-L.ind.inacc},
+      pos:-1,tt:0,ft:0,mode:"idle",target:-1,remain:0,reason:"",E:50,first:50,stops:[],legs:[],moves:0,stuck:0,blockT:0,densSum:0,
+      track:[],trackE:[],frames:i===o.rec?[]:null};
+    if(gap!==null)tA+=-Math.log(1-rnd())*gap;return a});
+  const appeal=(a,u)=>(u.type===T.COU?W.aCou:u.type===T.NOU?W.aNou*(1+1.2*a.X.nouveau):u.type===T.PRO?W.aPro*(1+1.2*a.X.prix):0)*(.35+1.1*hash2(a.pid,u.id))*Math.pow(W.decay,a.cnt[u.type]);
+  const mark=(a,u)=>{a.visited[u]=1};
+  const pBuy=t=>t===T.COU?W.bCou:t===T.NOU?W.bNou:t===T.PRO?W.bPro:0;
+  const busy=new Float64Array(U);
+  // sortie : un client qui a décidé d'acheter passe d'abord en caisse, s'il y en a une
+  const leave=(a,why)=>{a.reason=why;if(why!=="envie"&&a.buy>0&&L.caisses.length){let b=-1,bd=1e9;for(const u of L.caisses){const d=u.dist[a.pos];if(d>=0&&d<bd){bd=d;b=u.id}}if(b>=0){a.caisse=b;a.mode="pay";return}}a.mode="exit"};
+  const near5=c=>{const px=c%GW,py=(c-px)/GW;let n=0;for(let yy=Math.max(0,py-2);yy<=Math.min(GH-1,py+2);yy++)for(let xx=Math.max(0,px-2);xx<=Math.min(GW-1,px+2);xx++)n+=occ[yy*GW+xx];return n};
+  let simT=0;
+  const enter=a=>{a.pos=L.ent;occ[L.ent]++;a.t0=simT;a.st=1;const X=a.X;
+    const nIn=near5(L.ent)-1,iN=L.ind.pNarrow>.5?-W.impNarrow*(1+1.4*X.nevro):0,iC=-Math.min(8,nIn*1.2)*(1+1.4*X.social);
+    const iV=W.impView*iV0*(1+.8*X.nouveau)+(L.ind.nouEnt?W.impNou*(1+1.2*X.nouveau):0)+(L.ind.proEnt?W.impPro*(1+1.2*X.prix):0);
+    a.c.emo+=iD+iN;a.c.soc+=iC;a.c.per+=iV;a.E=Math.max(0,Math.min(100,50+iD+iN+iV+iC));a.first=a.E;a.legs.push({p:L.ent,u:-1})};
+  // un pas sur le champ de plancher ; renvoie vrai si le client a bougé
+  const CW=new Float64Array(4),CC=new Int16Array(4);
+  const step=(a,d)=>{const d0=d[a.pos],squeeze=a.stuck>=4;let n=0,sum=0;
+    for(let k=0;k<4;k++){const m=NBR[a.pos*4+k];if(m<0||d[m]<0)continue;if(m===L.ent&&a.mode!=="exit")continue;
+      const o_=occ[m];if(o_>=2||(o_===1&&!squeeze))continue;
+      const w=Math.exp(a.kS*(d0-d[m])+a.kD*Math.min(4,Dn[m]))*(o_?W.squeeze:1);CC[n]=m;CW[n]=w;n++;sum+=w}
+    if(!n){a.stuck++;return false}let r=rnd()*sum,k=0;while(k<n-1&&(r-=CW[k])>0)k++;
+    occ[a.pos]--;if(gap!==null)Dn[a.pos]+=1;a.pos=CC[k];occ[a.pos]++;a.moves++;a.stuck=0;return true};
+  const active=[];let next=0,done=0;
+  const tMax=(gap===null?N*900:(A.length?A[A.length-1].arr:0))+7200;
+  while(done<N&&simT<tMax){
+    if(!active.length&&next<N){if(gap===null)A[next].arr=simT;else if(A[next].arr>simT)simT=Math.ceil(A[next].arr/dt)*dt}
+    // arrivées : une entrée par pas ; on se faufile si l'attente dépasse 10 s
+    if(next<N&&A[next].arr<=simT&&(occ[L.ent]===0||(occ[L.ent]===1&&simT-A[next].arr>10))){const a=A[next++];enter(a);active.push(a)}
+    for(let k=active.length-1;k>0;k--){const j=Math.floor(rnd()*(k+1)),t_=active[k];active[k]=active[j];active[j]=t_}
+    for(let q=active.length-1;q>=0;q--){const a=active[q],X=a.X;let decided=0,tried=false,moved=false,queued=false;
+      {const vl=L.visList[a.pos];for(let z=0;z<vl.length;z++)a.known[vl[z]]=1}
+      if(a.mode==="look"){a.remain-=dt;if(a.remain<=0)a.mode="idle"}
+      else if(a.mode==="paying"){a.remain-=dt;if(a.remain<=0){a.paid=1;a.mode="exit"}}
+      if(a.mode==="idle"){
+        const fat=a.ft/a.patience,thr=W.thr*(1+1.5*fat)*(1+.8*X.impuls);let best=-1,bs=0,near=-1,nd=1e9;
+        for(const u of units){if(!u.ok||a.visited[u.id]||u.type===T.CAI)continue;const d=u.dist[a.pos];if(d<0)continue;const kn=a.known[u.id];
+          if(u.type===T.REP){if(fat>.55&&kn){const s=W.aRep*fat/(1+d/20);if(s>bs){bs=s;best=u.id}}continue}
+          if(kn){const ap=appeal(a,u);if(ap<thr){mark(a,u.id);a.dec.skip++;continue}const s=ap/(1+d/20);if(s>bs){bs=s;best=u.id}}
+          else if(d<nd){nd=d;near=u.id}}
+        if(best>=0){a.target=best;a.mode="walk";decided=1}
+        else if(near>=0&&a.E>W.explore-25*X.nouveau&&fat<1.3){a.target=near;a.mode="walk";decided=1;a.dec.explo++}
+        else leave(a,near>=0?"assez":"vu")}
+      if(a.mode==="walk"){const u=units[a.target];
+        if(u.acc[a.pos]){a.legs.push({p:a.pos,u:u.id});
+          if(u.type===T.REP){mark(a,u.id);a.mode="look";a.ft=Math.max(0,a.ft-150);a.remain=30;a.E=Math.min(100,a.E+3);a.c.eff+=3}
+          else{const R=appeal(a,u),thr=W.thr*(1+1.5*a.ft/a.patience)*(1+.8*X.impuls);mark(a,u.id);
+            if(R<thr){a.dec.skip++;a.mode="idle"}
+            else{a.cnt[u.type]++;a.E=Math.min(100,a.E+R*W.gain);a.c.rew+=R*W.gain;a.dec.stops++;a.stopped[u.id]=1;const b_=rnd()<pBuy(u.type);if(b_)a.buy++;a.stops.push({u:u.id,t:a.tt,pos:a.pos,buy:b_});a.mode="look";a.remain=(10+R*2.6)*(1+.6*X.analyse)*(1-.4*X.impuls)}}}
+        else{tried=true;moved=step(a,u.dist)}}
+      else if(a.mode==="pay"){const u=units[a.caisse];
+        if(u.acc[a.pos]){if(busy[u.id]<=simT){const sv=W.tCai*(.7+.6*rnd());busy[u.id]=simT+sv;a.legs.push({p:a.pos,u:u.id});a.mode="paying";a.remain=sv}else{a.queueT+=dt;queued=true}}
+        else{tried=true;moved=step(a,u.dist);if(!moved)a.queueT+=dt}}
+      else if(a.mode==="exit"){if(a.pos===L.ent){occ[a.pos]--;a.st=2;a.legs.push({p:L.ent,u:-1});a.tEnd=simT;active.splice(q,1);done++;continue}tried=true;moved=step(a,L.dE)}
+      let nv=0;{const vl=L.visList[a.pos];for(let z=0;z<vl.length;z++){const u=units[vl[z]];if(isShown(u.type)&&!a.visited[u.id])nv++}}
+      const nb=near5(a.pos)-1,stim=Math.min(4,nv)/4,w=L.w[a.pos],narrow=w<=1?1:w===2?.3:0,fat=a.ft/a.patience,blocked=tried&&!moved;
+      if(blocked)a.blockT+=dt;a.densSum+=nb;
+      const sPer=W.stim*stim*(1+.8*X.nouveau),
+        sEmo=-W.narrow*narrow*(1+1.4*X.nevro)+(w>=4?W.space:0)-(blocked?W.block*(1+1.4*X.nevro):0)-(queued?W.queue*(1+1.4*X.nevro):0),
+        sMem=(L.seeExit[a.pos]?W.orient:-W.lost*(1+1.4*X.risque))-(L.dead[a.pos]?W.dead:0),sEff=-W.fatigue*(.25+fat*fat),
+        sSoc=-W.dens*Math.min(6,nb)*(w<=2?1.4:1)*(1+1.4*X.social);
+      if(a.mode!=="exit"){const c=a.c;c.per+=sPer*dt;c.emo+=sEmo*dt;c.mem+=sMem*dt;c.eff+=sEff*dt;c.soc+=sSoc*dt;a.E=Math.max(0,Math.min(100,a.E+(sPer+sEmo+sMem+sEff+sSoc)*dt))}
+      a.tt+=dt;a.ft+=dt;heat[a.pos]++;a.track.push(a.pos);a.trackE.push(a.E);
+      if(a.frames)a.frames.push({pos:a.pos,E:a.E,mode:a.mode,stim,narrow,lost:!L.seeExit[a.pos],fat,soc:nb>=2,blocked,decided,t:a.tt,simT});
+      if(a.mode!=="exit"&&a.mode!=="paying"){if(a.E<W.leave){if(a.mode==="pay")a.abandon=1;a.reason="envie";a.mode="exit"}else if(a.mode!=="pay"&&a.tt>a.patience*2.2)leave(a,"temps")}
+      if(a.tt>3600){occ[a.pos]--;if(a.mode==="pay")a.abandon=1;a.st=2;a.reason=a.reason||"temps";a.tEnd=simT;active.splice(q,1);done++}}
+    // traces : diffusion puis évaporation
+    let any=false;if(gap!==null)for(const c of WALK)if(Dn[c]>=1e-3){any=true;break}
+    if(any){for(const c of WALK){let s_=0,n_=0;for(let k=0;k<4;k++){const m=NBR[c*4+k];if(m>=0&&isWalk(L.g[m])){s_+=Dn[m];n_++}}
+        const v=(1-W.dDecay)*((1-W.dDiff)*Dn[c]+(n_?W.dDiff*s_/n_:0));Dt[c]=v>=1e-3?v:0}
+      for(const c of WALK)Dn[c]=Dt[c]}
+    simT+=dt}
+  for(const a of A){
+    let sh=0;for(let k=1;k<a.legs.length;k++){const p=a.legs[k-1].p,q=a.legs[k];sh+=q.u<0?L.dE[p]:units[q.u].dist[p]}
+    a.R={buy:a.buy,paid:a.paid,abandon:a.abandon,queueT:a.queueT,caisse:a.caisse,time:a.tt,reason:a.reason,part:a.reason==="envie"||a.E<W.partE,E:a.E,first:a.first,c:a.c,dec:a.dec,stopped:a.stopped,frames:a.frames,stops:a.stops,
+      patience:a.patience,dist:a.moves*CELL,short:sh*CELL,wait:Math.max(0,a.t0-(isFinite(a.arr)?a.arr:a.t0)),blockT:a.blockT,dens:a.tt?a.densSum/(a.tt/dt):0,kS:a.kS,kD:a.kD}}
+  return {agents:A,heat,end:simT};
+}
+const fmt=s=>{const m=Math.floor(s/60),r=Math.round(s-m*60);return r===60?(m+1)+" min 00":m+" min "+String(r).padStart(2,"0")};
+
+// ---------- Lecture d'un plan d'architecte ----------
+// 1. niveaux de gris, seuil d'Otsu ; 2. murs = traits épais (transformée de distance, ouverture) ;
+// 3. emprise du bâtiment = plus grands ensembles de murs ; 4. mise à l'échelle sur la largeur réelle saisie ;
+// 5. cases de 50 cm : mur si un trait épais la traverse ; 6. extérieur = remplissage depuis le bord, portes fermées le temps du calcul ;
+// 7. entrée = plus grande ouverture vers l'extérieur ; 8. meubles = traits fins fermés à l'intérieur, convertis en présentoirs si demandé.
+function chamfer(mask,w,h){ // distance (en px, ≈ euclidienne) au pixel hors masque le plus proche
+  const D=new Float32Array(w*h),INF=1e9;for(let i=0;i<w*h;i++)D[i]=mask[i]?INF:0;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(!D[i])continue;let v=D[i];
+    if(x>0)v=Math.min(v,D[i-1]+1);if(y>0){v=Math.min(v,D[i-w]+1);if(x>0)v=Math.min(v,D[i-w-1]+1.414);if(x<w-1)v=Math.min(v,D[i-w+1]+1.414)}D[i]=v}
+  for(let y=h-1;y>=0;y--)for(let x=w-1;x>=0;x--){const i=y*w+x;if(!D[i])continue;let v=D[i];
+    if(x<w-1)v=Math.min(v,D[i+1]+1);if(y<h-1){v=Math.min(v,D[i+w]+1);if(x<w-1)v=Math.min(v,D[i+w+1]+1.414);if(x>0)v=Math.min(v,D[i+w-1]+1.414)}D[i]=v}
+  for(let i=0;i<w*h;i++)if(D[i]>=INF)D[i]=w+h;return D}
+function recognize(im,opt){
+  const MAXP=1400,sc0=Math.min(1,MAXP/Math.max(im.width,im.height)),W=Math.max(1,Math.round(im.width*sc0)),H=Math.max(1,Math.round(im.height*sc0));
+  const cv=document.createElement("canvas");cv.width=W;cv.height=H;const cx=cv.getContext("2d",{willReadFrequently:true});cx.fillStyle="#fff";cx.fillRect(0,0,W,H);cx.drawImage(im,0,0,W,H);
+  const px=cx.getImageData(0,0,W,H).data,N=W*H,lum=new Uint8Array(N),hist=new Uint32Array(256);
+  for(let i=0;i<N;i++){const l=(.299*px[i*4]+.587*px[i*4+1]+.114*px[i*4+2])|0;lum[i]=l;hist[l]++}
+  let sum=0;for(let t=0;t<256;t++)sum+=t*hist[t];let sB=0,wB=0,best=0,thr=128;
+  for(let t=0;t<256;t++){wB+=hist[t];if(!wB)continue;const wF=N-wB;if(!wF)break;sB+=t*hist[t];const mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)**2;if(v>best){best=v;thr=t}}
+  // seuls les traits franchement sombres comptent (les ombres et les courbes de niveau grises sont ignorées)
+  const inv=sum/N<110,cut=Math.min(thr,130),dark=new Uint8Array(N),darkW=new Uint8Array(N);let nd=0;
+  for(let i=0;i<N;i++){const l=inv?255-lum[i]:lum[i];if(l<cut){dark[i]=1;nd++}if(l<100)darkW[i]=1}
+  // trait net : pixel sombre avec, à 3 px au plus, un pixel nettement plus clair (exclut les ombres en dégradé)
+  const L_=i=>inv?255-lum[i]:lum[i],sharp=new Uint8Array(N);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(!dark[i])continue;const l=L_(i)+60;
+    if((x>2&&L_(i-3)>=l)||(x<W-3&&L_(i+3)>=l)||(y>2&&L_(i-3*W)>=l)||(y<H-3&&L_(i+3*W)>=l))sharp[i]=1}
+  if(nd<N*.002)return {err:"Aucun trait sombre trouvé dans l'image. Essaie un plan plus contrasté (traits foncés sur fond clair)."};
+  // murs épais : traits plus épais que le seuil r
+  const D=chamfer(darkW,W,H),ds=[];for(let i=0;i<N;i++)if(D[i]>=2)ds.push(D[i]);ds.sort((a,b)=>a-b);
+  const p75=ds.length?ds[Math.floor(ds.length*.75)]:1,r=Math.max(2,Math.round(.7*p75));
+  const core=new Uint8Array(N);let nc=0;for(let i=0;i<N;i++)if(D[i]>=r){core[i]=1;nc++}
+  if(nc<20)return {err:"Aucun mur épais détecté. Les murs doivent être tracés plus épais que les meubles et les cotes."};
+  const notCore=new Uint8Array(N);for(let i=0;i<N;i++)notCore[i]=core[i]?0:1;const Dc=chamfer(notCore,W,H);
+  const thick=new Uint8Array(N);for(let i=0;i<N;i++)if(darkW[i]&&Dc[i]<=r+.5)thick[i]=1;
+  // ensembles connexes d'un masque, avec taille, boîte et nombre de pixels épais
+  const comps=(mask)=>{const lab=new Int32Array(N).fill(-1),out=[];
+    for(let i=0;i<N;i++){if(!mask[i]||lab[i]>=0)continue;const id=out.length,q=[i];lab[i]=id;let n=0,nt=0,x0=W,y0=H,x1=0,y1=0;
+      for(let h_=0;h_<q.length;h_++){const c=q[h_],x=c%W,y=(c-x)/W;n++;if(thick[c])nt++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+        if(x>0&&mask[c-1]&&lab[c-1]<0){lab[c-1]=id;q.push(c-1)}if(x<W-1&&mask[c+1]&&lab[c+1]<0){lab[c+1]=id;q.push(c+1)}
+        if(y>0&&mask[c-W]&&lab[c-W]<0){lab[c-W]=id;q.push(c-W)}if(y<H-1&&mask[c+W]&&lab[c+W]<0){lab[c+W]=id;q.push(c+W)}}
+      out.push({n,nt,box:[x0,y0,x1,y1]})}return {lab,out}};
+  const bboxOf=(C,keep)=>{let X0=W,Y0=H,X1=0,Y1=0;C.out.forEach((c,k)=>{if(!keep(c))return;X0=Math.min(X0,c.box[0]);Y0=Math.min(Y0,c.box[1]);X1=Math.max(X1,c.box[2]);Y1=Math.max(Y1,c.box[3])});return [X0,Y0,X1,Y1]};
+  // 1er passage : emprise des grands murs épais, pour estimer l'échelle
+  let C=comps(thick),big=Math.max(...C.out.map(c=>c.n));let [X0,Y0,X1,Y1]=bboxOf(C,c=>c.n>=big*.08);
+  let cpx=(X1-X0+1)/(opt.widthM/CELL);
+  // traits fins longs et droits (baies vitrées, cloisons légères) : plus de 1,5 m d'un seul tenant
+  const Lp=Math.max(12,Math.round(2*cpx)),wall=Uint8Array.from(thick),dk=i=>sharp[i]||thick[i];
+  const runs=(len,at,set)=>{let x=0;while(x<len){if(!dk(at(x))){x++;continue}let e=x,gap=0,last=x;while(e<len&&gap<=3){if(dk(at(e))){last=e;gap=0}else gap++;e++}if(last-x+1>=Lp)for(let q=x;q<=last;q++)set(q);x=last+1}};
+  for(let y=0;y<H;y++)runs(W,x=>y*W+x,x=>{wall[y*W+x]=1});
+  for(let x=0;x<W;x++)runs(H,y=>y*W+x,y=>{wall[y*W+x]=1});
+  // 2e passage : ne garder que les ensembles reliés à de vrais murs épais (écarte cotes, cartouches, flèches de coupe)
+  C=comps(wall);big=Math.max(...C.out.map(c=>c.nt));const main=C.out.map(c=>c.nt>=Math.max(30,big*.08));
+  // les petits éléments épais (poteaux, trumeaux) sont gardés s'ils touchent l'emprise des grands murs, à 75 cm près
+  let [mx0,my0,mx1,my1]=bboxOf(C,c=>main[C.out.indexOf(c)]);const mg=1.5*cpx;
+  const keep=C.out.map((c,k)=>main[k]||(c.nt>0&&c.box[2]>=mx0-mg&&c.box[0]<=mx1+mg&&c.box[3]>=my0-mg&&c.box[1]<=my1+mg));
+  for(let i=0;i<N;i++)if(wall[i]&&!keep[C.lab[i]])wall[i]=0;
+  [X0,Y0,X1,Y1]=bboxOf(C,(c)=>keep[C.out.indexOf(c)]);
+  // échelle : la largeur de l'emprise vaut opt.widthM mètres
+  const bw=X1-X0+1,bh=Y1-Y0+1;cpx=bw/(opt.widthM/CELL);
+  const gw=Math.ceil(bw/cpx)+2,gh=Math.ceil(bh/cpx)+2;
+  if(gw>90||gh>90)return {err:`Avec ${opt.widthM} m de large, la grille ferait ${gw} × ${gh} cases de 50 cm (maximum 90 × 90). Indique une largeur plus petite.`};
+  if(gw<6||gh<6)return {err:"Le bâtiment détecté est trop petit pour cette largeur. Indique une largeur réelle plus grande."};
+  const ox=X0-cpx,oy=Y0-cpx,G=gw*gh,wallC=new Uint8Array(G),thinC=new Float32Array(G);
+  for(let cy=0;cy<gh;cy++)for(let cxx=0;cxx<gw;cxx++){const xa=Math.max(0,Math.floor(ox+cxx*cpx)),xb=Math.min(W,Math.floor(ox+(cxx+1)*cpx)),ya=Math.max(0,Math.floor(oy+cy*cpx)),yb=Math.min(H,Math.floor(oy+(cy+1)*cpx));
+    if(xb<=xa||yb<=ya)continue;let nw=0,nt=0,spanR=0;const cw_=xb-xa,ch_=yb-ya,colN=new Uint16Array(cw_);
+    for(let y=ya;y<yb;y++){let rn=0;for(let x=xa;x<xb;x++){const i=y*W+x;if(wall[i]){nw++;rn++;colN[x-xa]++}else if(sharp[i])nt++}if(rn>spanR)spanR=rn}
+    let spanC=0;for(const v of colN)if(v>spanC)spanC=v;const a=cw_*ch_;
+    if(nw/a>=.12||spanR>=.55*cw_||spanC>=.55*ch_)wallC[cy*gw+cxx]=1;thinC[cy*gw+cxx]=nt/a}
+  // intérieur : enveloppe orthogonale des murs (étendue de chaque ligne et colonne, lissée sur ±k cases pour enjamber
+  // portes et baies jusqu'à 3,5 m), puis morceaux d'espace libre reliés et fermés par des murs
+  const nbr=(i,f)=>{const x=i%gw,y=(i-x)/gw;if(x>0)f(i-1);if(x<gw-1)f(i+1);if(y>0)f(i-gw);if(y<gh-1)f(i+gw)};
+  const k=3,rMin=new Int16Array(gh).fill(9999),rMax=new Int16Array(gh).fill(-1),cMin=new Int16Array(gw).fill(9999),cMax=new Int16Array(gw).fill(-1);
+  for(let i=0;i<G;i++)if(wallC[i]){const x=i%gw,y=(i-x)/gw;if(x<rMin[y])rMin[y]=x;if(x>rMax[y])rMax[y]=x;if(y<cMin[x])cMin[x]=y;if(y>cMax[x])cMax[x]=y}
+  const sm=(mn,mx,n)=>{const a=new Int16Array(n),b=new Int16Array(n);for(let t=0;t<n;t++){let lo=9999,hi=-1;for(let q=Math.max(0,t-k);q<=Math.min(n-1,t+k);q++){if(mx[q]>=0){lo=Math.min(lo,mn[q]);hi=Math.max(hi,mx[q])}}a[t]=lo;b[t]=hi}return [a,b]};
+  const [rLo,rHi]=sm(rMin,rMax,gh),[cLo,cHi]=sm(cMin,cMax,gw);
+  const hull=new Uint8Array(G);for(let i=0;i<G;i++){const x=i%gw,y=(i-x)/gw;if(x>=rLo[y]&&x<=rHi[y]&&y>=cLo[x]&&y<=cHi[x])hull[i]=1}
+  // une case est intérieure si, dans au moins 3 des 4 directions, on rencontre un mur avant de sortir de l'enveloppe
+  const inside=new Uint8Array(G),seen=new Uint8Array(G);let nIn=0;
+  // pour ce test seulement, les ouvertures de 3 m au plus entre deux murs alignés sont refermées (baies, portes)
+  const vw=Uint8Array.from(wallC);
+  for(let y=0;y<gh;y++){let last=-1;for(let x=0;x<gw;x++)if(wallC[y*gw+x]){if(last>=0&&x-last-1<=6)for(let q=last+1;q<x;q++)vw[y*gw+q]=1;last=x}}
+  for(let x=0;x<gw;x++){let last=-1;for(let y=0;y<gh;y++)if(wallC[y*gw+x]){if(last>=0&&y-last-1<=6)for(let q=last+1;q<y;q++)vw[q*gw+x]=1;last=y}}
+  const ray=(x,y,dx,dy)=>{for(x+=dx,y+=dy;x>=0&&y>=0&&x<gw&&y<gh;x+=dx,y+=dy){const i=y*gw+x;if(vw[i])return 1;if(!hull[i])return 0}return 0};
+  for(let i=0;i<G;i++){if(!hull[i]||wallC[i])continue;const x=i%gw,y=(i-x)/gw;if(ray(x,y,1,0)+ray(x,y,-1,0)+ray(x,y,0,1)+ray(x,y,0,-1)>=3)inside[i]=1}
+  for(let i=0;i<G;i++){if(!inside[i]||seen[i])continue;const c=[i];seen[i]=1;for(let h_=0;h_<c.length;h_++)nbr(c[h_],n=>{if(inside[n]&&!seen[n]){seen[n]=1;c.push(n)}});
+    if(c.length<4)for(const q of c)inside[q]=0;else nIn+=c.length}
+  let fallback=false;
+  if(nIn<.15*(gw-2)*(gh-2)){fallback=true;for(let i=0;i<G;i++)inside[i]=hull[i]&&!wallC[i]?1:0}
+  setDims(gw,gh);const g=new Uint8Array(G);
+  for(let i=0;i<G;i++)g[i]=wallC[i]||!inside[i]?T.MUR:T.SOL;
+  // entrée : plus grande ouverture vers l'extérieur (à égalité, la plus basse)
+  const door=new Uint8Array(G);for(let i=0;i<G;i++)if(g[i]===T.SOL)nbr(i,n=>{if(!inside[n]&&!wallC[n])door[i]=1});
+  seen.fill(0);const openings=[];for(let i=0;i<G;i++){if(!door[i]||seen[i])continue;const c=[i];seen[i]=1;for(let h_=0;h_<c.length;h_++)nbr(c[h_],n=>{if(door[n]&&!seen[n]){seen[n]=1;c.push(n)}});openings.push(c)}
+  openings.sort((a,b)=>b.length-a.length||Math.max(...b.map(i=>(i/gw)|0))-Math.max(...a.map(i=>(i/gw)|0)));
+  let entOk=false;if(openings.length){const c=openings[0].sort((a,b)=>a-b);g[c[c.length>>1]]=T.ENT;entOk=true}
+  // meubles : cases traversées par des traits fins, trous refermés, petits morceaux écartés
+  let nMeuble=0;
+  if(opt.meubles){const fm=new Uint8Array(G);for(let i=0;i<G;i++)if(g[i]===T.SOL&&thinC[i]>=.04)fm[i]=1;
+    const ent=g.indexOf(T.ENT),reach=new Uint8Array(G);if(ent>=0){const q=[ent];reach[ent]=1;for(let h_=0;h_<q.length;h_++)nbr(q[h_],n=>{if(!reach[n]&&g[n]===T.SOL&&!fm[n]){reach[n]=1;q.push(n)}})}
+    // l'intérieur d'un meuble dessiné (poche close de 1,5 m² au plus) fait partie du meuble ; une pièce plus grande reste du sol
+    const ps=new Uint8Array(G);for(let i=0;i<G;i++){if(g[i]!==T.SOL||reach[i]||fm[i]||ps[i]||ent<0)continue;const c=[i];ps[i]=1;
+      for(let h_=0;h_<c.length;h_++)nbr(c[h_],n=>{if(g[n]===T.SOL&&!reach[n]&&!fm[n]&&!ps[n]){ps[n]=1;c.push(n)}});if(c.length<=6)for(const q of c)fm[q]=1}
+    const sn=new Uint8Array(G);for(let i=0;i<G;i++){if(!fm[i]||sn[i])continue;const c=[i];sn[i]=1;for(let h_=0;h_<c.length;h_++)nbr(c[h_],n=>{if(fm[n]&&!sn[n]){sn[n]=1;c.push(n)}});{
+      let bx0=gw,by0=gh,bx1=0,by1=0;for(const q of c){const x=q%gw,y=(q-x)/gw;bx0=Math.min(bx0,x);by0=Math.min(by0,y);bx1=Math.max(bx1,x);by1=Math.max(by1,y)}
+      if(c.length>=3&&(bx1-bx0+1)*(by1-by0+1)>=4){for(const q of c){const e=g.indexOf(T.ENT);if(e>=0&&Math.abs(q%gw-e%gw)<=2&&Math.abs(((q/gw)|0)-((e/gw)|0))<=2)continue;g[q]=T.COU}nMeuble++}}}}
+  // calque : l'image recadrée sur la grille
+  const K=20,under=document.createElement("canvas");under.width=gw*K;under.height=gh*K;const uc=under.getContext("2d");
+  const k0=K/cpx;uc.drawImage(cv,ox,oy,gw*cpx,gh*cpx,0,0,gw*K,gh*K);const ud=uc.getImageData(0,0,gw*K,gh*K),d=ud.data;
+  for(let i=0;i<d.length;i+=4){const l=.299*d[i]+.587*d[i+1]+.114*d[i+2],v=inv?l:255-l;d[i]=d[i+1]=d[i+2]=255;d[i+3]=v}uc.putImageData(ud,0,0);
+  let nWk=0,nW=0;for(let i=0;i<G;i++){if(isWalk(g[i]))nWk++;if(wallC[i])nW++}
+  return {g,w:gw,h:gh,under,info:{fallback,nWall:nW,surf:nWk*CELL*CELL,entOk,nOpen:openings.length,nMeuble,r,widthM:opt.widthM,depthM:+((gh-2)*CELL).toFixed(1)}};
+}
+
+//--UI--
+const $=s=>document.querySelector(s);
+const reducedM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ZONES={occ:{nom:"Cortex visuel",court:"VISUEL",c:"#6fe0ff"},tha:{nom:"Thalamus",court:"THALAMUS",c:"#9db8ff"},amy:{nom:"Amygdale",court:"AMYGDALE",c:"#ff8a4c"},hip:{nom:"Hippocampe",court:"HIPPOC.",c:"#b9a4ff"},nac:{nom:"Noyau accumbens",court:"ACCUMBENS",c:"#f2a0b5"},ins:{nom:"Insula",court:"INSULA",c:"#ffd27a"},tpj:{nom:"Jonction temporo-pariétale",court:"TPJ",c:"#8dffcf"},dl:{nom:"Préfrontal dorsolatéral",court:"DLPFC",c:"#ff6b6b"},vm:{nom:"Préfrontal ventromédian",court:"VMPFC",c:"#ffffff"}};
+const STEPS=[
+  {t:"Perception",z:["occ","tha"],q:"Qu'est-ce que je vois d'ici ?"},
+  {t:"Émotion immédiate",z:["amy"],q:"Est-ce que je me sens à l'aise dans cet espace ?"},
+  {t:"Mémoire et orientation",z:["hip"],q:"Est-ce que je sais où est la sortie ?"},
+  {t:"Récompense anticipée",z:["nac"],q:"Ce présentoir vaut-il un arrêt ?"},
+  {t:"Fatigue et effort",z:["ins"],q:"Combien ça me coûte de continuer ?"},
+  {t:"Influence sociale",z:["tpj"],q:"Les autres clients me gênent-ils ?"},
+  {t:"Délibération",z:["dl"],q:"Où aller ensuite, ou faut-il sortir ?"},
+  {t:"Décision",z:["vm"],q:"Rester ou partir."}];
+const ZSTEP={};STEPS.forEach((s,i)=>s.z.forEach(k=>ZSTEP[k]=i+1));
+const TL={prix:"Rapport à la dépense (économe)",impuls:"Impatience",nouveau:"Ouverture",social:"Monitorage de soi",risque:"Aversion au risque",analyse:"Besoin de cognition",nevro:"Névrosisme"};
+const LL={age:["18-29 ans","30-49 ans","50-64 ans","65 ans et plus"],reg:["Sud","Ouest","Midwest","Nord-Est","Pacifique"],
+  rev:["moins de 30 000 $","30 000-50 000 $","50 000-75 000 $","75 000-100 000 $","100 000 $ et plus"],
+  emp:["temps plein","temps partiel","travailleur autonome","sans emploi","à la retraite","aux études","au foyer"]};
+// Cerveau 3D : maillage filaire généré par calcul (forme approchée, pas un scan anatomique), dessiné sur canvas 2D.
+const B3=(()=>{
+  let seed=7;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+  const H=(x,y,z)=>{let h=(x*374761393+y*668265263+z*2147483647)|0;h=(h^(h>>>13))*1274126177|0;return((h^(h>>>16))>>>0)/4294967296};
+  const sm=t=>t*t*(3-2*t);
+  function noise(x,y,z){const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z),u=sm(x-X),v=sm(y-Y),w=sm(z-Z);
+    const L=(a,b,t)=>a+(b-a)*t;
+    return L(L(L(H(X,Y,Z),H(X+1,Y,Z),u),L(H(X,Y+1,Z),H(X+1,Y+1,Z),u),v),L(L(H(X,Y,Z+1),H(X+1,Y,Z+1),u),L(H(X,Y+1,Z+1),H(X+1,Y+1,Z+1),u),v),w)}
+  function ico(level){
+    const t=(1+Math.sqrt(5))/2,nz=v=>{const l=Math.hypot(...v);return v.map(c=>c/l)};
+    let V=[[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]].map(nz);
+    let F=[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];
+    for(let l=0;l<level;l++){const c=new Map(),mid=(a,b)=>{const k=a<b?a*100000+b:b*100000+a;if(!c.has(k)){c.set(k,V.length);V.push(nz([0,1,2].map(i=>V[a][i]+V[b][i])))}return c.get(k)};
+      const G=[];for(const [a,b,d] of F){const ab=mid(a,b),bd=mid(b,d),da=mid(d,a);G.push([a,ab,da],[b,bd,ab],[d,da,bd],[ab,bd,da])}F=G}
+    const S=new Set(),E=[];for(const f of F)for(let i=0;i<3;i++){const a=f[i],b=f[(i+1)%3],k=a<b?a*100000+b:b*100000+a;if(!S.has(k)){S.add(k);E.push([a,b])}}
+    return {V,E};
+  }
+  const P=[],E=[],EZ=[]; // points, arêtes, zone de chaque arête (-1 : maillage de base)
+  const add=(m,f,zone)=>{const o=P.length;m.V.forEach(v=>P.push(f(v)));m.E.forEach(([a,b])=>{E.push([o+a,o+b]);EZ.push(zone)});return o};
+  // Zones : c = centres (les deux hémisphères), r = rayon(s). Repère : x vers l'avant, y vers le haut, z vers le côté.
+  const KEYS=["occ","tha","amy","hip","nac","ins","tpj","dl","vm"];
+  const DEF={
+    occ:{c:[[-.9,.02,.27],[-.9,.02,-.27]],r:.36},
+    tpj:{c:[[-.42,.26,.66],[-.42,.26,-.66]],r:.28},
+    dl:{c:[[.58,.4,.5],[.58,.4,-.5]],r:.33},
+    vm:{c:[[.8,-.14,.17],[.8,-.14,-.17]],r:.3},
+    tha:{c:[[-.05,.02,.11],[-.05,.02,-.11]],r:[.17,.1,.1],deep:1},
+    amy:{c:[[.22,-.27,.3],[.22,-.27,-.3]],r:[.075,.075,.075],deep:1},
+    hip:{c:[[-.06,-.3,.33],[-.06,-.3,-.33]],r:[.24,.055,.07],deep:1},
+    nac:{c:[[.38,-.1,.1],[.38,-.1,-.1]],r:[.065,.065,.065],deep:1},
+    ins:{c:[[.16,.06,.44],[.16,.06,-.44]],r:[.2,.15,.045],deep:1}
+  };
+  const ZV=KEYS.map(()=>[[],[]]);
+  // Cortex
+  const cortex=d=>{
+    let x=d[0],y=d[1]*.74,z=d[2]*.8;
+    z*=1-.14*Math.max(0,d[0]);
+    if(y<0)y*=.72;
+    const side=Math.min(1,Math.max(0,(Math.abs(d[2])-.25)/.4));
+    if(d[1]<.1)y-=.17*Math.exp(-(((d[0]-.18)/.42)**2))*sm(side);
+    const n1=1-Math.abs(2*noise(x*3.6+11,y*3.6+5,z*3.6+3)-1),n2=1-Math.abs(2*noise(x*6.3+2,y*6.3+9,z*6.3+7)-1);
+    let s=.86+.15*Math.pow(n1,.7)+.045*n2;
+    s*=1-.2*Math.exp(-((z/.07)**2))*(d[1]>-.25?1:.35);
+    if(Math.abs(d[2])>.45&&x>-.4&&x<.6){const t=y-(-.1-.26*x);s*=1-.07*Math.exp(-((t/.05)**2))}
+    const j=()=>(rnd()-.5)*.022;
+    return [x*s+j(),y*s+j(),z*s+j()];
+  };
+  const cm=ico(4),c0=add(cm,cortex,-1);
+  const nb=cm.V.map(()=>[]);cm.E.forEach(([a,b])=>{nb[a].push(b);nb[b].push(a)});
+  for(let k=0;k<1500;k++){const i=Math.floor(rnd()*cm.V.length),m=nb[i][Math.floor(rnd()*nb[i].length)],j=nb[m][Math.floor(rnd()*nb[m].length)];if(j!==i){E.push([c0+i,c0+j]);EZ.push(-1)}}
+  const vz=new Int8Array(P.length).fill(-1);
+  KEYS.forEach((k,zi)=>{const D=DEF[k];if(D.deep)return;for(let i=0;i<P.length;i++)D.c.forEach((c,ci)=>{if(Math.hypot(P[i][0]-c[0],P[i][1]-c[1],P[i][2]-c[2])<D.r){vz[i]=zi;ZV[zi][ci].push(i)}})});
+  for(let e=0;e<E.length;e++){const a=vz[E[e][0]];if(a>=0&&a===vz[E[e][1]])EZ[e]=a}
+  // Cervelet et tronc cérébral
+  add(ico(3),d=>{const s=(1+.04*Math.sin(d[1]*26))*(1-.12*Math.exp(-((d[2]*.5/.05)**2)));return [-.6+d[0]*.36*s,-.5+d[1]*.24*s,d[2]*.5*s]},-1);
+  {const o=P.length,R=9,N=10;for(let k=0;k<R;k++){const t=k/(R-1),cx=-.2-.14*t,cy=-.4-.68*t,r=.13-.055*t;for(let i=0;i<N;i++){const a=i/N*2*Math.PI+k*.3;P.push([cx+r*Math.cos(a),cy,r*Math.sin(a)])}}
+    for(let k=0;k<R;k++)for(let i=0;i<N;i++){const a=o+k*N+i;E.push([a,o+k*N+(i+1)%N]);EZ.push(-1);if(k<R-1){E.push([a,a+N]);EZ.push(-1);E.push([a,o+(k+1)*N+(i+1)%N]);EZ.push(-1)}}}
+  // Structures profondes
+  const dm=ico(1);
+  KEYS.forEach((k,zi)=>{const D=DEF[k];if(!D.deep)return;D.c.forEach((c,ci)=>{const o=add(dm,d=>[c[0]+d[0]*D.r[0],c[1]+d[1]*D.r[1],c[2]+d[2]*D.r[2]],zi);for(let q=o;q<P.length;q++)ZV[zi][ci].push(q)})});
+  const NP=P.length,PX=new Float32Array(NP*3);P.forEach((p,i)=>PX.set(p,i*3));
+  const NE=E.length,EA=new Uint16Array(NE),EB=new Uint16Array(NE),EZa=Int8Array.from(EZ);E.forEach((e,i)=>{EA[i]=e[0];EB[i]=e[1]});
+  const SX=new Float32Array(NP),SY=new Float32Array(NP),SZ=new Float32Array(NP);
+  const insts=[],reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function mount(el,o){
+    const cv=document.createElement("canvas");cv.className="b3";cv.setAttribute("role","img");cv.setAttribute("aria-label","Cerveau en trois dimensions, maillage filaire, avec les zones simulées encadrées");
+    el.innerHTML="";el.appendChild(cv);const ctx=cv.getContext("2d");
+    const I={cv,on:new Set(),done:new Set(),labels:{},yaw:Math.PI+.55,pitch:.14,spin:!!o.spin,vis:true,drag:false,hold:0,dirty:true};
+    function draw(){
+      const dpr=Math.min(2,window.devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;
+      if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+      const W=cv.width,Hh=cv.height,s=Math.min(W/3.25,Hh/2.2),cx=W/2,cy=Hh/2-.1*s,cyw=Math.cos(I.yaw),syw=Math.sin(I.yaw),cp=Math.cos(I.pitch),sp=Math.sin(I.pitch);
+      for(let i=0;i<NP;i++){const x=PX[i*3],y=PX[i*3+1],z=PX[i*3+2],x1=x*cyw+z*syw,z1=-x*syw+z*cyw,y2=y*cp-z1*sp,z2=y*sp+z1*cp,f=3.4/(3.4-z2);SX[i]=cx+x1*s*f;SY[i]=cy-y2*s*f;SZ[i]=z2}
+      // ciel de crépuscule, soleil bas et ligne d'horizon
+      const bg=ctx.createLinearGradient(0,0,0,Hh);bg.addColorStop(0,"#0b1020");bg.addColorStop(.6,"#262f4f");bg.addColorStop(1,"#0d1322");ctx.fillStyle=bg;ctx.fillRect(0,0,W,Hh);
+      const sx=W*.12,sy=Hh*.9,R=30*dpr,sgr=ctx.createRadialGradient(sx,sy,0,sx,sy,R);sgr.addColorStop(0,"rgba(255,176,120,.95)");sgr.addColorStop(.2,"rgba(255,122,60,.5)");sgr.addColorStop(1,"rgba(255,122,60,0)");ctx.fillStyle=sgr;ctx.fillRect(sx-R,sy-R,2*R,2*R);
+      ctx.setLineDash([2*dpr,5*dpr]);ctx.strokeStyle="rgba(255,255,255,.3)";ctx.lineWidth=dpr;ctx.beginPath();ctx.moveTo(0,sy);ctx.lineTo(W,sy);ctx.stroke();ctx.setLineDash([]);
+      const back=new Path2D(),front=new Path2D(),zp=KEYS.map(()=>new Path2D());
+      for(let e=0;e<NE;e++){const a=EA[e],b=EB[e],z=EZa[e];let p;
+        if(z>=0&&(DEF[KEYS[z]].deep||I.on.has(KEYS[z])||I.done.has(KEYS[z])))p=zp[z];else p=(SZ[a]+SZ[b]<0)?back:front;
+        p.moveTo(SX[a],SY[a]);p.lineTo(SX[b],SY[b])}
+      ctx.lineCap="round";ctx.lineWidth=.6*dpr;ctx.strokeStyle="rgba(200,212,255,.1)";ctx.stroke(back);ctx.strokeStyle="rgba(238,242,255,.4)";ctx.stroke(front);
+      KEYS.forEach((k,zi)=>{const on=I.on.has(k),dn=I.done.has(k);
+        if(on){ctx.save();ctx.shadowColor=ZONES[k].c;ctx.shadowBlur=(DEF[k].deep?5:10)*dpr;ctx.strokeStyle=ZONES[k].c;ctx.lineWidth=1.3*dpr;ctx.stroke(zp[zi]);ctx.restore()}
+        else if(dn){ctx.globalAlpha=.55;ctx.strokeStyle=ZONES[k].c;ctx.lineWidth=.9*dpr;ctx.stroke(zp[zi]);ctx.globalAlpha=1}
+        else if(DEF[k].deep){ctx.strokeStyle="rgba(160,175,230,.28)";ctx.lineWidth=.6*dpr;ctx.stroke(zp[zi])}});
+      // encadrés et légendes reliées, à la manière d'un relevé
+      const items=[];
+      KEYS.forEach((k,zi)=>{const on=I.on.has(k),dn=I.done.has(k);if(!on&&!dn)return;const D=DEF[k];let ci=0,bz=-9;
+        D.c.forEach((c,q)=>{const z1=-c[0]*syw+c[2]*cyw,z2=c[1]*sp+z1*cp;if(z2>bz){bz=z2;ci=q}});
+        let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const v of ZV[zi][ci]){if(SX[v]<x0)x0=SX[v];if(SX[v]>x1)x1=SX[v];if(SY[v]<y0)y0=SY[v];if(SY[v]>y1)y1=SY[v]}
+        if(x1<x0)return;const p=3*dpr;items.push({k,on,x0:x0-p,y0:y0-p,x1:x1+p,y1:y1+p,mx:(x0+x1)/2,my:(y0+y1)/2})});
+      for(const it of items){ctx.lineWidth=(it.on?1.2:.8)*dpr;ctx.strokeStyle=it.on?"#ff3b3b":"rgba(255,255,255,.38)";ctx.strokeRect(it.x0,it.y0,it.x1-it.x0,it.y1-it.y0);
+        if(it.on){const a=(KEYS.indexOf(it.k)*37%180)*Math.PI/180,dx=Math.cos(a)*W*2,dy=Math.sin(a)*W*2;ctx.strokeStyle="rgba(255,255,255,.13)";ctx.lineWidth=.7*dpr;ctx.beginPath();ctx.moveTo(it.mx-dx,it.my-dy);ctx.lineTo(it.mx+dx,it.my+dy);ctx.stroke()}}
+      const fs=(w<380?9:10)*dpr;ctx.font=`500 ${fs}px "IBM Plex Mono",ui-monospace,monospace`;ctx.textBaseline="middle";
+      for(const side of [0,1]){const arr=items.filter(it=>(it.mx>=cx)===!!side).sort((a,b)=>a.my-b.my),n=arr.length;
+        arr.forEach((it,i)=>{const y=Hh*(.13+.64*(i+.5)/n),t1=ZSTEP[it.k]+" "+ZONES[it.k].court,t2=I.labels[it.k]||"",tx=side?W-8*dpr:8*dpr;
+          ctx.textAlign=side?"right":"left";ctx.fillStyle=it.on?"#ffffff":"rgba(255,255,255,.62)";ctx.fillText(t1,tx,y-(t2?fs*.6:0));
+          if(t2){ctx.fillStyle=it.on?ZONES[it.k].c:"rgba(255,255,255,.62)";ctx.fillText(t2,tx,y+fs*.65)}
+          const tw=Math.max(ctx.measureText(t1).width,ctx.measureText(t2).width)+5*dpr,lx=side?tx-tw:tx+tw,ex=side?it.x1:it.x0,ey=Math.max(it.y0,Math.min(it.y1,y));
+          ctx.strokeStyle=it.on?"rgba(255,59,59,.85)":"rgba(255,255,255,.28)";ctx.lineWidth=.8*dpr;ctx.beginPath();ctx.moveTo(lx,y);ctx.lineTo(ex,ey);ctx.stroke()})}
+      ctx.font=`${9*dpr}px "IBM Plex Mono",ui-monospace,monospace`;ctx.fillStyle="rgba(255,255,255,.5)";ctx.textAlign="left";
+      const deg=v=>((Math.round(v*180/Math.PI)%360)+360)%360;ctx.fillText(`LACET ${deg(I.yaw)}°  TANGAGE ${Math.round(I.pitch*180/Math.PI)}°`,8*dpr,12*dpr);
+      ctx.textAlign="right";ctx.fillText(`${NP} SOMMETS  ${NE} ARÊTES`,W-8*dpr,Hh-9*dpr);
+    }
+    I.draw=draw;
+    I.set=(on,done,labels)=>{I.on=new Set(on);I.done=new Set(done);I.labels=labels||{};I.dirty=true};
+    if(I.spin){
+      let px=0,py=0;cv.style.cursor="grab";
+      cv.addEventListener("pointerdown",e=>{I.drag=true;px=e.clientX;py=e.clientY;cv.setPointerCapture(e.pointerId);cv.style.cursor="grabbing"});
+      cv.addEventListener("pointermove",e=>{if(!I.drag)return;I.yaw+=(e.clientX-px)*.01;I.pitch=Math.max(-.9,Math.min(.9,I.pitch+(e.clientY-py)*.01));px=e.clientX;py=e.clientY;I.dirty=true});
+      const up=()=>{if(I.drag){I.drag=false;I.hold=performance.now()+2500;cv.style.cursor="grab"}};
+      cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
+      if("IntersectionObserver" in window)new IntersectionObserver(en=>{I.vis=en[0].isIntersecting;I.dirty=true}).observe(cv);
+    }
+    if("ResizeObserver" in window)new ResizeObserver(()=>{I.dirty=true}).observe(cv);
+    insts.push(I);draw();return I;
+  }
+  let last=0;
+  (function loop(t){requestAnimationFrame(loop);if(t-last<33)return;const dt=Math.min(.1,(t-last)/1000);last=t;
+    for(const I of insts){if(!I.vis)continue;if(I.spin&&!reduced&&!I.drag&&t>I.hold){I.yaw+=dt*.22;I.dirty=true}if(I.dirty){I.dirty=false;I.draw()}}
+  })(0);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>insts.forEach(I=>I.dirty=true));
+  return {mount};
+})();
+
+const ROWS=new Map(DATA.personnes.map(r=>[r[0],r])),ORDER=DATA.personnes.map(r=>r[0]);
+const SHUF=(()=>{const a=DATA.personnes.map((_,i)=>i),r=mulberry(4242);for(let k=a.length-1;k>0;k--){const j=Math.floor(r()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a})();
+const sel=()=>S.pick==="hasard"?SHUF.slice(0,S.loaded).map(i=>DATA.personnes[i]):DATA.personnes.slice(0,S.loaded);
+const nomP=pid=>"Persona "+String(pid).padStart(4,"0");
+const descP=r=>`${r[1]?"Femme":"Homme"}, ${LL.age[r[2]]}, ${LL.reg[r[3]]}`;
+const sg=v=>(v>=0?"+":"−")+Math.abs(v).toFixed(1).replace(".",",");
+const nf=(v,d=1)=>v.toFixed(d).replace(".",",");
+const SHOPS=PLANS.map(p=>({nom:p.nom,desc:p.desc,grid:parsePlan(p.rows),grid0:parsePlan(p.rows),w:p.rows[0].length,h:p.rows.length,under:null,edited:false,L:null}));
+const S={view:"accueil",shop:0,crowd:.5,speed:60,loaded:250,pick:"premiers",edit:false,tool:T.COU,run:null,pid:null};
+const ARR_TXT={0:"UN CLIENT À LA FOIS",0.5:"1 ARRIVÉE / 15 S EN MOYENNE",1:"1 ARRIVÉE / 5 S EN MOYENNE"};
+const shop=()=>SHOPS[S.shop],lay=()=>{const s=shop();setDims(s.w,s.h);return s.L||(s.L=analyse(s.grid))};
+
+// ---------- Plan ----------
+const TOOLS=[[T.SOL,"Sol","#39425f"],[T.MUR,"Mur","#05070d"],[T.ENT,"Entrée","#ffffff"],[T.CAI,"Caisse","#8fa3e8"],[T.COU,"Présentoir courant","#cfd6ee"],[T.NOU,"Nouveautés","#ffb347"],[T.PRO,"Promotions","#ff3b3b"],[T.REP,"Coin repos","#7f89ad"]];
+const UC={4:["rgba(255,255,255,.10)","rgba(255,255,255,.85)"],5:["rgba(255,179,71,.24)","#ffb347"],6:["rgba(255,59,59,.24)","#ff3b3b"],7:["rgba(255,255,255,.04)","rgba(255,255,255,.5)"],3:["rgba(143,163,232,.32)","#8fa3e8"]};
+function drawShop(cv,o){
+  const sh=shop(),L=lay(),g=sh.grid,dpr=Math.min(2,window.devicePixelRatio||1),w=cv.clientWidth;if(!w)return;
+  const ml=24*dpr,mt=20*dpr,mr=8*dpr,mb=8*dpr,W=Math.round(w*dpr),cs=(W-ml-mr)/GW,H=Math.round(mt+mb+cs*GH);
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}cv._g={dpr,ml,mt,cs};
+  const c=cv.getContext("2d"),X=x=>ml+x*cs,Y=y=>mt+y*cs,mono=px=>`${px*dpr}px "IBM Plex Mono",ui-monospace,monospace`;
+  const bg=c.createLinearGradient(0,0,0,H);bg.addColorStop(0,"#0b1020");bg.addColorStop(.55,"#252e4d");bg.addColorStop(1,"#0d1322");c.fillStyle=bg;c.fillRect(0,0,W,H);
+  if(sh.under){c.globalAlpha=.34;c.drawImage(sh.under,X(0),Y(0),cs*GW,cs*GH);c.globalAlpha=1}
+  if(o.heat){let mx=1;for(let i=0;i<NC;i++)if(i!==L.ent&&o.heat[i]>mx)mx=o.heat[i];
+    for(let i=0;i<NC;i++)if(o.heat[i]){c.fillStyle=`rgba(143,180,255,${Math.min(.6,.6*Math.sqrt(o.heat[i]/mx))})`;c.fillRect(X(i%GW),Y((i/GW)|0),cs+.5,cs+.5)}}
+  c.fillStyle="rgba(3,5,12,.62)";for(let i=0;i<NC;i++)if(g[i]===T.MUR)c.fillRect(X(i%GW),Y((i/GW)|0),cs+.5,cs+.5);
+  const edges=(inSet,same)=>{c.beginPath();for(let i=0;i<NC;i++){if(!inSet(i))continue;const xx=i%GW,yy=(i/GW)|0,x=X(xx),y=Y(yy);
+    if(yy===0||!same(i,i-GW)){c.moveTo(x,y);c.lineTo(x+cs,y)}if(yy===GH-1||!same(i,i+GW)){c.moveTo(x,y+cs);c.lineTo(x+cs,y+cs)}
+    if(xx===0||!same(i,i-1)){c.moveTo(x,y);c.lineTo(x,y+cs)}if(xx===GW-1||!same(i,i+1)){c.moveTo(x+cs,y);c.lineTo(x+cs,y+cs)}}c.stroke()};
+  c.lineWidth=dpr;c.strokeStyle="rgba(235,240,255,.5)";edges(i=>g[i]===T.MUR,(a,b)=>g[b]===T.MUR);
+  for(const t of [3,4,5,6,7]){c.fillStyle=UC[t][0];for(let i=0;i<NC;i++)if(g[i]===t)c.fillRect(X(i%GW),Y((i/GW)|0),cs+.5,cs+.5);
+    c.strokeStyle=UC[t][1];c.lineWidth=1.1*dpr;edges(i=>g[i]===t,(a,b)=>g[b]===t&&(L.err||t===3||L.unitOf[a]===L.unitOf[b]))}
+  c.fillStyle="#ffffff";for(let i=0;i<NC;i++)if(g[i]===T.ENT){const x=X(i%GW),y=Y((i/GW)|0);c.fillRect(x,y+cs*.35,cs+.5,cs*.3)}
+  // graduations en mètres
+  c.font=mono(9);c.fillStyle="rgba(255,255,255,.5)";c.strokeStyle="rgba(255,255,255,.35)";c.lineWidth=dpr;c.textBaseline="middle";
+  const stp=GW>40?10:4;for(let x=0;x<=GW;x+=stp){c.textAlign="center";c.fillText(x*CELL+(x===GW?" m":""),X(x),mt-10*dpr);c.beginPath();c.moveTo(X(x),mt-4*dpr);c.lineTo(X(x),mt);c.stroke()}
+  for(let y=0;y<=GH;y+=stp){c.textAlign="right";c.fillText(y*CELL,ml-6*dpr,Y(y));c.beginPath();c.moveTo(ml-4*dpr,Y(y));c.lineTo(ml,Y(y));c.stroke()}
+  if(!L.err){
+    const ex=L.ent%GW,ey=(L.ent/GW)|0;c.textAlign="center";c.fillStyle="rgba(255,255,255,.8)";c.fillText("ENTRÉE",X(ex+.5),Y(ey+.5)+(ey>GH/2?-cs*.75:cs*.75));
+    for(const u of L.units){let x0=999,y0=999,x1=-1,y1=-1;for(const q of u.cells){const xx=q%GW,yy=(q/GW)|0;x0=Math.min(x0,xx);y0=Math.min(y0,yy);x1=Math.max(x1,xx);y1=Math.max(y1,yy)}
+      if(!u.ok){c.strokeStyle="#ff3b3b";c.lineWidth=2*dpr;const x=X(u.cx+.5),y=Y(u.cy+.5);c.beginPath();c.moveTo(x-cs*.3,y-cs*.3);c.lineTo(x+cs*.3,y+cs*.3);c.moveTo(x+cs*.3,y-cs*.3);c.lineTo(x-cs*.3,y+cs*.3);c.stroke();continue}
+      if(u.type===T.CAI){if(o.stat&&o.stat.n){c.font=mono(9);c.textAlign="center";c.fillStyle="#fff";c.fillText(Math.round(100*(o.stat.paid[u.id]||0)/o.stat.n)+" % payent",X(u.cx+.5),Y(u.cy+.5)+dpr*.5)}continue}
+      if(u.type===T.REP){c.strokeStyle="rgba(255,255,255,.6)";c.lineWidth=dpr;c.beginPath();c.arc(X(u.cx+.5),Y(u.cy+.5),cs*.3,0,7);c.stroke();continue}
+      if(o.stat&&o.stat.n){const pc=Math.round(100*o.stat.stop[u.id]/o.stat.n),hot=pc>=50,p=3*dpr;
+        c.strokeStyle=hot?"#ff3b3b":"rgba(255,255,255,.4)";c.lineWidth=(hot?1.1:.7)*dpr;c.strokeRect(X(x0)-p,Y(y0)-p,(x1-x0+1)*cs+2*p,(y1-y0+1)*cs+2*p);
+        c.font=mono(Math.max(8,Math.min(10,cs/dpr*.55)));c.textAlign="center";c.fillStyle=hot?"#ffffff":"rgba(255,255,255,.78)";c.fillText(pc+" %",X(u.cx+.5),Y(u.cy+.5)+dpr*.5)}
+      else if(u.type===T.NOU||u.type===T.PRO){c.font=mono(9);c.textAlign="center";c.fillStyle="rgba(255,255,255,.9)";c.fillText(u.type===T.NOU?"N":"P",X(u.cx+.5),Y(u.cy+.5)+dpr*.5)}}}
+  if(o.agents){c.lineCap="round";
+    for(const a of o.agents){if(a.trail.length>1){c.strokeStyle=a.low?"rgba(255,122,74,.4)":"rgba(200,215,255,.34)";c.lineWidth=dpr;c.beginPath();a.trail.forEach((p,i)=>{i?c.lineTo(X(p[0]),Y(p[1])):c.moveTo(X(p[0]),Y(p[1]))});c.stroke()}}
+    c.save();c.shadowBlur=7*dpr;for(const a of o.agents){c.shadowColor=a.low?"#ff7a4a":"#9db8ff";c.fillStyle=a.low?"#ff8a5c":"#ffffff";c.beginPath();c.arc(X(a.x),Y(a.y),Math.max(1.6*dpr,cs*.16),0,7);c.fill()}c.restore()}
+  if(o.path){const F=o.path.frames,n=Math.min(F.length,o.path.upto??F.length);if(n){
+    c.save();c.shadowColor="#9db8ff";c.shadowBlur=6*dpr;c.strokeStyle="rgba(255,255,255,.9)";c.lineWidth=1.4*dpr;c.lineJoin="round";c.beginPath();
+    for(let i=0;i<n;i++){const p=F[i].pos,x=X(p%GW+.5),y=Y(((p/GW)|0)+.5);i?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();c.restore();
+    c.strokeStyle="#ff3b3b";c.lineWidth=1.2*dpr;for(const s of o.path.stops){if(s.t>F[n-1].t)break;const x=X(s.pos%GW+.5),y=Y(((s.pos/GW)|0)+.5),r=cs*.3;if(s.buy){c.fillStyle="#ff3b3b";c.fillRect(x-r,y-r,2*r,2*r)}else c.strokeRect(x-r,y-r,2*r,2*r)}
+    const p=F[n-1].pos;c.fillStyle="#fff";c.beginPath();c.arc(X(p%GW+.5),Y(((p/GW)|0)+.5),cs*.26,0,7);c.fill()}}
+}
+// ---------- Vues ----------
+function go(v){S.view=v;for(const k of ["accueil","boutique","persona"])$("#v-"+k).hidden=k!==v;window.scrollTo(0,0);
+  $("#top-right").textContent=v==="accueil"?"Profils : Twin-2K-500":shop().nom+(shop().edited?" (modifié)":"");
+  if(v==="accueil")renderHome();if(v==="boutique")renderShop()}
+function renderHome(){const box=$("#ex");box.innerHTML="";SHOPS.forEach((s,i)=>{const b=document.createElement("button");b.className="exb";b.dataset.shop=i;
+  const h=document.createElement("b");h.textContent=s.nom+" →";const p=document.createElement("small");p.textContent=s.desc;b.append(h,p);box.appendChild(b)})}
+const cvP=$("#plan");
+function renderShop(){const sh=shop(),L=lay();$("#shop-name").textContent=sh.nom+(sh.edited?" (modifié)":"");$("#shop-desc").textContent=sh.desc;
+  $("#redetect").hidden=!sh.imported;$("#o-edit").checked=S.edit;$("#toolbox").hidden=!S.edit;cvP.classList.toggle("editing",S.edit);
+  document.querySelectorAll(".tool").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.t===S.tool)));
+  $("#plan-msg").textContent=L.err?L.err+(sh.imported?" L'outil « Entrée » est déjà sélectionné : clique sur le plan, là où se trouve la porte.":""):!L.ind.nCaisse&&L.ind.nShown?"Ce plan n'a pas de caisse : les clients ne peuvent rien acheter. Ajoute-en une avec « Modifier le plan ».":(L.ind.inacc?`${L.ind.inacc} présentoir(s) inaccessible(s), marqués d'une croix rouge : ils ne comptent pas.`:(L.ind.nShown?"":"Ce plan n'a aucun présentoir : les clients ressortiront aussitôt. Ajoute-en avec « Modifier le plan »."));
+  renderDots();resetRun()}
+let dotEls=[];
+function renderDots(){const box=$("#dots");if(dotEls.length!==S.loaded||S.dotsPick!==S.pick){S.dotsPick=S.pick;box.innerHTML="";dotEls=[];
+  const rows=sel();for(let i=0;i<S.loaded;i++){const r=rows[i],b=document.createElement("button");b.className="pd";b.dataset.pid=r[0];b.dataset.s="0";b.title=nomP(r[0])+" · "+descP(r);b.setAttribute("aria-label",b.title);box.appendChild(b);dotEls.push(b)}}
+  $("#n-loaded").textContent=S.loaded.toLocaleString("fr-CA");$("#o-n").value=String(S.loaded);const left=DATA.personnes.length-S.loaded;$("#b-more").hidden=left<=0;$("#b-more").textContent=`Ajouter ${Math.min(250,left)} personas`}
+function btns(){const r=S.run;$("#b-run").textContent=r&&!r.done&&!r.playing&&r.simT>0?"Reprendre":r&&r.done?"Relancer":"Lancer";$("#b-run").disabled=!!lay().err||!!(r&&r.playing);$("#b-stop").disabled=!(r&&r.playing)}
+function resetRun(){S.run=null;dotEls.forEach(b=>b.dataset.s="0");btns();drawMain();readout();results()}
+function computeRun(){const L=lay(),C=crowd(L,sel(),{crowd:S.crowd}),agents=C.agents.map(a=>({i:a.i,pid:a.pid,t0:a.t0,R:a.R,track:a.track,E:a.trackE,st:0,jx:(hash2(a.pid,1)-.5)*.16,jy:(hash2(a.pid,2)-.5)*.16}));
+  return {agents,simT:0,playing:false,done:false,end:C.end+1,heat:new Uint32Array(NC),stop:new Uint32Array(Math.max(1,L.U)),nDone:0,nLeave:0,nIn:0,sumStops:0,times:[],parts:[],devs:[],blocks:[],waits:[],nIntent:0,nPaid:0,nAband:0,qSum:0,paidAt:{}}}
+function startRun(){if(lay().err)return;S.run=computeRun();S.run.playing=true;dotEls.forEach(b=>b.dataset.s="0");btns()}
+function finishRun(){const r=S.run;r.simT=r.end;stats(r);r.playing=false;r.done=true;btns()}
+function stats(r){let nIn=0;
+  for(const a of r.agents){if(a.st===2)continue;if(r.simT<a.t0)break;const st=r.simT>=a.t0+a.R.time?2:1;if(st===1)nIn++;
+    if(st!==a.st){a.st=st;const el=dotEls[a.i];if(el)el.dataset.s=st===2&&a.R.part?"2x":String(st);
+      if(st===2){r.nDone++;if(a.R.part)r.nLeave++;r.sumStops+=a.R.dec.stops;r.times.push(a.R.time);if(a.R.short>0)r.devs.push(a.R.dist/a.R.short);r.blocks.push(a.R.blockT);r.waits.push(a.R.wait);if(a.R.buy)r.nIntent++;if(a.R.abandon)r.nAband++;if(a.R.paid){r.nPaid++;r.qSum+=a.R.queueT;r.paidAt[a.R.caisse]=(r.paidAt[a.R.caisse]||0)+1};r.parts.push(a.R.part?1:0);for(const p of a.track)r.heat[p]++;for(let u=0;u<a.R.stopped.length;u++)if(a.R.stopped[u])r.stop[u]++}}}
+  r.nIn=nIn}
+function agentsAt(r,simT,excl){const out=[];for(const a of r.agents){if(simT<a.t0)break;if(a.i===excl||simT>=a.t0+a.R.time)continue;const f=(simT-a.t0)/.5,i0=Math.min(a.track.length-1,Math.floor(f)),i1=Math.min(a.track.length-1,i0+1),k=f-Math.floor(f);
+    const P=i=>[a.track[i]%GW+.5+a.jx,((a.track[i]/GW)|0)+.5+a.jy],p0=P(i0),p1=P(i1),trail=[];for(let q=Math.max(0,i0-14);q<=i0;q+=2)trail.push(P(q));
+    const x=p0[0]+(p1[0]-p0[0])*k,y=p0[1]+(p1[1]-p0[1])*k;trail.push([x,y]);out.push({x,y,low:a.E[i0]<WT.partE,trail})}return out}
+const agentsNow=r=>agentsAt(r,r.simT,-1);
+function drawMain(){const r=S.run;drawShop(cvP,r?{agents:r.playing||!r.done?agentsNow(r):null,heat:r.nDone?r.heat:null,stat:r.nDone?{n:r.nDone,stop:r.stop,paid:r.paidAt}:null}:{})}
+const clock=s=>{const m=Math.floor(s/60);return String(m).padStart(2,"0")+":"+String(Math.floor(s-m*60)).padStart(2,"0")};
+function readout(){const r=S.run,el=$("#readout");
+  if(!r){el.innerHTML=`<span>EN ATTENTE</span><span>${S.loaded} PERSONAS PRÊTS</span><span>${ARR_TXT[S.crowd]}</span>`;return}
+  const s=[...r.times].sort((a,b)=>a-b),med=s.length?fmt(s[s.length>>1]):"—";
+  el.innerHTML=`<span>T+ ${clock(r.simT)}</span><span>EN BOUTIQUE <b>${r.nIn}</b></span><span>SORTIS <b>${r.nDone}</b> / ${r.agents.length}</span><span>ENVIE DE PARTIR <b>${r.nDone?Math.round(100*r.nLeave/r.nDone)+" %":"—"}</b></span><span>DURÉE MÉDIANE <b>${med}</b></span>`}
+function ring(pct,lab,un=" %"){const R=52,C=2*Math.PI*R,v=pct==null?0:pct/100;
+  return `<svg class="ring" viewBox="0 0 140 140" role="img" aria-label="${lab} : ${pct==null?"pas encore de résultat":pct+un}"><circle cx="70" cy="70" r="${R}" fill="none" stroke="var(--track)" stroke-width="15"/><circle cx="70" cy="70" r="${R}" fill="none" stroke="var(--char)" stroke-width="15" stroke-dasharray="${C*v} ${C}" transform="rotate(-90 70 70)"/><text x="70" y="68" text-anchor="middle" class="rv">${pct==null?"—":pct+un}</text><text x="70" y="86" text-anchor="middle" class="rl">${lab}</text></svg>`}
+function results(){const r=S.run,el=$("#res");
+  if(!r||!r.nDone){el.innerHTML=`<p class="mute">Les résultats du panel s'affichent ici dès que les premiers personas sont sortis.</p>`;return}
+  const s=[...r.times].sort((a,b)=>a-b),n=s.length,L=lay();
+  let h=`<div class="resrow">${ring(Math.round(100*(1-r.nLeave/n)),"ont envie de rester")}<div class="facts"><div class="fact"><b>${fmt(s[n>>1])}</b><span>durée médiane de visite</span></div><div class="fact"><b>${fmt(s[n>>2])} à ${fmt(s[(3*n)>>2])}</b><span>durée de la moitié centrale</span></div><div class="fact"><b>${nf(r.sumStops/n)}</b><span>arrêts par visite, sur ${L.ind.nShown-L.ind.inacc} présentoirs</span></div><div class="fact"><b>${n}</b><span>personas sortis sur ${r.agents.length}</span></div><div class="fact"><b>× ${r.devs.length?nf([...r.devs].sort((a,b)=>a-b)[r.devs.length>>1],2):"—"}</b><span>longueur du trajet réel rapportée au plus court chemin entre les mêmes arrêts (médiane)</span></div><div class="fact"><b>${nf(r.blocks.reduce((s,v)=>s+v,0)/n)} s</b><span>bloqué par d'autres clients, en moyenne par visite</span></div><div class="fact"><b>${nf(r.waits.reduce((s,v)=>s+v,0)/n)} s</b><span>d'attente à l'entrée, en moyenne</span></div>${L.ind.nCaisse?`<div class="fact"><b>${Math.round(100*r.nPaid/n)} %</b><span>passent en caisse et achètent (${Math.round(100*r.nIntent/n)} % avaient choisi un article)</span></div><div class="fact"><b>${r.nPaid?nf(r.qSum/r.nPaid):"—"} s</b><span>d'attente moyenne avant la caisse</span></div><div class="fact"><b>${Math.round(100*r.nAband/n)} %</b><span>abandonnent dans la file de la caisse</span></div>`:`<div class="fact"><b>—</b><span>Ce plan n'a pas de caisse : aucun achat n'est compté.</span></div>`}</div></div>`;
+  const B=16,bin=30,a=new Array(B).fill(0),b=new Array(B).fill(0);for(let i=0;i<n;i++){const k=Math.min(B-1,Math.floor(r.times[i]/bin));(r.parts[i]?b:a)[k]++}
+  const mx=Math.max(1,...a.map((v,i)=>v+b[i])),W=720,H=220,ml=40,mr=10,mt=10,mb=40,bw=(W-ml-mr)/B,Y=v=>mt+(H-mt-mb)*(1-v/mx),tk=Math.max(1,Math.ceil(mx/4/5)*5);
+  h+=`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Répartition des durées de visite">`;
+  for(let v=0;v<=mx;v+=tk)h+=`<line class="grid" x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${ml-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+  for(let i=0;i<B;i++){const x=ml+i*bw+2,w=bw-4,h1=(H-mt-mb)*a[i]/mx,h2=(H-mt-mb)*b[i]/mx,y0=H-mb,lab=`${fmt(i*bin)} à ${i===B-1?"plus":fmt((i+1)*bin)}`;
+    if(a[i])h+=`<rect x="${x}" y="${y0-h1}" width="${w}" height="${h1}" fill="var(--char)"><title>${lab} : ${a[i]} personas qui restent</title></rect>`;
+    if(b[i])h+=`<rect x="${x}" y="${y0-h1-h2-(a[i]?2:0)}" width="${w}" height="${h2}" fill="var(--red)"><title>${lab} : ${b[i]} personas qui ont envie de partir</title></rect>`;
+    if(i%2===0&&i<14)h+=`<text x="${ml+i*bw}" y="${H-mb+15}" text-anchor="middle">${i*bin/60} min</text>`}
+  h+=`<text x="${ml+B*bw}" y="${H-mb+15}" text-anchor="end">8 min et +</text><rect x="${ml}" y="${H-12}" width="10" height="10" fill="var(--char)"/><text x="${ml+16}" y="${H-3}">ont envie de rester</text><rect x="${ml+170}" y="${H-12}" width="10" height="10" fill="var(--red)"/><text x="${ml+186}" y="${H-3}">ont envie de partir</text><text x="${W-mr}" y="${H-3}" text-anchor="end">personas par tranche de 30 s</text></svg>`;
+  el.innerHTML=h}
+let lastT=0,fc=0;
+(function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,(t-lastT)/1000)||0;lastT=t;const r=S.run;if(S.view!=="boutique"||!r||!r.playing)return;
+  r.simT=(S.speed&&!reducedM)?Math.min(r.end,r.simT+dt*S.speed):r.end;stats(r);
+  if(r.simT>=r.end){r.playing=false;r.done=true;btns()}
+  drawMain();readout();if(r.done||fc++%15===0)results()})(0);
+// ---------- Fiche d'un persona ----------
+let BR=null,DCUR=null,dtok=0;
+const WHY={vu:"Il a fait le tour de ce qu'il voyait.",assez:"Il ne voit plus rien qui justifie de continuer.",envie:`L'envie de rester est passée sous ${WT.leave} : il sort sans finir.`,temps:"Il a épuisé le temps qu'il s'accorde."};
+function journal(R,L){const F=R.frames,act=F.filter(f=>f.mode!=="exit"),na=Math.max(1,act.length),pn=Math.round(100*act.filter(f=>f.narrow>0).length/na),pl=Math.round(100*act.filter(f=>f.lost).length/na);let mv=0;for(let i=1;i<F.length;i++)if(F[i].pos!==F[i-1].pos)mv++;
+  return [{pts:R.c.per,d:`Depuis l'entrée, ${L.ind.visEnt} présentoirs visibles sur ${L.ind.nShown}. Puis ce qui reste à voir pendant le parcours.`},
+    {pts:R.c.emo,d:`Passage étroit pendant ${pn} % du parcours. Zone d'accueil de ${nf(L.ind.decomp*CELL*CELL)} m².`},
+    {pts:R.c.mem,d:`Sortie hors de vue pendant ${pl} % du parcours.`},
+    {pts:R.c.rew,d:`${R.dec.stops} arrêt${R.dec.stops>1?"s":""} devant un présentoir, dont ${R.stops.filter(s=>s.buy).length} avec un article choisi (carrés pleins sur le plan).`},
+    {pts:R.c.eff,d:`Patience estimée : ${fmt(R.patience)}. Distance parcourue : ${Math.round(R.dist)} m, soit ${R.short>0?nf(R.dist/R.short,2):"—"} fois le plus court chemin entre ses arrêts.`},
+    {pts:R.c.soc,d:S.crowd===0?"Seul dans la boutique : aucune gêne.":`En moyenne ${nf(R.dens)} autres clients à moins de 1 m 25. Bloqué ${Math.round(R.blockT)} s par d'autres clients.${R.wait>=1?` Attente de ${Math.round(R.wait)} s à l'entrée.`:""}`},
+    {na:1,d:`${R.dec.stops} arrêts choisis, ${R.dec.skip} présentoirs vus mais ignorés, ${R.dec.explo} déplacements d'exploration. ${R.paid?`Passé en caisse après ${Math.round(R.queueT)} s d'attente.`:R.abandon?`A abandonné la file de la caisse après ${Math.round(R.queueT)} s.`:R.buy?(L.ind.nCaisse?"Avait choisi un article mais est sorti sans payer.":"Avait choisi un article, mais le plan n'a pas de caisse."):"N'a rien choisi : ne passe pas en caisse."}`},
+    {total:Math.round(R.E),d:`Envie de rester à la sortie. Départ à 50, première impression ${sg(R.first-50)}.`}]}
+function chartE(R,upto){const F=R.frames,W=720,H=210,ml=36,mr=12,mt=12,mb=40,tmax=Math.max(60,Math.ceil(R.time/60)*60),X=t=>ml+(W-ml-mr)*t/tmax,Y=v=>mt+(H-mt-mb)*(1-v/100);
+  let s=`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Envie de rester au fil de la visite">`;
+  [0,25,50,75,100].forEach(v=>{s+=`<line class="grid" x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${ml-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`});
+  for(let m=0;m<=tmax/60;m++)s+=`<text x="${X(m*60)}" y="${H-mb+19}" text-anchor="${m===tmax/60?"end":m?"middle":"start"}">${m} min</text>`;
+  s+=`<line class="thr" x1="${ml}" x2="${W-mr}" y1="${Y(WT.leave)}" y2="${Y(WT.leave)}"/><text class="thrl" x="${W-mr}" y="${Y(WT.leave)+13}" text-anchor="end">seuil de départ</text>`;
+  const n=Math.min(F.length,upto??F.length);let d="";for(let i=0;i<n;i+=2)d+=(i?"L":"M")+X(F[i].t).toFixed(1)+" "+Y(F[i].E).toFixed(1);s+=`<path class="curve" d="${d}"/>`;
+  for(const st of R.stops){if(n&&st.t>F[n-1].t)break;const f=F[Math.min(F.length-1,Math.round(st.t/.5))];s+=`<rect class="stopm" x="${X(st.t)-4}" y="${Y(f.E)-4}" width="8" height="8"><title>Arrêt à ${fmt(st.t)}</title></rect>`}
+  s+=`<text x="${(ml+W-mr)/2}" y="${H-2}" text-anchor="middle">Envie de rester (0 à 100) · carrés rouges : arrêts devant un présentoir</text>`;$("#d-chart").innerHTML=s+"</svg>"}
+function zonesAt(F,i){const f=F[i],on=[];if(f.stim>.2||i===0)on.push("occ","tha");if(f.narrow>0||f.blocked)on.push("amy");if(f.lost)on.push("hip");if(f.mode==="look"||f.mode==="paying")on.push("nac");if(f.fat>.7)on.push("ins");if(f.soc)on.push("tpj");for(let k=i;k>=0&&k>i-6;k--)if(F[k].decided){on.push("dl");break}return on}
+function fillSteps(J,on){$("#d-steps").innerHTML=STEPS.map((s,i)=>{const j=J?J[i]:null,p=!j?"":j.na?"—":j.total!==undefined?j.total:sg(j.pts),cl=!j||j.na?"":j.total!==undefined?"tot":j.pts<0?"neg":"pos";
+  return `<li class="step${on&&s.z.some(z=>on.includes(z))?" now":""}"><span class="num">${i+1}</span><div><div class="st">${s.t}<span class="zc" style="--c:${ZONES[s.z[0]].c}">${s.z.map(z=>ZONES[z].nom).join(" · ")}</span></div><div class="sd">${j?j.d:s.q}</div></div><span class="pts ${cl}">${p}</span></li>`}).join("")}
+function verdict(R,live){const el=$("#d-verdict");
+  if(live){el.innerHTML=`${ring(Math.round(live.E),"envie de rester","")}<div><div class="vt">Visite en cours</div><p>${fmt(live.t)} dans la boutique.</p></div>`;return}
+  el.innerHTML=`${ring(Math.round(R.E),"envie de rester","")}<div><div class="vt ${R.part?"neg":""}">${R.part?"A envie de partir":"A envie de rester"}</div><p>${R.part?"Il repart au bout de":"Il reste environ"} <b>${fmt(R.time)}</b>. ${WHY[R.reason]} ${R.dec.stops} arrêt${R.dec.stops>1?"s":""} sur ${R.dec.total} présentoirs. ${R.paid?"<b>Achète.</b>":"<b>N'achète pas.</b>"}</p></div>`}
+function finalDetail(){dtok++;const R=DCUR,L=lay(),c=R.c;drawShop($("#d-plan"),{path:{frames:R.frames,stops:R.stops}});verdict(R);chartE(R);fillSteps(journal(R,L));
+  BR.set(["vm"],Object.keys(ZONES).filter(k=>k!=="vm"),{occ:sg(c.per),tha:sg(c.per),amy:sg(c.emo),hip:sg(c.mem),nac:sg(c.rew),ins:sg(c.eff),tpj:sg(c.soc),vm:String(Math.round(R.E))})}
+function openPersona(pid){const L=lay();if(L.err){$("#plan-msg").textContent=L.err;return}
+  if(!S.run)S.run=computeRun();if(!S.run.done)finishRun();
+  const idx=sel().findIndex(r=>r[0]===pid);if(idx<0)return;
+  S.pid=pid;go("persona");const r=ROWS.get(pid),t=traitsOf(r);
+  DCUR=crowd(L,sel(),{crowd:S.crowd,rec:idx}).agents[idx].R;DCUR.idx=idx;
+  $("#d-name").textContent=nomP(pid);$("#d-fiche").textContent=`${r[1]?"Femme":"Homme"}, ${LL.age[r[2]]}, région ${LL.reg[r[3]]}, ${LL.emp[r[5]]}, revenu du foyer ${LL.rev[r[6]]}.`;
+  $("#d-shop").textContent="Boutique : "+shop().nom+(shop().edited?" (modifié)":"")+" · affluence : "+ARR_TXT[S.crowd].toLowerCase();
+  $("#d-traits").innerHTML=TRAITS.map(k=>`<div class="tr"><span>${TL[k]}</span><div class="tb"><i style="width:${t[k]==null?0:t[k]}%"></i></div><output>${t[k]==null?"n. m.":t[k]}</output></div>`).join("");
+  if(!BR)BR=B3.mount($("#d-brain"),{spin:true});finalDetail()}
+function replay(){const my=++dtok,R=DCUR,F=R.frames;if(reducedM){dtok--;finalDetail();return}const seen=new Set();let i=0;fillSteps(null,[]);
+  (function tick(){if(my!==dtok)return;if(i>=F.length){dtok--;finalDetail();return}
+    const on=zonesAt(F,i);on.forEach(k=>seen.add(k));BR.set(on,[...seen].filter(k=>!on.includes(k)),{});
+    drawShop($("#d-plan"),{path:{frames:F,stops:R.stops,upto:i+1},agents:S.run?agentsAt(S.run,F[i].simT,R.idx):null});verdict(null,F[i]);if(i%6===0){chartE(R,i+1);fillSteps(null,on)}i+=3;setTimeout(tick,33)})()}
+// ---------- Import d'une image de plan ----------
+function importFile(file){const msg=$("#imp-msg");if(!file)return;
+  if(!/^image\//.test(file.type)){msg.textContent="Ce fichier n'est pas une image. Formats acceptés : PNG, JPG ou WebP.";return}
+  msg.textContent="Lecture de l'image…";const fr=new FileReader();
+  fr.onerror=()=>{msg.textContent="Lecture du fichier impossible. Réessaie avec une autre image."};
+  fr.onload=()=>{const im=new Image();im.onerror=()=>{msg.textContent="Cette image n'a pas pu être décodée. Réessaie en PNG ou en JPG."};im.onload=()=>{msg.textContent="";addShop(im,file.name)};im.src=fr.result};fr.readAsDataURL(file)}
+const W_DEF=Object.assign({},WT);
+function readOpt(sfx){const w=parseFloat(String($("#i-width"+sfx).value).replace(",","."));return {widthM:isFinite(w)?w:NaN,meubles:$("#i-meubles"+sfx).checked}}
+function applyRecog(sh,res){sh.grid=res.g;sh.grid0=Uint8Array.from(res.g);sh.w=res.w;sh.h=res.h;sh.under=res.under;sh.L=null;sh.edited=false;const f=res.info;
+  sh.desc=`Plan lu automatiquement : ${f.widthM} m × ${f.depthM} m, ${nf(f.surf,0)} m² de circulation, ${f.nWall} cases de mur, ${f.entOk?"entrée détectée":"entrée non trouvée"}${f.nOpen>1?` (${f.nOpen} ouvertures vers l'extérieur)`:""}, ${f.nMeuble} meuble${f.nMeuble>1?"s":""} converti${f.nMeuble>1?"s":""} en présentoirs courants. À vérifier et corriger avec « Modifier le plan ».`;
+  S.edit=!f.entOk;S.tool=f.entOk?T.COU:T.ENT}
+function addShop(im,name){const opt=readOpt(""),msg=$("#imp-msg");
+  if(!(opt.widthM>=3&&opt.widthM<=45)){msg.textContent="Indique la largeur réelle du bâtiment, entre 3 et 45 m.";return}
+  msg.textContent="Lecture du plan…";
+  setTimeout(()=>{const res=recognize(im,opt);if(res.err){msg.textContent=res.err;return}msg.textContent="";
+    const sh={nom:name.replace(/\.[^.]+$/,"").slice(0,40)||"Plan importé",imported:true,img:im,L:null,edited:false};applyRecog(sh,res);
+    SHOPS.push(sh);S.shop=SHOPS.length-1;$("#i-width2").value=opt.widthM;$("#i-meubles2").checked=opt.meubles;go("boutique")},20)}
+function redetect(){const sh=shop(),opt=readOpt("2"),msg=$("#plan-msg");
+  if(!(opt.widthM>=3&&opt.widthM<=45)){msg.textContent="Indique la largeur réelle du bâtiment, entre 3 et 45 m.";return}
+  const res=recognize(sh.img,opt);if(res.err){msg.textContent=res.err;return}applyRecog(sh,res);go("boutique")}
+// ---------- Poids des espaces ----------
+const ZW=[[T.COU,"Présentoir courant","aCou","bCou","—"],[T.NOU,"Nouveautés","aNou","bNou","Ouverture"],[T.PRO,"Promotions","aPro","bPro","Rapport à la dépense (économe)"],[T.REP,"Coin repos","aRep",null,"Fatigue : utilisé quand plus de 55 % de la patience est entamée"]];
+const swatch=t=>TOOLS.find(x=>x[0]===t)[2];
+function renderWeights(){
+  const rng=(k,min,max,stp,f,lab)=>{const v=Math.round(WT[k]*f);return `<input type="range" id="w-${k}" data-k="${k}" data-f="${f}" min="${min}" max="${max}" step="${stp}" value="${v}" aria-label="${lab}"><output>${v}${f===100&&k!=="queue"?" %":""}</output>`};
+  $("#weights").innerHTML=`<div class="tablewrap"><table class="wt"><thead><tr><th>Espace</th><th>Attrait : fait s'arrêter (0 à 20)</th><th>Chance d'achat à l'arrêt</th><th>Trait qui amplifie</th></tr></thead><tbody>`+
+    ZW.map(([t,n,a,b,tr])=>`<tr><td><span class="sw" style="background:${swatch(t)}"></span>${n}</td><td><div class="rg">${rng(a,0,20,1,1,"Attrait : "+n)}</div></td><td>${b?`<div class="rg">${rng(b,0,100,5,100,"Chance d'achat : "+n)}</div>`:"—"}</td><td>${tr}</td></tr>`).join("")+
+    `<tr><td><span class="sw" style="background:${swatch(T.CAI)}"></span>Caisse</td><td><div class="rg"><span class="mini-l">Temps de service (s)</span>${rng("tCai",10,120,5,1,"Temps de service en caisse")}</div></td><td><div class="rg"><span class="mini-l">Gêne dans la file (0 à 20)</span>${rng("queue",0,20,1,100,"Gêne dans la file")}</div></td><td>Névrosisme (gêne dans la file)</td></tr></tbody></table></div>`}
+// ---------- Événements ----------
+$("#tools").innerHTML=TOOLS.map(([t,n,c])=>`<button class="tool" data-t="${t}" aria-pressed="false"><i style="background:${c}"></i>${n}</button>`).join("");
+document.addEventListener("click",e=>{
+  const x=e.target.closest(".exb");if(x){S.shop=+x.dataset.shop;S.edit=false;go("boutique");return}
+  const d=e.target.closest(".pd");if(d){openPersona(+d.dataset.pid);return}
+  const t=e.target.closest(".tool");if(t){S.tool=+t.dataset.t;document.querySelectorAll(".tool").forEach(b=>b.setAttribute("aria-pressed",String(b===t)))}});
+$("#home").addEventListener("click",()=>go("accueil"));$("#b-change").addEventListener("click",()=>go("accueil"));
+$("#b-add").addEventListener("click",()=>$("#file").click());
+$("#b-redetect").addEventListener("click",redetect);
+$("#weights").addEventListener("input",e=>{const i=e.target;if(!i.dataset.k)return;i.nextElementSibling.textContent=i.value+(i.dataset.f==="100"&&i.dataset.k!=="queue"?" %":"")});
+$("#weights").addEventListener("change",e=>{const i=e.target;if(!i.dataset.k)return;WT[i.dataset.k]=+i.value/+i.dataset.f;resetRun()});
+$("#b-wdef").addEventListener("click",()=>{for(const k of ["aCou","aNou","aPro","aRep","bCou","bNou","bPro","tCai","queue"])WT[k]=W_DEF[k];renderWeights();resetRun()});
+$("#file").addEventListener("change",e=>{importFile(e.target.files[0]);e.target.value=""});
+const dz=$("#drop");["dragenter","dragover"].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add("over")}));
+["dragleave","drop"].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove("over")}));
+dz.addEventListener("drop",e=>importFile(e.dataTransfer.files[0]));
+dz.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("#file").click()}});
+$("#b-run").addEventListener("click",()=>{const r=S.run;if(r&&!r.done){r.playing=true;btns()}else startRun()});
+$("#b-stop").addEventListener("click",()=>{if(S.run){S.run.playing=false;btns()}});
+$("#o-speed").addEventListener("change",e=>{S.speed=+e.target.value});
+$("#o-crowd").addEventListener("change",e=>{S.crowd=+e.target.value;resetRun();readout()});
+$("#o-edit").addEventListener("change",e=>{S.edit=e.target.checked;$("#toolbox").hidden=!S.edit;cvP.classList.toggle("editing",S.edit)});
+$("#b-restore").addEventListener("click",()=>{const s=shop();s.grid=Uint8Array.from(s.grid0);s.L=null;s.edited=false;renderShop();go("boutique")});
+$("#b-more").addEventListener("click",()=>{S.loaded=Math.min(DATA.personnes.length,S.loaded+250);renderDots();resetRun()});
+$("#o-n").addEventListener("change",e=>{S.loaded=+e.target.value;renderDots();resetRun()});
+$("#o-pick").addEventListener("change",e=>{S.pick=e.target.value;renderDots();resetRun()});
+$("#b-back").addEventListener("click",()=>{dtok++;S.view="boutique";for(const k of ["accueil","boutique","persona"])$("#v-"+k).hidden=k!=="boutique";drawMain()});
+$("#b-replay").addEventListener("click",replay);
+$("#b-next").addEventListener("click",()=>{dtok++;const rs=sel(),k=rs.findIndex(r=>r[0]===S.pid);openPersona(rs[(k+1)%rs.length][0])});
+let painting=false,dirty=false;
+function paint(e){const r=cvP.getBoundingClientRect(),G=cvP._g,x=Math.floor(((e.clientX-r.left)*G.dpr-G.ml)/G.cs),y=Math.floor(((e.clientY-r.top)*G.dpr-G.mt)/G.cs);
+  if(x<0||y<0||x>=GW||y>=GH)return;const s=shop(),i=y*GW+x;if(s.grid[i]===S.tool)return;s.grid[i]=S.tool;s.L=null;s.edited=true;dirty=true;S.run=null;drawShop(cvP,{})}
+cvP.addEventListener("pointerdown",e=>{if(!S.edit)return;painting=true;cvP.setPointerCapture(e.pointerId);paint(e)});
+cvP.addEventListener("pointermove",e=>{if(painting)paint(e)});
+const endPaint=()=>{if(!painting)return;painting=false;if(dirty){dirty=false;if(S.tool===T.ENT&&shop().imported)S.tool=T.COU;renderShop();$("#top-right").textContent=shop().nom+" (modifié)"}};
+cvP.addEventListener("pointerup",endPaint);cvP.addEventListener("pointercancel",endPaint);
+if("ResizeObserver" in window){new ResizeObserver(()=>{if(!painting&&S.view==="boutique")drawMain()}).observe(cvP);new ResizeObserver(()=>{if(S.view==="persona"&&DCUR&&!$("#v-persona").hidden)drawShop($("#d-plan"),{path:{frames:DCUR.frames,stops:DCUR.stops}})}).observe($("#d-plan"))}
+renderWeights();go("accueil");
+
+</script>
+
+</body></html>
