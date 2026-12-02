@@ -191,6 +191,7 @@ details summary{cursor:pointer;font-weight:600}
       <div class="readout" id="readout" aria-live="off"></div>
     </div>
     <p id="plan-msg" aria-live="polite"></p>
+    <div class="ctl" id="ent-ask" hidden><button class="btn" id="b-entok">Garder l'entrée proposée</button></div>
     <div class="ctl">
       <button class="btn go" id="b-run">Lancer</button>
       <label class="btn" for="o-speed">Vitesse <select id="o-speed"><option value="20">lente</option><option value="60" selected>normale</option><option value="200">rapide</option><option value="0">instantanée</option></select></label>
@@ -531,10 +532,22 @@ function recognize(im,opt){
   if(nIn<.15*(gw-2)*(gh-2)){fallback=true;for(let i=0;i<G;i++)inside[i]=hull[i]&&!wallC[i]?1:0}
   setDims(gw,gh);const g=new Uint8Array(G);
   for(let i=0;i<G;i++)g[i]=wallC[i]||!inside[i]?T.MUR:T.SOL;
-  // entrée : plus grande ouverture vers l'extérieur (à égalité, la plus basse)
-  const door=new Uint8Array(G);for(let i=0;i<G;i++)if(g[i]===T.SOL)nbr(i,n=>{if(!inside[n]&&!wallC[n])door[i]=1});
+  // entrée (correctif B) : ouverture vers l'extérieur véritable, relié au bord de la grille ; une poche isolée au milieu du plan
+  // (laissée par une trame, un texte ou un meuble) n'en est pas une. Priorité aux ouvertures sur une façade longue, puis à la plus
+  // grande, puis à la plus basse. Ce n'est qu'une suggestion : la page demande toujours de confirmer la porte.
+  const outside=new Uint8Array(G),qo=[];
+  for(let i=0;i<G;i++){const x=i%gw,y=(i-x)/gw;if((x===0||y===0||x===gw-1||y===gh-1)&&!inside[i]&&!wallC[i]){outside[i]=1;qo.push(i)}}
+  for(let h_=0;h_<qo.length;h_++)nbr(qo[h_],n=>{if(!outside[n]&&!inside[n]&&!wallC[n]){outside[n]=1;qo.push(n)}});
+  let ix0=gw,iy0=gh,ix1=-1,iy1=-1;for(let i=0;i<G;i++)if(inside[i]){const x=i%gw,y=(i-x)/gw;ix0=Math.min(ix0,x);ix1=Math.max(ix1,x);iy0=Math.min(iy0,y);iy1=Math.max(iy1,y)}
+  const wide=ix1-ix0>=iy1-iy0; // façades longues : haut et bas si le bâtiment est plus large que profond, sinon gauche et droite
+  const door=new Uint8Array(G),side=new Int8Array(G).fill(-1); // côté de l'ouverture : 0 haut, 1 bas, 2 gauche, 3 droite
+  const findDoors=strict=>{const out=n=>strict?outside[n]:!inside[n]&&!wallC[n];door.fill(0);
+    for(let i=0;i<G;i++){if(g[i]!==T.SOL)continue;const x=i%gw,y=(i-x)/gw;
+      if(y>0&&out(i-gw)){door[i]=1;side[i]=0}else if(y<gh-1&&out(i+gw)){door[i]=1;side[i]=1}else if(x>0&&out(i-1)){door[i]=1;side[i]=2}else if(x<gw-1&&out(i+1)){door[i]=1;side[i]=3}}};
+  findDoors(true);if(!door.some(v=>v))findDoors(false);
   seen.fill(0);const openings=[];for(let i=0;i<G;i++){if(!door[i]||seen[i])continue;const c=[i];seen[i]=1;for(let h_=0;h_<c.length;h_++)nbr(c[h_],n=>{if(door[n]&&!seen[n]){seen[n]=1;c.push(n)}});openings.push(c)}
-  openings.sort((a,b)=>b.length-a.length||Math.max(...b.map(i=>(i/gw)|0))-Math.max(...a.map(i=>(i/gw)|0)));
+  const facade=c=>{let f=0;for(const i of c)if(wide?side[i]<=1:side[i]>=2)f++;return 2*f>=c.length?1:0};
+  openings.sort((a,b)=>facade(b)-facade(a)||b.length-a.length||Math.max(...b.map(i=>(i/gw)|0))-Math.max(...a.map(i=>(i/gw)|0)));
   let entOk=false;if(openings.length){const c=openings[0].sort((a,b)=>a-b);g[c[c.length>>1]]=T.ENT;entOk=true}
   // meubles : cases traversées par des traits fins, trous refermés, petits morceaux écartés
   let nMeuble=0;
@@ -763,17 +776,19 @@ const cvP=$("#plan");
 function renderShop(){const sh=shop(),L=lay();$("#shop-name").textContent=sh.nom+(sh.edited?" (modifié)":"");$("#shop-desc").textContent=sh.desc;
   $("#redetect").hidden=!sh.imported;$("#o-edit").checked=S.edit;$("#toolbox").hidden=!S.edit;cvP.classList.toggle("editing",S.edit);
   document.querySelectorAll(".tool").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.t===S.tool)));
-  $("#plan-msg").textContent=L.err?L.err+(sh.imported?" L'outil « Entrée » est déjà sélectionné : clique sur le plan, là où se trouve la porte.":""):!L.ind.nCaisse&&L.ind.nShown?"Ce plan n'a pas de caisse : les clients ne peuvent rien acheter. Ajoute-en une avec « Modifier le plan ».":(L.ind.inacc?`${L.ind.inacc} présentoir(s) inaccessible(s), marqués d'une croix rouge : ils ne comptent pas.`:(L.ind.nShown?"":"Ce plan n'a aucun présentoir : les clients ressortiront aussitôt. Ajoute-en avec « Modifier le plan »."));
+  const PEND=sh.entPending&&!L.err?"Vérifie l'entrée : la case blanche marquée « ENTRÉE » n'est qu'une suggestion. Clique sur la vraie porte (l'outil « Entrée » est sélectionné), ou garde la suggestion. ":"";
+  $("#ent-ask").hidden=!PEND;
+  $("#plan-msg").textContent=PEND+(L.err?L.err+(sh.imported?" L'outil « Entrée » est déjà sélectionné : clique sur le plan, là où se trouve la porte.":""):!L.ind.nCaisse&&L.ind.nShown?"Ce plan n'a pas de caisse : les clients ne peuvent rien acheter. Ajoute-en une avec « Modifier le plan ».":(L.ind.inacc?`${L.ind.inacc} présentoir(s) inaccessible(s), marqués d'une croix rouge : ils ne comptent pas.`:(L.ind.nShown?"":"Ce plan n'a aucun présentoir : les clients ressortiront aussitôt. Ajoute-en avec « Modifier le plan ».")));
   renderDots();resetRun()}
 let dotEls=[];
 function renderDots(){const box=$("#dots");if(dotEls.length!==S.loaded||S.dotsPick!==S.pick){S.dotsPick=S.pick;box.innerHTML="";dotEls=[];
   const rows=sel();for(let i=0;i<S.loaded;i++){const r=rows[i],b=document.createElement("button");b.className="pd";b.dataset.pid=r[0];b.dataset.s="0";b.title=nomP(r[0])+" · "+descP(r);b.setAttribute("aria-label",b.title);box.appendChild(b);dotEls.push(b)}}
   $("#n-loaded").textContent=S.loaded.toLocaleString("fr-CA");$("#o-n").value=String(S.loaded);const left=DATA.personnes.length-S.loaded;$("#b-more").hidden=left<=0;$("#b-more").textContent=`Ajouter ${Math.min(250,left)} personas`}
-function btns(){const r=S.run;$("#b-run").textContent=r&&!r.done&&!r.playing&&r.simT>0?"Reprendre":r&&r.done?"Relancer":"Lancer";$("#b-run").disabled=!!lay().err||!!(r&&r.playing);$("#b-stop").disabled=!(r&&r.playing)}
+function btns(){const r=S.run;$("#b-run").textContent=r&&!r.done&&!r.playing&&r.simT>0?"Reprendre":r&&r.done?"Relancer":"Lancer";$("#b-run").disabled=!!lay().err||!!shop().entPending||!!(r&&r.playing);$("#b-stop").disabled=!(r&&r.playing)}
 function resetRun(){S.run=null;dotEls.forEach(b=>b.dataset.s="0");btns();drawMain();readout();results()}
 function computeRun(){const L=lay(),C=crowd(L,sel(),{crowd:S.crowd}),agents=C.agents.map(a=>({i:a.i,pid:a.pid,t0:a.t0,R:a.R,track:a.track,E:a.trackE,st:0,jx:(hash2(a.pid,1)-.5)*.16,jy:(hash2(a.pid,2)-.5)*.16}));
   return {agents,simT:0,playing:false,done:false,end:C.end+1,heat:new Uint32Array(NC),stop:new Uint32Array(Math.max(1,L.U)),nDone:0,nLeave:0,nIn:0,sumStops:0,times:[],parts:[],devs:[],blocks:[],waits:[],nIntent:0,nPaid:0,nAband:0,qSum:0,paidAt:{}}}
-function startRun(){if(lay().err)return;S.run=computeRun();S.run.playing=true;dotEls.forEach(b=>b.dataset.s="0");btns()}
+function startRun(){if(lay().err||shop().entPending)return;S.run=computeRun();S.run.playing=true;dotEls.forEach(b=>b.dataset.s="0");btns()}
 function finishRun(){const r=S.run;r.simT=r.end;stats(r);r.playing=false;r.done=true;btns()}
 function stats(r){let nIn=0;
   for(const a of r.agents){if(a.st===2)continue;if(r.simT<a.t0)break;const st=r.simT>=a.t0+a.R.time?2:1;if(st===1)nIn++;
@@ -879,7 +894,8 @@ const W_DEF=Object.assign({},WT);
 function readOpt(sfx){const w=parseFloat(String($("#i-width"+sfx).value).replace(",","."));return {widthM:isFinite(w)?w:NaN,meubles:$("#i-meubles"+sfx).checked}}
 function applyRecog(sh,res){sh.grid=res.g;sh.grid0=Uint8Array.from(res.g);sh.w=res.w;sh.h=res.h;sh.under=res.under;sh.L=null;sh.edited=false;const f=res.info;
   sh.desc=`Plan lu automatiquement : ${f.widthM} m × ${f.depthM} m, ${f.nFrame?"cadre de la feuille retiré, ":""}${nf(f.surf,0)} m² de circulation, ${f.nWall} cases de mur, ${f.entOk?"entrée détectée":"entrée non trouvée"}${f.nOpen>1?` (${f.nOpen} ouvertures vers l'extérieur)`:""}, ${f.nMeuble} meuble${f.nMeuble>1?"s":""} converti${f.nMeuble>1?"s":""} en présentoirs courants. À vérifier et corriger avec « Modifier le plan ».`;
-  S.edit=!f.entOk;S.tool=f.entOk?T.COU:T.ENT}
+  // correctif B : l'entrée détectée n'est qu'une suggestion, toujours à confirmer avant de lancer
+  sh.entPending=true;S.edit=true;S.tool=T.ENT}
 function addShop(im,name,onOk){const opt=readOpt(""),msg=$("#imp-msg");
   if(!(opt.widthM>=3&&opt.widthM<=45)){msg.textContent="Indique la largeur réelle du bâtiment, entre 3 et 45 m.";return}
   msg.textContent="Lecture du plan…";
@@ -906,6 +922,7 @@ document.addEventListener("click",e=>{
 $("#home").addEventListener("click",()=>go("accueil"));$("#b-change").addEventListener("click",()=>go("accueil"));
 $("#b-add").addEventListener("click",()=>$("#file").click());
 $("#b-redetect").addEventListener("click",redetect);
+$("#b-entok").addEventListener("click",()=>{const s=shop();s.entPending=false;if(S.tool===T.ENT)S.tool=T.COU;renderShop()});
 {const cv=$("#crop-cv");
   cv.addEventListener("pointerdown",e=>{if(!CROP.im)return;cv.setPointerCapture(e.pointerId);CROP.a=cropAt(e);CROP.r=null;drawCrop()});
   cv.addEventListener("pointermove",e=>{if(!CROP.a)return;const b=cropAt(e),a=CROP.a;CROP.r=[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])];drawCrop()});
@@ -934,12 +951,16 @@ $("#o-pick").addEventListener("change",e=>{S.pick=e.target.value;renderDots();re
 $("#b-back").addEventListener("click",()=>{dtok++;S.view="boutique";for(const k of ["accueil","boutique","persona"])$("#v-"+k).hidden=k!=="boutique";drawMain()});
 $("#b-replay").addEventListener("click",replay);
 $("#b-next").addEventListener("click",()=>{dtok++;const rs=sel(),k=rs.findIndex(r=>r[0]===S.pid);openPersona(rs[(k+1)%rs.length][0])});
-let painting=false,dirty=false;
+let painting=false,dirty=false,entNew=false;
 function paint(e){const r=cvP.getBoundingClientRect(),G=cvP._g,x=Math.floor(((e.clientX-r.left)*G.dpr-G.ml)/G.cs),y=Math.floor(((e.clientY-r.top)*G.dpr-G.mt)/G.cs);
-  if(x<0||y<0||x>=GW||y>=GH)return;const s=shop(),i=y*GW+x;if(s.grid[i]===S.tool)return;s.grid[i]=S.tool;s.L=null;s.edited=true;dirty=true;S.run=null;drawShop(cvP,{})}
-cvP.addEventListener("pointerdown",e=>{if(!S.edit)return;painting=true;cvP.setPointerCapture(e.pointerId);paint(e)});
+  if(x<0||y<0||x>=GW||y>=GH)return;const s=shop(),i=y*GW+x;
+  // une seule entrée compte : au début d'un trait avec l'outil « Entrée », l'ancienne entrée redevient du sol (correctif B)
+  if(S.tool===T.ENT&&entNew){entNew=false;for(let k=0;k<s.grid.length;k++)if(s.grid[k]===T.ENT&&k!==i){s.grid[k]=T.SOL;dirty=true}}
+  if(S.tool===T.ENT)s.entPending=false;
+  if(s.grid[i]===S.tool){if(dirty){s.L=null;s.edited=true;S.run=null;drawShop(cvP,{})}return}s.grid[i]=S.tool;s.L=null;s.edited=true;dirty=true;S.run=null;drawShop(cvP,{})}
+cvP.addEventListener("pointerdown",e=>{if(!S.edit)return;painting=true;entNew=true;cvP.setPointerCapture(e.pointerId);paint(e)});
 cvP.addEventListener("pointermove",e=>{if(painting)paint(e)});
-const endPaint=()=>{if(!painting)return;painting=false;if(dirty){dirty=false;if(S.tool===T.ENT&&shop().imported)S.tool=T.COU;renderShop();$("#top-right").textContent=shop().nom+" (modifié)"}};
+const endPaint=()=>{if(!painting)return;painting=false;if(!dirty&&S.tool===T.ENT){if(S.view==="boutique")renderShop();return}if(dirty){dirty=false;if(S.tool===T.ENT&&shop().imported)S.tool=T.COU;renderShop();$("#top-right").textContent=shop().nom+" (modifié)"}};
 cvP.addEventListener("pointerup",endPaint);cvP.addEventListener("pointercancel",endPaint);
 if("ResizeObserver" in window){new ResizeObserver(()=>{if(!painting&&S.view==="boutique")drawMain()}).observe(cvP);new ResizeObserver(()=>{if(CROP.im)drawCrop()}).observe($("#crop"));new ResizeObserver(()=>{if(S.view==="persona"&&DCUR&&!$("#v-persona").hidden)drawShop($("#d-plan"),{path:{frames:DCUR.frames,stops:DCUR.stops}})}).observe($("#d-plan"))}
 renderWeights();go("accueil");
