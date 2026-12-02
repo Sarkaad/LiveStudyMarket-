@@ -33,7 +33,7 @@ def table(ws,r0,headers,widths,rows,input_cols=()):
 ws=wb.active;ws.title="Lisez-moi"
 ws["A1"]="LiveStudyMarket (LSM) : suivi du projet";ws["A1"].font=TITLE
 ws["A2"]="Journal des décisions, plan d'action, versions de la page, indicateurs et failles. Mis à jour à chaque modification du projet.";ws["A2"].font=SUB
-rows=[("Dernière mise à jour","2026-11-24"),("Version actuelle de la page","v7 : lecture des plans, poids des espaces, caisse, nombre de personas"),
+rows=[("Dernière mise à jour","2026-12-02"),("Version actuelle de la page","v7 : lecture des plans, poids des espaces, caisse, nombre de personas"),
  ("Décisions enregistrées","=COUNTA('Journal des décisions'!A6:A200)"),
  ("Actions en cours ou à faire",'=COUNTIF(\'Plan d\'\'action\'!D6:D200,"En cours")+COUNTIF(\'Plan d\'\'action\'!D6:D200,"À faire")'),
  ("Failles ouvertes",'=COUNTIF(Failles!D6:D200,"Ouverte")+COUNTIF(Failles!D6:D200,"Partiellement corrigée")')]
@@ -99,8 +99,8 @@ P=[
 (8,"Ajuster et valider le modèle, comparer à un repère sans traits","Claude","En attente","2, 3, 7",None,"Poids calés et précision mesurée sur des visites mises de côté",None,9),
 (9,"Proposition 3 : apprendre le choix de trajet sur les trajets réels","Claude","En attente","1",None,"Choix des présentoirs appris plutôt que fixé",None,11),
 (10,"Proposition 2 : évitement continu (RVO / Detour Crowd) si l'étude-pont se fait dans Unreal","Claude / Sarkaad","En attente","4",None,"Déplacement fluide dans la boutique virtuelle",None,11),
-(11,"Fournir 3 à 5 vrais plans de boutique pour tester la lecture automatique","Sarkaad","À faire","—",None,"Mesurer ce que la lecture rate sur de vrais plans",None,14),
-(12,"Améliorer la lecture : caisse, entrée réelle, textes pris pour des meubles","Claude","En attente","11",None,"Moins de corrections à la main après import",None,14),
+(11,"Tester la lecture automatique sur 5 vrais plans de boutique (Wikimedia Commons, domaine public)","Claude","Fait","—",None,"Mesurer ce que la lecture rate sur de vrais plans","2026-12-02 : aucun plan utilisable sans correction ; entrée fausse 5/5, caisse jamais reconnue. Voir docs/TESTS_PLANS_REELS_v7.md.",14),
+(12,"Améliorer la lecture : caisse, entrée réelle, textes pris pour des meubles","Claude","À faire","11",None,"Moins de corrections à la main après import","Correctifs A à H proposés dans docs/TESTS_PLANS_REELS_v7.md, en attente d'accord. Priorité : recadrage, entrée à confirmer, garde-fous, puis sauvegarde.",14),
 (13,"Trouver des données de caisse (taux d'achat, temps de service) pour caler les poids des espaces","Sarkaad / Claude","À faire","—",None,"Chances d'achat et temps de service calés",None,15),
 ]
 end=table(ws,5,hd,wd,P)
@@ -179,15 +179,20 @@ Fl=[(1,"Aucun poids n'est calé sur des visites réelles : le système montre de
 (9,"Autres clients non simulés : l'affluence était un seul réglage.","Déplacement","Corrigée","v6","Champ de plancher : foule simulée ensemble."),
 (10,"Le client prend toujours le plus court chemin.","Déplacement","Partiellement corrigée","v6","Choix de case aléatoire ; seul, le trajet reste proche du plus court (× 1,1). Calage de kS sur VRAI."),
 (11,"Le client connaît l'emplacement des présentoirs qu'il n'a pas encore vus.","Déplacement","Ouverte","—","Exploration vers les zones non vues plutôt que vers le présentoir le plus proche."),
-(12,"Une seule case d'entrée est utilisée.","Déplacement","Ouverte","—","Gérer plusieurs entrées et sorties."),
+(12,"Une seule case d'entrée est utilisée, sans avertissement (la première dans l'ordre de lecture) ; confirmé sur le Holly Store, deux boutiques mitoyennes.","Déplacement","Ouverte","—","Gérer plusieurs entrées et sorties (correctif E)."),
 (13,"Aucune validation ni marge d'erreur ; un même profil donne toujours le même résultat.","Validation","Ouverte","—","Validation croisée sur données ; plusieurs tirages."),
 (14,"Population d'adultes américains ; deux traits non mesurés pour environ 200 profils (médiane utilisée).","Données","Ouverte","—","Profils locaux via l'étude-pont."),
-(15,"Au-delà de 64 présentoirs, la perception est faussée ; plans modifiés non sauvegardés.","Technique","Partiellement corrigée","v7","Limite des 64 présentoirs levée ; les plans modifiés ne sont toujours pas sauvegardés."),
-(16,"Détection des murs à l'import d'image grossière ; entrée et présentoirs à placer à la main.","Technique","Partiellement corrigée","v7","Murs, extérieur, entrée et meubles détectés ; à tester sur de vrais plans."),
-(17,"La caisse n'est jamais reconnue sur un plan importé ; certains textes deviennent des présentoirs.","Technique","Ouverte","—","Placer la caisse à la main ; lecture des textes du plan."),
+(15,"Au-delà de 64 présentoirs, la perception est faussée ; plans modifiés non sauvegardés.","Technique","Partiellement corrigée","v7","Limite des 64 présentoirs levée. Testé le 2026-12-02 : un rechargement efface tous les plans importés et corrigés. Correctif D (sauvegarde locale et export .json)."),
+(16,"Détection des murs à l'import d'image grossière ; entrée et présentoirs à placer à la main.","Technique","Partiellement corrigée","v7","Testé sur 5 vrais plans : murs justes 1/5, entrée juste 0/5 ; hachures, axes et cadre de feuille lus comme des murs. Correctifs A, B et F."),
+(17,"La caisse n'est jamais reconnue sur un plan importé ; certains textes deviennent des présentoirs.","Technique","Ouverte","—","Confirmé sur 5 vrais plans (caisse 0/5, textes et cotes en présentoirs 4/5). Caisse suggérée près de l'entrée (correctif G) ; filtre des textes (correctif F)."),
 (18,"Une caisse sert un client à la fois, sans file organisée : les clients attendent autour.","Boutique","Ouverte","—","File d'attente ordonnée ; nombre de caissiers."),
-(19,"Chances d'achat, temps de service et gêne dans la file sont des hypothèses.","Calage","Ouverte","—","Données de caisse (plan d'action 13).")]
-Fl=[f+("2026-11-24" if f[0]>=17 else "2026-11-15",) for f in Fl]
+(19,"Chances d'achat, temps de service et gêne dans la file sont des hypothèses.","Calage","Ouverte","—","Données de caisse (plan d'action 13)."),
+(20,"Le cadre et le cartouche de la feuille sont pris pour le bâtiment : l'échelle est fausse si l'image n'est pas recadrée.","Technique","Ouverte","—","Recadrage à l'import et retrait du cadre (correctif A)."),
+(21,"Hachures, lames de plancher et axes de poteaux sont lus comme des murs.","Technique","Ouverte","—","Filtre des traits parallèles réguliers et des lignes pointillées (correctif F)."),
+(22,"Les zones de sol non reliées à l'entrée ne sont pas signalées ; une caisse dans une telle zone donne le message « pas de caisse ».","Technique","Ouverte","—","Colorer les zones inaccessibles, message « caisse inaccessible » (correctif C)."),
+(23,"Une simulation sans présentoir accessible affiche 100 % « envie de rester » en 0 s.","Technique","Ouverte","—","Bloquer « Lancer » et l'expliquer (correctif C)."),
+(24,"Largeur maximale réelle 44 m (45 m refusé) ; les grands magasins ne rentrent pas dans la grille de 90 × 90.","Technique","Ouverte","—","Limiter le champ à 44 m, puis cases plus grandes au-delà (correctif H).")]
+Fl=[f+("2026-12-02" if f[0]>=20 else "2026-11-24" if f[0]>=17 else "2026-11-15",) for f in Fl]
 end=table(ws,5,hd,wd,Fl)
 dv=DataValidation(type="list",formula1='"Ouverte,Partiellement corrigée,Corrigée"',allow_blank=True);ws.add_data_validation(dv);dv.add("D6:D200")
 ws.conditional_formatting.add("D6:D200",FormulaRule(formula=['$D6="Corrigée"'],font=Font(name=F,size=10,color="067647",bold=True)))

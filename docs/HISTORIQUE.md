@@ -18,4 +18,4 @@ Seule la v7 est conservée dans ce dépôt.
 
 - Caler les durées sur des trajets réels (jeu VRAI, Università Politecnica delle Marche), sur demande.
 - Mener une petite étude-pont en boutique virtuelle (trajet + questionnaire de traits) pour mesurer le lien entre traits et comportement.
-- Tester la lecture sur de vrais plans de boutique ; placer la caisse automatiquement.
+- Rendre la lecture utilisable sur de vrais plans : le test du 2026-12-02 sur 5 plans réels ([TESTS_PLANS_REELS_v7.md](TESTS_PLANS_REELS_v7.md)) propose recadrage à l'import, entrée à confirmer, garde-fous, sauvegarde, plusieurs entrées et suggestion de caisse.
