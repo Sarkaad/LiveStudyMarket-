@@ -448,7 +448,7 @@ function recognize(im,opt){
   const px=cx.getImageData(0,0,W,H).data,N=W*H,lum=new Uint8Array(N),hist=new Uint32Array(256);
   for(let i=0;i<N;i++){const l=(.299*px[i*4]+.587*px[i*4+1]+.114*px[i*4+2])|0;lum[i]=l;hist[l]++}
   let sum=0;for(let t=0;t<256;t++)sum+=t*hist[t];let sB=0,wB=0,best=0,thr=128;
-  for(let t=0;t<256;t++){wB+=hist[t];if(!wB)continue;const wF=N-wB;if(!wF)break;sB+=t*hist[t];const mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)**2;if(v>best){best=v;thr=t}}
+  for(let t=0;t<256;t++){wB+=hist[t];if(!wB)continue;const wF=N-wB;if(!wF)break;sB+=t*hist[t];const mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)**2;if(v>=best){best=v;thr=t}}
   // seuls les traits franchement sombres comptent (les ombres et les courbes de niveau grises sont ignorées)
   const inv=sum/N<110,cut=Math.min(thr,130),dark=new Uint8Array(N),darkW=new Uint8Array(N);let nd=0;
   for(let i=0;i<N;i++){const l=inv?255-lum[i]:lum[i];if(l<cut){dark[i]=1;nd++}if(l<100)darkW[i]=1}
