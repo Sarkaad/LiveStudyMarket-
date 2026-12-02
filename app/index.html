@@ -53,6 +53,8 @@ section{display:flex;flex-direction:column;gap:22px}
 .exb:hover{background:var(--card);border-color:var(--line)}
 .exb b{font-weight:600;font-size:19px;overflow-wrap:anywhere}
 .exb small{color:var(--mute);font-size:13px;line-height:1.45}
+.exw{display:flex;flex-direction:column;min-width:0}
+.exdel{align-self:flex-start;margin:0 0 6px 16px;padding:0;background:none;border:0;color:var(--mute);font-size:12px;text-decoration:underline;cursor:pointer}
 
 /* Écrans de crépuscule */
 .screen{background:var(--night);border-radius:14px;overflow:hidden;box-shadow:0 26px 60px -28px rgba(20,30,70,.55);min-width:0}
@@ -164,9 +166,9 @@ details summary{cursor:pointer;font-weight:600}
 
   <section id="v-accueil">
     <div class="hero">
-      <label class="drop" id="drop" for="file" tabindex="0"><b>Déposer le plan de la boutique</b><small>Glisse une image ici : PNG, JPG ou WebP</small></label>
+      <label class="drop" id="drop" for="file" tabindex="0"><b>Déposer le plan de la boutique</b><small>Glisse une image ici : PNG, JPG ou WebP, ou un plan LSM exporté (.json)</small></label>
       <button class="add" id="b-add"><b>Ajouter une image</b></button>
-      <input type="file" id="file" accept="image/*" hidden>
+      <input type="file" id="file" accept="image/*,.json,application/json" hidden>
       <div class="sub imp"><label for="i-width">Largeur réelle du bâtiment <input type="number" id="i-width" value="12" min="3" max="44" step="0.5"> m</label><label><input type="checkbox" id="i-meubles" checked> Meubles dessinés → présentoirs</label></div>
       <p id="imp-msg" aria-live="polite"></p>
       <h1 class="logo">LSM<span>.live study market</span></h1>
@@ -181,7 +183,7 @@ details summary{cursor:pointer;font-weight:600}
     </div>
     <h3>Ou partir d'une disposition d'exemple</h3>
     <div class="ex" id="ex"></div>
-    <p class="fine">L'image reste dans ton navigateur. Les murs épais, l'extérieur et l'entrée sont détectés automatiquement ; les meubles dessinés en traits fins deviennent des présentoirs courants. La largeur réelle sert d'échelle : une case vaut 50 cm, la place d'une personne. Vérifie le résultat et corrige-le avec « Modifier le plan ».</p>
+    <p class="fine">L'image reste dans ton navigateur : les plans importés ou modifiés y sont enregistrés et retrouvés au prochain chargement de la page. « Exporter (.json) » les garde dans un fichier à partager, à redéposer ici. Les murs épais, l'extérieur et l'entrée sont détectés automatiquement ; les meubles dessinés en traits fins deviennent des présentoirs courants. La largeur réelle sert d'échelle : une case vaut 50 cm, la place d'une personne. Vérifie le résultat et corrige-le avec « Modifier le plan ».</p>
   </section>
 
   <section id="v-boutique" hidden>
@@ -202,6 +204,7 @@ details summary{cursor:pointer;font-weight:600}
       <label><input type="checkbox" id="o-edit"> Modifier le plan</label>
       <button class="btn sm" id="b-restore">Rétablir le plan</button>
       <button class="btn sm" id="b-change">Changer de plan</button>
+      <button class="btn sm" id="b-export">Exporter (.json)</button>
     </div>
     <div class="sub" id="redetect" hidden><label for="i-width2">Largeur réelle <input type="number" id="i-width2" value="12" min="3" max="44" step="0.5"> m</label><label><input type="checkbox" id="i-meubles2" checked> Meubles → présentoirs</label><button class="btn sm" id="b-redetect">Relancer la détection</button></div>
     <div id="toolbox" hidden><div class="tools" id="tools"></div><p class="fine">Choisis un élément, puis clique ou glisse sur le plan. Une case fait 50 cm.</p></div>
@@ -723,7 +726,7 @@ const nomP=pid=>"Persona "+String(pid).padStart(4,"0");
 const descP=r=>`${r[1]?"Femme":"Homme"}, ${LL.age[r[2]]}, ${LL.reg[r[3]]}`;
 const sg=v=>(v>=0?"+":"−")+Math.abs(v).toFixed(1).replace(".",",");
 const nf=(v,d=1)=>v.toFixed(d).replace(".",",");
-const SHOPS=PLANS.map(p=>({nom:p.nom,desc:p.desc,grid:parsePlan(p.rows),grid0:parsePlan(p.rows),w:p.rows[0].length,h:p.rows.length,under:null,edited:false,L:null}));
+const SHOPS=PLANS.map((p,i)=>({exIdx:i,nom:p.nom,desc:p.desc,grid:parsePlan(p.rows),grid0:parsePlan(p.rows),w:p.rows[0].length,h:p.rows.length,under:null,edited:false,L:null}));
 const S={view:"accueil",shop:0,crowd:.5,speed:60,loaded:250,pick:"premiers",edit:false,tool:T.COU,run:null,pid:null};
 const ARR_TXT={0:"UN CLIENT À LA FOIS",0.5:"1 ARRIVÉE / 15 S EN MOYENNE",1:"1 ARRIVÉE / 5 S EN MOYENNE"};
 const shop=()=>SHOPS[S.shop],lay=()=>{const s=shop();setDims(s.w,s.h);return s.L||(s.L=analyse(s.grid))};
@@ -777,12 +780,15 @@ function drawShop(cv,o){
 // ---------- Vues ----------
 function go(v){S.view=v;for(const k of ["accueil","boutique","persona"])$("#v-"+k).hidden=k!==v;window.scrollTo(0,0);
   $("#top-right").textContent=v==="accueil"?"Profils : Twin-2K-500":shop().nom+(shop().edited?" (modifié)":"");
-  if(v==="accueil")renderHome();if(v==="boutique")renderShop()}
-function renderHome(){const box=$("#ex");box.innerHTML="";SHOPS.forEach((s,i)=>{const b=document.createElement("button");b.className="exb";b.dataset.shop=i;
-  const h=document.createElement("b");h.textContent=s.nom+" →";const p=document.createElement("small");p.textContent=s.desc;b.append(h,p);box.appendChild(b)})}
+  if(v==="accueil")renderHome();if(v==="boutique"){const s=shop();if(s.imported&&s.widthM){$("#i-width2").value=s.widthM;$("#i-meubles2").checked=s.meubles}renderShop()}}
+function renderHome(){const box=$("#ex");box.innerHTML="";SHOPS.forEach((s,i)=>{const w=document.createElement("div");w.className="exw";const b=document.createElement("button");b.className="exb";b.dataset.shop=i;
+  const h=document.createElement("b");h.textContent=s.nom+(s.edited?" (modifié)":"")+" →";const p=document.createElement("small");p.textContent=s.desc;b.append(h,p);w.appendChild(b);
+  // plans importés : enregistrés dans le navigateur, retirables (correctif D)
+  if(s.imported){const d=document.createElement("button");d.className="exdel";d.dataset.del=i;d.textContent="Retirer de la liste";w.appendChild(d)}
+  box.appendChild(w)})}
 const cvP=$("#plan");
 function renderShop(){const sh=shop(),L=lay();$("#shop-name").textContent=sh.nom+(sh.edited?" (modifié)":"");$("#shop-desc").textContent=sh.desc;
-  $("#redetect").hidden=!sh.imported;$("#o-edit").checked=S.edit;$("#toolbox").hidden=!S.edit;cvP.classList.toggle("editing",S.edit);
+  $("#redetect").hidden=!sh.imported||!sh.img;$("#o-edit").checked=S.edit;$("#toolbox").hidden=!S.edit;cvP.classList.toggle("editing",S.edit);
   document.querySelectorAll(".tool").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.t===S.tool)));
   const PEND=sh.entPending&&!L.err?"Vérifie l'entrée : la case blanche marquée « ENTRÉE » n'est qu'une suggestion. Clique sur la vraie porte (l'outil « Entrée » est sélectionné), ou garde la suggestion. ":"";
   $("#ent-ask").hidden=!PEND;
@@ -796,6 +802,7 @@ function renderShop(){const sh=shop(),L=lay();$("#shop-name").textContent=sh.nom
     if(I.nOrph)m.push(`${nf(a,Number.isInteger(a)?0:2)} m² de sol ne sont pas reliés à l'entrée (hachurés en rouge) : personne n'y va. Ouvre un passage avec l'outil « Sol » si c'est une erreur de lecture.`);
     if(!okN)m.push(I.nShown?"Aucun présentoir n'est accessible depuis l'entrée : « Lancer » reste bloqué tant qu'il n'y en a pas au moins un.":"Ce plan n'a aucun présentoir : « Lancer » reste bloqué. Ajoutes-en avec « Modifier le plan ».");
     if(I.nEnt>1)m.push(`Le plan a ${I.nEnt} entrées : seule la première, en partant du haut, est utilisée pour l'instant.`)}
+  if(SAVE_ERR)m.push(SAVE_ERR);
   $("#plan-msg").textContent=PEND+m.join(" ");
   renderDots();resetRun()}
 let dotEls=[];
@@ -889,6 +896,7 @@ function replay(){const my=++dtok,R=DCUR,F=R.frames;if(reducedM){dtok--;finalDet
     drawShop($("#d-plan"),{path:{frames:F,stops:R.stops,upto:i+1},agents:S.run?agentsAt(S.run,F[i].simT,R.idx):null});verdict(null,F[i]);if(i%6===0){chartE(R,i+1);fillSteps(null,on)}i+=3;setTimeout(tick,33)})()}
 // ---------- Import d'une image de plan ----------
 function importFile(file){const msg=$("#imp-msg");if(!file)return;
+  if(/\.json$/i.test(file.name)||file.type==="application/json"){importJSON(file);return}
   if(!/^image\//.test(file.type)){msg.textContent="Ce fichier n'est pas une image. Formats acceptés : PNG, JPG ou WebP.";return}
   msg.textContent="Lecture de l'image…";const fr=new FileReader();
   fr.onerror=()=>{msg.textContent="Lecture du fichier impossible. Réessaie avec une autre image."};
@@ -912,7 +920,7 @@ function cropOk(){const im=CROP.im,r=CROP.r;if(!im)return;let src=im;
   addShop(src,CROP.name,hideCrop)}
 const W_DEF=Object.assign({},WT);
 function readOpt(sfx){const w=parseFloat(String($("#i-width"+sfx).value).replace(",","."));return {widthM:isFinite(w)?w:NaN,meubles:$("#i-meubles"+sfx).checked}}
-function applyRecog(sh,res){sh.grid=res.g;sh.grid0=Uint8Array.from(res.g);sh.w=res.w;sh.h=res.h;sh.under=res.under;sh.L=null;sh.edited=false;const f=res.info;
+function applyRecog(sh,res){sh.underURL=null;sh.grid=res.g;sh.grid0=Uint8Array.from(res.g);sh.w=res.w;sh.h=res.h;sh.under=res.under;sh.L=null;sh.edited=false;const f=res.info;
   sh.desc=`Plan lu automatiquement : ${f.widthM} m × ${f.depthM} m, ${f.nFrame?"cadre de la feuille retiré, ":""}${nf(f.surf,0)} m² de circulation, ${f.nWall} cases de mur, ${f.entOk?"entrée détectée":"entrée non trouvée"}${f.nOpen>1?` (${f.nOpen} ouvertures vers l'extérieur)`:""}, ${f.nMeuble} meuble${f.nMeuble>1?"s":""} converti${f.nMeuble>1?"s":""} en présentoirs courants. À vérifier et corriger avec « Modifier le plan ».`;
   // correctif B : l'entrée détectée n'est qu'une suggestion, toujours à confirmer avant de lancer
   sh.entPending=true;S.edit=true;S.tool=T.ENT}
@@ -920,11 +928,52 @@ function addShop(im,name,onOk){const opt=readOpt(""),msg=$("#imp-msg");
   if(!(opt.widthM>=3&&opt.widthM<=44)){msg.textContent="Indique la largeur réelle du bâtiment, entre 3 et 44 m (au-delà, la grille dépasse 90 cases de 50 cm).";return}
   msg.textContent="Lecture du plan…";
   setTimeout(()=>{const res=recognize(im,opt);if(res.err){msg.textContent=res.err;return}msg.textContent="";if(onOk)onOk();
-    const sh={nom:name.replace(/\.[^.]+$/,"").slice(0,40)||"Plan importé",imported:true,img:im,L:null,edited:false};applyRecog(sh,res);
-    SHOPS.push(sh);S.shop=SHOPS.length-1;$("#i-width2").value=opt.widthM;$("#i-meubles2").checked=opt.meubles;go("boutique")},20)}
+    const sh={nom:name.replace(/\.[^.]+$/,"").slice(0,40)||"Plan importé",imported:true,img:im,L:null,edited:false,widthM:opt.widthM,meubles:opt.meubles};applyRecog(sh,res);
+    SHOPS.push(sh);saveShops();S.shop=SHOPS.length-1;$("#i-width2").value=opt.widthM;$("#i-meubles2").checked=opt.meubles;go("boutique")},20)}
 function redetect(){const sh=shop(),opt=readOpt("2"),msg=$("#plan-msg");
   if(!(opt.widthM>=3&&opt.widthM<=44)){msg.textContent="Indique la largeur réelle du bâtiment, entre 3 et 44 m (au-delà, la grille dépasse 90 cases de 50 cm).";return}
-  const res=recognize(sh.img,opt);if(res.err){msg.textContent=res.err;return}applyRecog(sh,res);go("boutique")}
+  const res=recognize(sh.img,opt);if(res.err){msg.textContent=res.err;return}applyRecog(sh,res);sh.widthM=opt.widthM;sh.meubles=opt.meubles;saveShops();go("boutique")}
+// ---------- Sauvegarde des plans (correctif D) ----------
+// Chaque plan importé ou modifié est gardé dans ce navigateur (grille, nom, image réduite) et retrouvé au prochain chargement.
+// « Exporter (.json) » écrit le même contenu dans un fichier, à redéposer sur l'accueil pour le partager.
+// Format : {lsm:1, ex:[{ex, grid}], plans:[{nom, desc, w, h, grid, grid0, …, under, img}]} ; une grille est un texte d'un chiffre
+// par case, ligne après ligne (0 sol, 1 mur, 2 entrée, 3 caisse, 4 présentoir, 5 nouveautés, 6 promotions, 7 coin repos).
+const SAVE_KEY="lsm.plans.v1";let SAVE_ERR="";
+const g2s=g=>{let s="";for(let i=0;i<g.length;i++)s+=g[i];return s};
+const s2g=s=>Uint8Array.from(String(s),ch=>ch.charCodeAt(0)-48);
+const okGrid=(g,w,h)=>g.length===w*h&&g.every(v=>v<=7);
+const toURL=(src,max,type,q)=>{if(!src||!src.width)return null;const k=Math.min(1,max/Math.max(src.width,src.height)),c=document.createElement("canvas");
+  c.width=Math.max(1,Math.round(src.width*k));c.height=Math.max(1,Math.round(src.height*k));const x=c.getContext("2d");
+  if(type==="image/jpeg"){x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height)}x.drawImage(src,0,0,c.width,c.height);return c.toDataURL(type,q)};
+function packShop(sh,withImg){const o={nom:sh.nom,desc:sh.desc,w:sh.w,h:sh.h,grid:g2s(sh.grid),grid0:g2s(sh.grid0),edited:!!sh.edited,entPending:!!sh.entPending};
+  if(sh.imported){o.widthM=sh.widthM;o.meubles=sh.meubles;o.under=sh.underURL||(sh.underURL=toURL(sh.under,900,"image/png"));
+    if(withImg)o.img=sh.imgURL||(sh.imgURL=toURL(sh.img,1400,"image/jpeg",.85))}
+  return o}
+function unpackShop(o){if(!o||typeof o!=="object")return null;const w=o.w|0,h=o.h|0,grid=s2g(o.grid||"");
+  if(!(w>=4&&h>=4&&w<=90&&h<=90&&okGrid(grid,w,h)))return null;const g0=s2g(o.grid0||"");
+  const sh={nom:String(o.nom||"Plan enregistré").slice(0,60),desc:String(o.desc||""),w,h,grid,grid0:okGrid(g0,w,h)?g0:Uint8Array.from(grid),
+    edited:!!o.edited,imported:true,entPending:!!o.entPending,widthM:+o.widthM||null,meubles:o.meubles!==false,L:null,under:null,img:null};
+  const load=(u,f)=>{if(typeof u!=="string"||!u.startsWith("data:image/"))return;const im=new Image();im.onload=()=>f(im);im.src=u};
+  load(o.under,im=>{sh.under=im;sh.underURL=o.under;if(S.view==="boutique"&&shop()===sh)drawMain()});
+  load(o.img,im=>{sh.img=im;sh.imgURL=o.img;if(S.view==="boutique"&&shop()===sh)$("#redetect").hidden=false});
+  return sh}
+function saveShops(){const ex=[],pl=[];SHOPS.forEach(sh=>{if(sh.imported)pl.push(sh);else if(sh.edited)ex.push({ex:sh.exIdx,grid:g2s(sh.grid)})});
+  const put=withImg=>localStorage.setItem(SAVE_KEY,JSON.stringify({lsm:1,ex,plans:pl.map(sh=>packShop(sh,withImg))}));
+  try{put(true);SAVE_ERR=""}catch(e){
+    try{put(false);SAVE_ERR="Stockage du navigateur presque plein : les plans sont gardés sans leur image d'origine (« Relancer la détection » ne sera plus possible après rechargement). Exporte-les en .json pour tout garder."}
+    catch(e2){SAVE_ERR="Ce navigateur n'a pas pu enregistrer les plans (stockage plein ou désactivé). Exporte le plan en .json pour le garder."}}}
+function loadShops(){let d=null;try{d=JSON.parse(localStorage.getItem(SAVE_KEY)||"null")}catch(e){}if(!d||d.lsm!==1)return;
+  for(const e of Array.isArray(d.ex)?d.ex:[]){const sh=SHOPS.find(s=>!s.imported&&s.exIdx===e.ex),g=s2g(e.grid||"");if(sh&&okGrid(g,sh.w,sh.h)){sh.grid=g;sh.edited=true}}
+  for(const o of Array.isArray(d.plans)?d.plans:[]){const sh=unpackShop(o);if(sh)SHOPS.push(sh)}}
+function exportShop(){const sh=shop(),o=packShop(sh,true),blob=new Blob([JSON.stringify({lsm:1,plans:[o]})],{type:"application/json"}),a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download=(sh.nom.replace(/[^\p{L}\p{N} _-]+/gu,"").trim()||"plan")+".lsm.json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+function importJSON(file){const msg=$("#imp-msg"),fr=new FileReader();
+  fr.onerror=()=>{msg.textContent="Lecture du fichier impossible."};
+  fr.onload=()=>{let d=null;try{d=JSON.parse(fr.result)}catch(e){msg.textContent="Ce fichier .json n'est pas lisible.";return}
+    const list=(d&&d.lsm===1&&Array.isArray(d.plans)?d.plans:[]).map(unpackShop).filter(Boolean);
+    if(!list.length){msg.textContent="Ce fichier ne contient aucun plan LSM valide.";return}
+    msg.textContent="";SHOPS.push(...list);S.shop=SHOPS.length-list.length;S.edit=false;saveShops();go("boutique")};
+  fr.readAsText(file)}
 // ---------- Poids des espaces ----------
 const ZW=[[T.COU,"Présentoir courant","aCou","bCou","—"],[T.NOU,"Nouveautés","aNou","bNou","Ouverture"],[T.PRO,"Promotions","aPro","bPro","Rapport à la dépense (économe)"],[T.REP,"Coin repos","aRep",null,"Fatigue : utilisé quand plus de 55 % de la patience est entamée"]];
 const swatch=t=>TOOLS.find(x=>x[0]===t)[2];
@@ -936,13 +985,15 @@ function renderWeights(){
 // ---------- Événements ----------
 $("#tools").innerHTML=TOOLS.map(([t,n,c])=>`<button class="tool" data-t="${t}" aria-pressed="false"><i style="background:${c}"></i>${n}</button>`).join("");
 document.addEventListener("click",e=>{
+  const del=e.target.closest(".exdel");if(del){SHOPS.splice(+del.dataset.del,1);S.shop=0;S.run=null;saveShops();renderHome();return}
   const x=e.target.closest(".exb");if(x){S.shop=+x.dataset.shop;S.edit=false;go("boutique");return}
   const d=e.target.closest(".pd");if(d){openPersona(+d.dataset.pid);return}
   const t=e.target.closest(".tool");if(t){S.tool=+t.dataset.t;document.querySelectorAll(".tool").forEach(b=>b.setAttribute("aria-pressed",String(b===t)))}});
 $("#home").addEventListener("click",()=>go("accueil"));$("#b-change").addEventListener("click",()=>go("accueil"));
 $("#b-add").addEventListener("click",()=>$("#file").click());
 $("#b-redetect").addEventListener("click",redetect);
-$("#b-entok").addEventListener("click",()=>{const s=shop();s.entPending=false;if(S.tool===T.ENT)S.tool=T.COU;renderShop()});
+$("#b-entok").addEventListener("click",()=>{const s=shop();s.entPending=false;if(S.tool===T.ENT)S.tool=T.COU;saveShops();renderShop()});
+$("#b-export").addEventListener("click",exportShop);
 {const cv=$("#crop-cv");
   cv.addEventListener("pointerdown",e=>{if(!CROP.im)return;cv.setPointerCapture(e.pointerId);CROP.a=cropAt(e);CROP.r=null;drawCrop()});
   cv.addEventListener("pointermove",e=>{if(!CROP.a)return;const b=cropAt(e),a=CROP.a;CROP.r=[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])];drawCrop()});
@@ -964,7 +1015,7 @@ $("#b-stop").addEventListener("click",()=>{if(S.run){S.run.playing=false;btns()}
 $("#o-speed").addEventListener("change",e=>{S.speed=+e.target.value});
 $("#o-crowd").addEventListener("change",e=>{S.crowd=+e.target.value;resetRun();readout()});
 $("#o-edit").addEventListener("change",e=>{S.edit=e.target.checked;$("#toolbox").hidden=!S.edit;cvP.classList.toggle("editing",S.edit)});
-$("#b-restore").addEventListener("click",()=>{const s=shop();s.grid=Uint8Array.from(s.grid0);s.L=null;s.edited=false;renderShop();go("boutique")});
+$("#b-restore").addEventListener("click",()=>{const s=shop();s.grid=Uint8Array.from(s.grid0);s.L=null;s.edited=false;saveShops();renderShop();go("boutique")});
 $("#b-more").addEventListener("click",()=>{S.loaded=Math.min(DATA.personnes.length,S.loaded+250);renderDots();resetRun()});
 $("#o-n").addEventListener("change",e=>{S.loaded=+e.target.value;renderDots();resetRun()});
 $("#o-pick").addEventListener("change",e=>{S.pick=e.target.value;renderDots();resetRun()});
@@ -980,10 +1031,10 @@ function paint(e){const r=cvP.getBoundingClientRect(),G=cvP._g,x=Math.floor(((e.
   if(s.grid[i]===S.tool){if(dirty){s.L=null;s.edited=true;S.run=null;drawShop(cvP,{})}return}s.grid[i]=S.tool;s.L=null;s.edited=true;dirty=true;S.run=null;drawShop(cvP,{})}
 cvP.addEventListener("pointerdown",e=>{if(!S.edit)return;painting=true;entNew=true;cvP.setPointerCapture(e.pointerId);paint(e)});
 cvP.addEventListener("pointermove",e=>{if(painting)paint(e)});
-const endPaint=()=>{if(!painting)return;painting=false;if(!dirty&&S.tool===T.ENT){if(S.view==="boutique")renderShop();return}if(dirty){dirty=false;if(S.tool===T.ENT&&shop().imported)S.tool=T.COU;renderShop();$("#top-right").textContent=shop().nom+" (modifié)"}};
+const endPaint=()=>{if(!painting)return;painting=false;if(!dirty&&S.tool===T.ENT){saveShops();if(S.view==="boutique")renderShop();return}if(dirty){saveShops();dirty=false;if(S.tool===T.ENT&&shop().imported)S.tool=T.COU;renderShop();$("#top-right").textContent=shop().nom+" (modifié)"}};
 cvP.addEventListener("pointerup",endPaint);cvP.addEventListener("pointercancel",endPaint);
 if("ResizeObserver" in window){new ResizeObserver(()=>{if(!painting&&S.view==="boutique")drawMain()}).observe(cvP);new ResizeObserver(()=>{if(CROP.im)drawCrop()}).observe($("#crop"));new ResizeObserver(()=>{if(S.view==="persona"&&DCUR&&!$("#v-persona").hidden)drawShop($("#d-plan"),{path:{frames:DCUR.frames,stops:DCUR.stops}})}).observe($("#d-plan"))}
-renderWeights();go("accueil");
+loadShops();renderWeights();go("accueil");
 
 </script>
 
