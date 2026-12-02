@@ -1,0 +1,21 @@
+# Historique des versions
+
+La page s'appelait Persona Lab jusqu'à la v4 ; elle est devenue LiveStudyMarket à la v5.
+Le détail de chaque décision (propositions, raisons, plan en place) est dans le classeur de suivi, onglet « Journal des décisions ».
+Seule la v7 est conservée dans ce dépôt.
+
+| Version | Date | Ce qui change | Déplacement | Décision |
+|---|---|---|---|---|
+| v1 | 2026-11-09 | Maquette du cerveau (8 étapes, zones colorées), 5 personas fictifs × 5 produits | — | 2 |
+| v2 | 2026-11-09 | 5 profils réels, 40 produits de l'enquête, poids ajustés, comparaison à la réponse réelle de chaque personne | — | 3 |
+| v3 | 2026-11-09 | Cerveau 3D en maillage filaire, rotation à la souris | — | 4 |
+| v4 | 2026-11-09 | Passage au test de dispositions de boutique : 4 plans, parcours, envie de rester, durée, panel complet | Plus court chemin, un client à la fois | 5 |
+| v5 | 2026-11-15 | Design en 3 écrans (accueil, boutique, fiche), import d'une image de plan, 250 personas par lot | Plus court chemin, un client à la fois | 10 |
+| v6 | 2026-11-24 | Foule simulée ensemble, une personne par case, blocages et contournements, flux d'arrivées, nouveaux indicateurs | Champ de plancher (automate cellulaire) | 12 |
+| v7 | 2026-11-24 | Lecture des plans d'architecte, échelle par largeur réelle, grille de taille variable, poids des espaces, achat et passage en caisse avec file, choix du nombre de personas | Champ de plancher, avec caisse et file d'attente | 13 à 16 |
+
+## Prochaines étapes envisagées
+
+- Caler les durées sur des trajets réels (jeu VRAI, Università Politecnica delle Marche), sur demande.
+- Mener une petite étude-pont en boutique virtuelle (trajet + questionnaire de traits) pour mesurer le lien entre traits et comportement.
+- Tester la lecture sur de vrais plans de boutique ; placer la caisse automatiquement.
