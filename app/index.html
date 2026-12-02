@@ -167,7 +167,7 @@ details summary{cursor:pointer;font-weight:600}
       <label class="drop" id="drop" for="file" tabindex="0"><b>Déposer le plan de la boutique</b><small>Glisse une image ici : PNG, JPG ou WebP</small></label>
       <button class="add" id="b-add"><b>Ajouter une image</b></button>
       <input type="file" id="file" accept="image/*" hidden>
-      <div class="sub imp"><label for="i-width">Largeur réelle du bâtiment <input type="number" id="i-width" value="12" min="3" max="45" step="0.5"> m</label><label><input type="checkbox" id="i-meubles" checked> Meubles dessinés → présentoirs</label></div>
+      <div class="sub imp"><label for="i-width">Largeur réelle du bâtiment <input type="number" id="i-width" value="12" min="3" max="44" step="0.5"> m</label><label><input type="checkbox" id="i-meubles" checked> Meubles dessinés → présentoirs</label></div>
       <p id="imp-msg" aria-live="polite"></p>
       <h1 class="logo">LSM<span>.live study market</span></h1>
       <p class="lede">Dépose le plan d'une boutique. Des profils réels la parcourent, et tu vois qui reste, qui part, et au bout de combien de temps.</p>
@@ -203,7 +203,7 @@ details summary{cursor:pointer;font-weight:600}
       <button class="btn sm" id="b-restore">Rétablir le plan</button>
       <button class="btn sm" id="b-change">Changer de plan</button>
     </div>
-    <div class="sub" id="redetect" hidden><label for="i-width2">Largeur réelle <input type="number" id="i-width2" value="12" min="3" max="45" step="0.5"> m</label><label><input type="checkbox" id="i-meubles2" checked> Meubles → présentoirs</label><button class="btn sm" id="b-redetect">Relancer la détection</button></div>
+    <div class="sub" id="redetect" hidden><label for="i-width2">Largeur réelle <input type="number" id="i-width2" value="12" min="3" max="44" step="0.5"> m</label><label><input type="checkbox" id="i-meubles2" checked> Meubles → présentoirs</label><button class="btn sm" id="b-redetect">Relancer la détection</button></div>
     <div id="toolbox" hidden><div class="tools" id="tools"></div><p class="fine">Choisis un élément, puis clique ou glisse sur le plan. Une case fait 50 cm.</p></div>
     <details class="card" id="wcard"><summary>Poids des espaces</summary><p class="fine">Ce que chaque type d'espace fait aux clients. L'attrait décide s'ils s'arrêtent ; la chance d'achat décide s'ils prennent un article, ce qui les envoie ensuite en caisse. Un client qui part par lassitude ne paie pas. Ces valeurs sont des hypothèses de départ.</p><div id="weights"></div><div><button class="btn sm" id="b-wdef">Revenir aux valeurs de départ</button></div></details>
     <div class="arrow" aria-hidden="true">↓</div>
@@ -321,9 +321,14 @@ function analyse(g){
   for(const u of shown)if(vis[ent*U+u.id]){visEnt++;if(u.type===T.NOU)nouEnt=1;if(u.type===T.PRO)proEnt=1}
   const okU=shown.filter(u=>u.ok);
   const caisses=units.filter(u=>u.type===T.CAI&&u.ok);
+  // garde-fous (correctif C) : sol non relié à l'entrée, caisses posées, nombre de groupes de cases « Entrée »
+  let nOrph=0;for(let i=0;i<NC;i++)if(walk(i)&&dE[i]<0)nOrph++;
+  const nCaiTot=units.filter(u=>u.type===T.CAI).length;
+  let nEnt=0;{const sn=new Uint8Array(NC);for(let i=0;i<NC;i++){if(g[i]!==T.ENT||sn[i])continue;nEnt++;const q=[i];sn[i]=1;
+    for(let h=0;h<q.length;h++){const c=q[h],x=c%GW,y=(c-x)/GW;for(const [dx,dy] of NB){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=GW||ny>=GH)continue;const n=ny*GW+nx;if(g[n]===T.ENT&&!sn[n]){sn[n]=1;q.push(n)}}}}}
   return {g,ent,dE,w,dead,units,U,seeExit,unitOf,visList,caisses,
     ind:{nWalk,pNarrow:nWalk?nNarrow/nWalk:0,surf:nWalk*CELL*CELL,part:nWalk/NC,minW:minW===99?0:minW*CELL,decomp,visEnt,nShown:shown.length,nouEnt,proEnt,nDead,
-      nCaisse:caisses.length,profMoy:okU.length?okU.reduce((s,u)=>s+u.depth,0)/okU.length*CELL:0,inacc:shown.length-okU.length}};
+      nCaisse:caisses.length,nCaiTot,nOrph,nEnt,profMoy:okU.length?okU.reduce((s,u)=>s+u.depth,0)/okU.length*CELL:0,inacc:shown.length-okU.length}};
 }
 const TRAITS=["prix","impuls","nouveau","social","risque","analyse","nevro"];
 const traitsOf=row=>{const t={pid:row[0]};TRAITS.forEach((k,i)=>t[k]=row[8+i]<0?null:row[8+i]);return t};
@@ -736,6 +741,9 @@ function drawShop(cv,o){
   if(o.heat){let mx=1;for(let i=0;i<NC;i++)if(i!==L.ent&&o.heat[i]>mx)mx=o.heat[i];
     for(let i=0;i<NC;i++)if(o.heat[i]){c.fillStyle=`rgba(143,180,255,${Math.min(.6,.6*Math.sqrt(o.heat[i]/mx))})`;c.fillRect(X(i%GW),Y((i/GW)|0),cs+.5,cs+.5)}}
   c.fillStyle="rgba(3,5,12,.62)";for(let i=0;i<NC;i++)if(g[i]===T.MUR)c.fillRect(X(i%GW),Y((i/GW)|0),cs+.5,cs+.5);
+  // sol non relié à l'entrée : teinté et hachuré en rouge (correctif C)
+  if(!L.err&&L.ind.nOrph){c.save();c.fillStyle="rgba(255,59,59,.16)";c.strokeStyle="rgba(255,59,59,.55)";c.lineWidth=dpr;c.beginPath();
+    for(let i=0;i<NC;i++){if(!isWalk(g[i])||L.dE[i]>=0)continue;const x=X(i%GW),y=Y((i/GW)|0);c.fillRect(x,y,cs+.5,cs+.5);c.moveTo(x,y+cs);c.lineTo(x+cs,y)}c.stroke();c.restore()}
   const edges=(inSet,same)=>{c.beginPath();for(let i=0;i<NC;i++){if(!inSet(i))continue;const xx=i%GW,yy=(i/GW)|0,x=X(xx),y=Y(yy);
     if(yy===0||!same(i,i-GW)){c.moveTo(x,y);c.lineTo(x+cs,y)}if(yy===GH-1||!same(i,i+GW)){c.moveTo(x,y+cs);c.lineTo(x+cs,y+cs)}
     if(xx===0||!same(i,i-1)){c.moveTo(x,y);c.lineTo(x,y+cs)}if(xx===GW-1||!same(i,i+1)){c.moveTo(x+cs,y);c.lineTo(x+cs,y+cs)}}c.stroke()};
@@ -778,17 +786,29 @@ function renderShop(){const sh=shop(),L=lay();$("#shop-name").textContent=sh.nom
   document.querySelectorAll(".tool").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.t===S.tool)));
   const PEND=sh.entPending&&!L.err?"Vérifie l'entrée : la case blanche marquée « ENTRÉE » n'est qu'une suggestion. Clique sur la vraie porte (l'outil « Entrée » est sélectionné), ou garde la suggestion. ":"";
   $("#ent-ask").hidden=!PEND;
-  $("#plan-msg").textContent=PEND+(L.err?L.err+(sh.imported?" L'outil « Entrée » est déjà sélectionné : clique sur le plan, là où se trouve la porte.":""):!L.ind.nCaisse&&L.ind.nShown?"Ce plan n'a pas de caisse : les clients ne peuvent rien acheter. Ajoute-en une avec « Modifier le plan ».":(L.ind.inacc?`${L.ind.inacc} présentoir(s) inaccessible(s), marqués d'une croix rouge : ils ne comptent pas.`:(L.ind.nShown?"":"Ce plan n'a aucun présentoir : les clients ressortiront aussitôt. Ajoute-en avec « Modifier le plan ».")));
+  // garde-fous (correctif C) : chaque problème du plan est dit, au lieu d'un seul message ou d'un faux succès
+  const m=[];
+  if(L.err)m.push(L.err+(sh.imported?" L'outil « Entrée » est déjà sélectionné : clique sur le plan, là où se trouve la porte.":""));
+  else{const I=L.ind,okN=I.nShown-I.inacc,a=I.nOrph*CELL*CELL;
+    if(I.nCaiTot&&!I.nCaisse)m.push("La caisse n'est pas reliée à l'entrée (croix rouge) : les clients qui veulent acheter ne peuvent pas payer. Déplace-la ou ouvre un passage avec l'outil « Sol ».");
+    else if(!I.nCaiTot&&okN)m.push("Ce plan n'a pas de caisse : les clients ne peuvent rien acheter. Ajoute-en une avec « Modifier le plan ».");
+    if(I.inacc)m.push(`${I.inacc} présentoir(s) inaccessible(s), marqués d'une croix rouge : ils ne comptent pas.`);
+    if(I.nOrph)m.push(`${nf(a,Number.isInteger(a)?0:2)} m² de sol ne sont pas reliés à l'entrée (hachurés en rouge) : personne n'y va. Ouvre un passage avec l'outil « Sol » si c'est une erreur de lecture.`);
+    if(!okN)m.push(I.nShown?"Aucun présentoir n'est accessible depuis l'entrée : « Lancer » reste bloqué tant qu'il n'y en a pas au moins un.":"Ce plan n'a aucun présentoir : « Lancer » reste bloqué. Ajoutes-en avec « Modifier le plan ».");
+    if(I.nEnt>1)m.push(`Le plan a ${I.nEnt} entrées : seule la première, en partant du haut, est utilisée pour l'instant.`)}
+  $("#plan-msg").textContent=PEND+m.join(" ");
   renderDots();resetRun()}
 let dotEls=[];
 function renderDots(){const box=$("#dots");if(dotEls.length!==S.loaded||S.dotsPick!==S.pick){S.dotsPick=S.pick;box.innerHTML="";dotEls=[];
   const rows=sel();for(let i=0;i<S.loaded;i++){const r=rows[i],b=document.createElement("button");b.className="pd";b.dataset.pid=r[0];b.dataset.s="0";b.title=nomP(r[0])+" · "+descP(r);b.setAttribute("aria-label",b.title);box.appendChild(b);dotEls.push(b)}}
   $("#n-loaded").textContent=S.loaded.toLocaleString("fr-CA");$("#o-n").value=String(S.loaded);const left=DATA.personnes.length-S.loaded;$("#b-more").hidden=left<=0;$("#b-more").textContent=`Ajouter ${Math.min(250,left)} personas`}
-function btns(){const r=S.run;$("#b-run").textContent=r&&!r.done&&!r.playing&&r.simT>0?"Reprendre":r&&r.done?"Relancer":"Lancer";$("#b-run").disabled=!!lay().err||!!shop().entPending||!!(r&&r.playing);$("#b-stop").disabled=!(r&&r.playing)}
+// on ne lance que si le plan est lisible, l'entrée confirmée et au moins un présentoir accessible (correctifs B et C)
+const runnable=()=>{const L=lay();return !L.err&&!shop().entPending&&L.ind.nShown-L.ind.inacc>0};
+function btns(){const r=S.run;$("#b-run").textContent=r&&!r.done&&!r.playing&&r.simT>0?"Reprendre":r&&r.done?"Relancer":"Lancer";$("#b-run").disabled=!runnable()||!!(r&&r.playing);$("#b-stop").disabled=!(r&&r.playing)}
 function resetRun(){S.run=null;dotEls.forEach(b=>b.dataset.s="0");btns();drawMain();readout();results()}
 function computeRun(){const L=lay(),C=crowd(L,sel(),{crowd:S.crowd}),agents=C.agents.map(a=>({i:a.i,pid:a.pid,t0:a.t0,R:a.R,track:a.track,E:a.trackE,st:0,jx:(hash2(a.pid,1)-.5)*.16,jy:(hash2(a.pid,2)-.5)*.16}));
   return {agents,simT:0,playing:false,done:false,end:C.end+1,heat:new Uint32Array(NC),stop:new Uint32Array(Math.max(1,L.U)),nDone:0,nLeave:0,nIn:0,sumStops:0,times:[],parts:[],devs:[],blocks:[],waits:[],nIntent:0,nPaid:0,nAband:0,qSum:0,paidAt:{}}}
-function startRun(){if(lay().err||shop().entPending)return;S.run=computeRun();S.run.playing=true;dotEls.forEach(b=>b.dataset.s="0");btns()}
+function startRun(){if(!runnable())return;S.run=computeRun();S.run.playing=true;dotEls.forEach(b=>b.dataset.s="0");btns()}
 function finishRun(){const r=S.run;r.simT=r.end;stats(r);r.playing=false;r.done=true;btns()}
 function stats(r){let nIn=0;
   for(const a of r.agents){if(a.st===2)continue;if(r.simT<a.t0)break;const st=r.simT>=a.t0+a.R.time?2:1;if(st===1)nIn++;
@@ -897,13 +917,13 @@ function applyRecog(sh,res){sh.grid=res.g;sh.grid0=Uint8Array.from(res.g);sh.w=r
   // correctif B : l'entrée détectée n'est qu'une suggestion, toujours à confirmer avant de lancer
   sh.entPending=true;S.edit=true;S.tool=T.ENT}
 function addShop(im,name,onOk){const opt=readOpt(""),msg=$("#imp-msg");
-  if(!(opt.widthM>=3&&opt.widthM<=45)){msg.textContent="Indique la largeur réelle du bâtiment, entre 3 et 45 m.";return}
+  if(!(opt.widthM>=3&&opt.widthM<=44)){msg.textContent="Indique la largeur réelle du bâtiment, entre 3 et 44 m (au-delà, la grille dépasse 90 cases de 50 cm).";return}
   msg.textContent="Lecture du plan…";
   setTimeout(()=>{const res=recognize(im,opt);if(res.err){msg.textContent=res.err;return}msg.textContent="";if(onOk)onOk();
     const sh={nom:name.replace(/\.[^.]+$/,"").slice(0,40)||"Plan importé",imported:true,img:im,L:null,edited:false};applyRecog(sh,res);
     SHOPS.push(sh);S.shop=SHOPS.length-1;$("#i-width2").value=opt.widthM;$("#i-meubles2").checked=opt.meubles;go("boutique")},20)}
 function redetect(){const sh=shop(),opt=readOpt("2"),msg=$("#plan-msg");
-  if(!(opt.widthM>=3&&opt.widthM<=45)){msg.textContent="Indique la largeur réelle du bâtiment, entre 3 et 45 m.";return}
+  if(!(opt.widthM>=3&&opt.widthM<=44)){msg.textContent="Indique la largeur réelle du bâtiment, entre 3 et 44 m (au-delà, la grille dépasse 90 cases de 50 cm).";return}
   const res=recognize(sh.img,opt);if(res.err){msg.textContent=res.err;return}applyRecog(sh,res);go("boutique")}
 // ---------- Poids des espaces ----------
 const ZW=[[T.COU,"Présentoir courant","aCou","bCou","—"],[T.NOU,"Nouveautés","aNou","bNou","Ouverture"],[T.PRO,"Promotions","aPro","bPro","Rapport à la dépense (économe)"],[T.REP,"Coin repos","aRep",null,"Fatigue : utilisé quand plus de 55 % de la patience est entamée"]];
