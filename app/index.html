@@ -286,6 +286,8 @@ const WT={patience:360,stim:.05,narrow:.3,space:.025,crowd:.16,orient:.012,lost:
   bCou:.25,bNou:.15,bPro:.4,tCai:40,queue:.06,
   kS:1.8,kD:.8,dDecay:.08,dDiff:.12,block:.12,dens:.03,squeeze:.3,impDecomp:6,impView:6,impNou:9,impPro:6,impNarrow:8};
 const NB=[[1,0],[-1,0],[0,1],[0,-1]];
+// Zones du cerveau enregistrées à chaque pas, une par bit (le préfrontal ventromédian, qui porte l'envie de rester, n'a pas de bit)
+const ZB=["occ","tha","amy","hip","nac","ins","tpj","dl"];
 function analyse(g){
   const ent=g.indexOf(T.ENT);if(ent<0)return {err:"Le plan n'a pas d'entrée. Ajoute au moins une case « Entrée »."};
   const walk=i=>isWalk(g[i]);
@@ -362,7 +364,7 @@ function crowd(L,rows,o){
       visited:new Uint8Array(U),stopped:new Uint8Array(U),known:new Uint8Array(U),cnt:{4:0,5:0,6:0,7:0},buy:0,paid:0,abandon:0,queueT:0,caisse:-1,
       c:{per:0,emo:0,mem:0,rew:0,eff:0,soc:0},dec:{stops:0,skip:0,explo:0,total:L.ind.nShown-L.ind.inacc},
       pos:-1,tt:0,ft:0,mode:"idle",target:-1,remain:0,reason:"",E:50,first:50,stops:[],legs:[],moves:0,stuck:0,blockT:0,densSum:0,
-      track:[],trackE:[],frames:i===o.rec?[]:null};
+      track:[],trackE:[],zb:[],lastDec:-99,frames:i===o.rec?[]:null};
     if(gap!==null)tA+=-Math.log(1-rnd())*gap;return a});
   const appeal=(a,u)=>(u.type===T.COU?W.aCou:u.type===T.NOU?W.aNou*(1+1.2*a.X.nouveau):u.type===T.PRO?W.aPro*(1+1.2*a.X.prix):0)*(.35+1.1*hash2(a.pid,u.id))*Math.pow(W.decay,a.cnt[u.type]);
   const mark=(a,u)=>{a.visited[u]=1};
@@ -423,8 +425,11 @@ function crowd(L,rows,o){
         sMem=(L.seeExit[a.pos]?W.orient:-W.lost*(1+1.4*X.risque))-(L.dead[a.pos]?W.dead:0),sEff=-W.fatigue*(.25+fat*fat),
         sSoc=-W.dens*Math.min(6,nb)*(w<=2?1.4:1)*(1+1.4*X.social);
       if(a.mode!=="exit"){const c=a.c;c.per+=sPer*dt;c.emo+=sEmo*dt;c.mem+=sMem*dt;c.eff+=sEff*dt;c.soc+=sSoc*dt;a.E=Math.max(0,Math.min(100,a.E+(sPer+sEmo+sMem+sEff+sSoc)*dt))}
-      a.tt+=dt;a.ft+=dt;heat[a.pos]++;a.track.push(a.pos);a.trackE.push(a.E);
-      if(a.frames)a.frames.push({pos:a.pos,E:a.E,mode:a.mode,stim,narrow,lost:!L.seeExit[a.pos],fat,soc:nb>=2,blocked,decided,t:a.tt,simT});
+      // zones du cerveau allumées à ce pas (bits dans l'ordre de ZB) : simple lecture de l'état, sans effet sur la simulation
+      const zi=a.zb.length;if(decided)a.lastDec=zi;
+      const zb=(stim>.2||zi===0?3:0)|(narrow>0||blocked?4:0)|(L.seeExit[a.pos]?0:8)|(a.mode==="look"||a.mode==="paying"?16:0)|(fat>.7?32:0)|(nb>=2?64:0)|(zi-a.lastDec<=5?128:0);
+      a.tt+=dt;a.ft+=dt;heat[a.pos]++;a.track.push(a.pos);a.trackE.push(a.E);a.zb.push(zb);
+      if(a.frames)a.frames.push({pos:a.pos,E:a.E,mode:a.mode,stim,narrow,lost:!L.seeExit[a.pos],fat,soc:nb>=2,blocked,decided,z:zb,t:a.tt,simT});
       if(a.mode!=="exit"&&a.mode!=="paying"){if(a.E<W.leave){if(a.mode==="pay")a.abandon=1;a.reason="envie";a.mode="exit"}else if(a.mode!=="pay"&&a.tt>a.patience*2.2)leave(a,"temps")}
       if(a.tt>3600){occ[a.pos]--;if(a.mode==="pay")a.abandon=1;a.st=2;a.reason=a.reason||"temps";a.tEnd=simT;active.splice(q,1);done++}}
     // traces : diffusion puis évaporation
@@ -819,7 +824,7 @@ function renderDots(){const box=$("#dots");if(dotEls.length!==S.loaded||S.dotsPi
 const runnable=()=>{const L=lay();return !L.err&&!shop().entPending&&L.ind.nShown-L.ind.inacc>0};
 function btns(){const r=S.run;$("#b-run").textContent=r&&!r.done&&!r.playing&&r.simT>0?"Reprendre":r&&r.done?"Relancer":"Lancer";$("#b-run").disabled=!runnable()||!!(r&&r.playing);$("#b-stop").disabled=!(r&&r.playing)}
 function resetRun(){S.run=null;dotEls.forEach(b=>b.dataset.s="0");btns();drawMain();readout();results()}
-function computeRun(){const L=lay(),C=crowd(L,sel(),{crowd:S.crowd}),agents=C.agents.map(a=>({i:a.i,pid:a.pid,t0:a.t0,R:a.R,track:a.track,E:a.trackE,st:0,jx:(hash2(a.pid,1)-.5)*.16,jy:(hash2(a.pid,2)-.5)*.16}));
+function computeRun(){const L=lay(),C=crowd(L,sel(),{crowd:S.crowd}),agents=C.agents.map(a=>({i:a.i,pid:a.pid,t0:a.t0,R:a.R,track:a.track,zb:a.zb,E:a.trackE,st:0,jx:(hash2(a.pid,1)-.5)*.16,jy:(hash2(a.pid,2)-.5)*.16}));
   return {agents,simT:0,playing:false,done:false,end:C.end+1,heat:new Uint32Array(NC),stop:new Uint32Array(Math.max(1,L.U)),nDone:0,nLeave:0,nIn:0,sumStops:0,times:[],parts:[],devs:[],blocks:[],waits:[],nIntent:0,nPaid:0,nAband:0,qSum:0,paidAt:{}}}
 function startRun(){if(!runnable())return;S.run=computeRun();S.run.playing=true;dotEls.forEach(b=>b.dataset.s="0");btns()}
 function finishRun(){const r=S.run;r.simT=r.end;stats(r);r.playing=false;r.done=true;btns()}
@@ -879,7 +884,9 @@ function chartE(R,upto){const F=R.frames,W=720,H=210,ml=36,mr=12,mt=12,mb=40,tma
   const n=Math.min(F.length,upto??F.length);let d="";for(let i=0;i<n;i+=2)d+=(i?"L":"M")+X(F[i].t).toFixed(1)+" "+Y(F[i].E).toFixed(1);s+=`<path class="curve" d="${d}"/>`;
   for(const st of R.stops){if(n&&st.t>F[n-1].t)break;const f=F[Math.min(F.length-1,Math.round(st.t/.5))];s+=`<rect class="stopm" x="${X(st.t)-4}" y="${Y(f.E)-4}" width="8" height="8"><title>Arrêt à ${fmt(st.t)}</title></rect>`}
   s+=`<text x="${(ml+W-mr)/2}" y="${H-2}" text-anchor="middle">Envie de rester (0 à 100) · carrés rouges : arrêts devant un présentoir</text>`;$("#d-chart").innerHTML=s+"</svg>"}
-function zonesAt(F,i){const f=F[i],on=[];if(f.stim>.2||i===0)on.push("occ","tha");if(f.narrow>0||f.blocked)on.push("amy");if(f.lost)on.push("hip");if(f.mode==="look"||f.mode==="paying")on.push("nac");if(f.fat>.7)on.push("ins");if(f.soc)on.push("tpj");for(let k=i;k>=0&&k>i-6;k--)if(F[k].decided){on.push("dl");break}return on}
+// zones allumées à un pas du trajet : lues dans les bits enregistrés par le moteur (voir ZB)
+const zonesOf=z=>ZB.filter((k,b)=>z&(1<<b));
+function zonesAt(F,i){return zonesOf(F[i].z)}
 function fillSteps(J,on){$("#d-steps").innerHTML=STEPS.map((s,i)=>{const j=J?J[i]:null,p=!j?"":j.na?"—":j.total!==undefined?j.total:sg(j.pts),cl=!j||j.na?"":j.total!==undefined?"tot":j.pts<0?"neg":"pos";
   return `<li class="step${on&&s.z.some(z=>on.includes(z))?" now":""}"><span class="num">${i+1}</span><div><div class="st">${s.t}<span class="zc" style="--c:${ZONES[s.z[0]].c}">${s.z.map(z=>ZONES[z].nom).join(" · ")}</span></div><div class="sd">${j?j.d:s.q}</div></div><span class="pts ${cl}">${p}</span></li>`}).join("")}
 function verdict(R,live){const el=$("#d-verdict");
