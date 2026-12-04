@@ -9,9 +9,11 @@ qui a envie de partir, et au bout de combien de temps.
 
 | Chemin | Rôle | Documentation |
 |---|---|---|
-| `app/index.html` | La page LSM v7, autonome : HTML, CSS, JavaScript et données dans un seul fichier | [app/README.md](app/README.md) |
+| `app/index.html` | La page LSM v7.1, autonome : HTML, CSS, JavaScript et données dans un seul fichier | [app/README.md](app/README.md) |
 | `suivi/` | Script qui génère le classeur de suivi du projet `LSM_suivi_projet.xlsx` | [suivi/README.md](suivi/README.md) |
-| `docs/HISTORIQUE.md` | Les versions v1 à v7 et ce que chacune a changé | [docs/HISTORIQUE.md](docs/HISTORIQUE.md) |
+| `docs/HISTORIQUE.md` | Les versions v1 à v7.1 et ce que chacune a changé | [docs/HISTORIQUE.md](docs/HISTORIQUE.md) |
+| `docs/TESTS_PLANS_REELS_v7.md` | Test de la v7 sur 5 vrais plans de boutique et correctifs proposés (A à D appliqués en v7.1) | |
+| `docs/TESTS_PLANS_REELS_v7_1.md` | Retest de la v7.1 sur les mêmes 5 plans : gains des correctifs A à D et points restants | |
 | `ATTRIBUTION.md` | Source et licence des données Twin-2K-500 | [ATTRIBUTION.md](ATTRIBUTION.md) |
 | `LICENSE` | Licence MIT du code | |
 
@@ -27,10 +29,12 @@ pip install -r requirements.txt
 python LSM_suivi_projet_generateur.py   # crée LSM_suivi_projet.xlsx
 ```
 
-## Ce que fait la version actuelle (v7)
+## Ce que fait la version actuelle (v7.1)
 
 - **Trois écrans :** accueil avec dépôt du plan, boutique avec Lancer / Vitesse / Arrêter et grille de personas, fiche d'un persona avec cerveau 3D et journal de visite.
-- **Lecture des plans d'architecte :** murs épais et fins, extérieur, entrée, meubles dessinés devenant des présentoirs ; la largeur réelle du bâtiment sert d'échelle (cases de 50 cm, jusqu'à 45 m).
+- **Lecture des plans d'architecte :** murs épais et fins, extérieur, entrée, meubles dessinés devenant des présentoirs ; la largeur réelle du bâtiment sert d'échelle (cases de 50 cm, jusqu'à 44 m). Avant la lecture, on cadre le bâtiment sur l'image ; l'entrée détectée est une suggestion à confirmer.
+- **Garde-fous :** le sol non relié à l'entrée est hachuré en rouge, une caisse hors d'atteinte est signalée, « Lancer » reste bloqué sans présentoir accessible.
+- **Sauvegarde :** les plans importés ou modifiés sont gardés dans le navigateur ; « Exporter (.json) » les met dans un fichier à partager et à redéposer sur l'accueil.
 - **Déplacement en foule :** champ de plancher (automate cellulaire, Burstedde et coll., 2001), une personne par case, contournement des clients bloqués.
 - **Poids des espaces :** attrait et chance d'achat par type d'espace, passage en caisse avec file d'attente.
 - **Nombre de personas :** de 10 à 2 058, dans l'ordre du jeu de données ou tirés au hasard (tirage fixe).

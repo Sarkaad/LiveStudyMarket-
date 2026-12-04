@@ -2,7 +2,7 @@
 
 La page s'appelait Persona Lab jusqu'à la v4 ; elle est devenue LiveStudyMarket à la v5.
 Le détail de chaque décision (propositions, raisons, plan en place) est dans le classeur de suivi, onglet « Journal des décisions ».
-Seule la v7 est conservée dans ce dépôt.
+Le dépôt commence à la v7 ; les versions suivantes sont dans l'historique Git.
 
 | Version | Date | Ce qui change | Déplacement | Décision |
 |---|---|---|---|---|
@@ -13,9 +13,11 @@ Seule la v7 est conservée dans ce dépôt.
 | v5 | 2026-11-15 | Design en 3 écrans (accueil, boutique, fiche), import d'une image de plan, 250 personas par lot | Plus court chemin, un client à la fois | 10 |
 | v6 | 2026-11-24 | Foule simulée ensemble, une personne par case, blocages et contournements, flux d'arrivées, nouveaux indicateurs | Champ de plancher (automate cellulaire) | 12 |
 | v7 | 2026-11-24 | Lecture des plans d'architecte, échelle par largeur réelle, grille de taille variable, poids des espaces, achat et passage en caisse avec file, choix du nombre de personas | Champ de plancher, avec caisse et file d'attente | 13 à 16 |
+| v7.1 | 2026-12-02 | Correctifs après le test sur 5 vrais plans : cadrage à l'import et retrait du cadre de feuille, entrée proposée en façade et à confirmer, garde-fous (sol non relié, caisse inaccessible, « Lancer » bloqué sans présentoir accessible, 44 m max), sauvegarde dans le navigateur et en .json | Inchangé | 17 |
 
 ## Prochaines étapes envisagées
 
 - Caler les durées sur des trajets réels (jeu VRAI, Università Politecnica delle Marche), sur demande.
 - Mener une petite étude-pont en boutique virtuelle (trajet + questionnaire de traits) pour mesurer le lien entre traits et comportement.
-- Rendre la lecture utilisable sur de vrais plans : le test du 2026-12-02 sur 5 plans réels ([TESTS_PLANS_REELS_v7.md](TESTS_PLANS_REELS_v7.md)) propose recadrage à l'import, entrée à confirmer, garde-fous, sauvegarde, plusieurs entrées et suggestion de caisse.
+- Alléger la sauvegarde des plans importés (calque en JPEG) et revoir le retrait automatique du cadre, après le retest de la v7.1 ([TESTS_PLANS_REELS_v7_1.md](TESTS_PLANS_REELS_v7_1.md)).
+- Correctifs restants de ce test, à décider : plusieurs entrées (E), filtre des textes et des trames (F), caisse suggérée près de l'entrée (G), grands magasins au-delà de 44 m (H).

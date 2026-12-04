@@ -53,6 +53,8 @@ section{display:flex;flex-direction:column;gap:22px}
 .exb:hover{background:var(--card);border-color:var(--line)}
 .exb b{font-weight:600;font-size:19px;overflow-wrap:anywhere}
 .exb small{color:var(--mute);font-size:13px;line-height:1.45}
+.exw{display:flex;flex-direction:column;min-width:0}
+.exdel{align-self:flex-start;margin:0 0 6px 16px;padding:0;background:none;border:0;color:var(--mute);font-size:12px;text-decoration:underline;cursor:pointer}
 
 /* Écrans de crépuscule */
 .screen{background:var(--night);border-radius:14px;overflow:hidden;box-shadow:0 26px 60px -28px rgba(20,30,70,.55);min-width:0}
@@ -81,6 +83,9 @@ input[type=checkbox]{accent-color:var(--char);width:16px;height:16px}
 .tool i{width:12px;height:12px;border:1px solid rgba(12,12,13,.45);border-radius:2px;flex:none}
 .tool[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .imp{margin-top:2px}
+/* Cadrage avant lecture (correctif A) */
+#crop{align-items:center;text-align:center}
+#crop-cv{display:block;max-width:100%;border:1px solid var(--line);border-radius:8px;cursor:crosshair;touch-action:none;background:#fff}
 .imp input[type=number],#redetect input[type=number]{width:70px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 8px}
 table.wt td{vertical-align:middle}
 .wt .sw{display:inline-block;width:11px;height:11px;border:1px solid rgba(12,12,13,.45);border-radius:2px;margin-right:8px;vertical-align:-1px}
@@ -161,17 +166,24 @@ details summary{cursor:pointer;font-weight:600}
 
   <section id="v-accueil">
     <div class="hero">
-      <label class="drop" id="drop" for="file" tabindex="0"><b>Déposer le plan de la boutique</b><small>Glisse une image ici : PNG, JPG ou WebP</small></label>
+      <label class="drop" id="drop" for="file" tabindex="0"><b>Déposer le plan de la boutique</b><small>Glisse une image ici : PNG, JPG ou WebP, ou un plan LSM exporté (.json)</small></label>
       <button class="add" id="b-add"><b>Ajouter une image</b></button>
-      <input type="file" id="file" accept="image/*" hidden>
-      <div class="sub imp"><label for="i-width">Largeur réelle du bâtiment <input type="number" id="i-width" value="12" min="3" max="45" step="0.5"> m</label><label><input type="checkbox" id="i-meubles" checked> Meubles dessinés → présentoirs</label></div>
+      <input type="file" id="file" accept="image/*,.json,application/json" hidden>
+      <div class="sub imp"><label for="i-width">Largeur réelle du bâtiment <input type="number" id="i-width" value="12" min="3" max="44" step="0.5"> m</label><label><input type="checkbox" id="i-meubles" checked> Meubles dessinés → présentoirs</label></div>
       <p id="imp-msg" aria-live="polite"></p>
       <h1 class="logo">LSM<span>.live study market</span></h1>
       <p class="lede">Dépose le plan d'une boutique. Des profils réels la parcourent, et tu vois qui reste, qui part, et au bout de combien de temps.</p>
     </div>
+    <div class="card" id="crop" hidden>
+      <h3>Cadrer le plan avant la lecture</h3>
+      <p class="fine">Trace un rectangle autour du bâtiment seul, sans le cadre de la feuille, le cartouche, la légende ni un second plan. Sans rectangle, toute l'image est lue ; un cadre fin qui longe les bords de la feuille est alors retiré automatiquement.</p>
+      <canvas id="crop-cv" role="img" aria-label="Image du plan à cadrer"></canvas>
+      <p class="fine" id="crop-info" aria-live="polite"></p>
+      <div class="ctl"><button class="btn go" id="b-crop-ok">Lire le plan</button><button class="btn sm" id="b-crop-reset">Effacer le rectangle</button><button class="btn sm" id="b-crop-cancel">Annuler</button></div>
+    </div>
     <h3>Ou partir d'une disposition d'exemple</h3>
     <div class="ex" id="ex"></div>
-    <p class="fine">L'image reste dans ton navigateur. Les murs épais, l'extérieur et l'entrée sont détectés automatiquement ; les meubles dessinés en traits fins deviennent des présentoirs courants. La largeur réelle sert d'échelle : une case vaut 50 cm, la place d'une personne. Vérifie le résultat et corrige-le avec « Modifier le plan ».</p>
+    <p class="fine">L'image reste dans ton navigateur : les plans importés ou modifiés y sont enregistrés et retrouvés au prochain chargement de la page. « Exporter (.json) » les garde dans un fichier à partager, à redéposer ici. Les murs épais, l'extérieur et l'entrée sont détectés automatiquement ; les meubles dessinés en traits fins deviennent des présentoirs courants. La largeur réelle sert d'échelle : une case vaut 50 cm, la place d'une personne. Vérifie le résultat et corrige-le avec « Modifier le plan ».</p>
   </section>
 
   <section id="v-boutique" hidden>
@@ -181,6 +193,7 @@ details summary{cursor:pointer;font-weight:600}
       <div class="readout" id="readout" aria-live="off"></div>
     </div>
     <p id="plan-msg" aria-live="polite"></p>
+    <div class="ctl" id="ent-ask" hidden><button class="btn" id="b-entok">Garder l'entrée proposée</button></div>
     <div class="ctl">
       <button class="btn go" id="b-run">Lancer</button>
       <label class="btn" for="o-speed">Vitesse <select id="o-speed"><option value="20">lente</option><option value="60" selected>normale</option><option value="200">rapide</option><option value="0">instantanée</option></select></label>
@@ -191,8 +204,9 @@ details summary{cursor:pointer;font-weight:600}
       <label><input type="checkbox" id="o-edit"> Modifier le plan</label>
       <button class="btn sm" id="b-restore">Rétablir le plan</button>
       <button class="btn sm" id="b-change">Changer de plan</button>
+      <button class="btn sm" id="b-export">Exporter (.json)</button>
     </div>
-    <div class="sub" id="redetect" hidden><label for="i-width2">Largeur réelle <input type="number" id="i-width2" value="12" min="3" max="45" step="0.5"> m</label><label><input type="checkbox" id="i-meubles2" checked> Meubles → présentoirs</label><button class="btn sm" id="b-redetect">Relancer la détection</button></div>
+    <div class="sub" id="redetect" hidden><label for="i-width2">Largeur réelle <input type="number" id="i-width2" value="12" min="3" max="44" step="0.5"> m</label><label><input type="checkbox" id="i-meubles2" checked> Meubles → présentoirs</label><button class="btn sm" id="b-redetect">Relancer la détection</button></div>
     <div id="toolbox" hidden><div class="tools" id="tools"></div><p class="fine">Choisis un élément, puis clique ou glisse sur le plan. Une case fait 50 cm.</p></div>
     <details class="card" id="wcard"><summary>Poids des espaces</summary><p class="fine">Ce que chaque type d'espace fait aux clients. L'attrait décide s'ils s'arrêtent ; la chance d'achat décide s'ils prennent un article, ce qui les envoie ensuite en caisse. Un client qui part par lassitude ne paie pas. Ces valeurs sont des hypothèses de départ.</p><div id="weights"></div><div><button class="btn sm" id="b-wdef">Revenir aux valeurs de départ</button></div></details>
     <div class="arrow" aria-hidden="true">↓</div>
@@ -310,9 +324,14 @@ function analyse(g){
   for(const u of shown)if(vis[ent*U+u.id]){visEnt++;if(u.type===T.NOU)nouEnt=1;if(u.type===T.PRO)proEnt=1}
   const okU=shown.filter(u=>u.ok);
   const caisses=units.filter(u=>u.type===T.CAI&&u.ok);
+  // garde-fous (correctif C) : sol non relié à l'entrée, caisses posées, nombre de groupes de cases « Entrée »
+  let nOrph=0;for(let i=0;i<NC;i++)if(walk(i)&&dE[i]<0)nOrph++;
+  const nCaiTot=units.filter(u=>u.type===T.CAI).length;
+  let nEnt=0;{const sn=new Uint8Array(NC);for(let i=0;i<NC;i++){if(g[i]!==T.ENT||sn[i])continue;nEnt++;const q=[i];sn[i]=1;
+    for(let h=0;h<q.length;h++){const c=q[h],x=c%GW,y=(c-x)/GW;for(const [dx,dy] of NB){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=GW||ny>=GH)continue;const n=ny*GW+nx;if(g[n]===T.ENT&&!sn[n]){sn[n]=1;q.push(n)}}}}}
   return {g,ent,dE,w,dead,units,U,seeExit,unitOf,visList,caisses,
     ind:{nWalk,pNarrow:nWalk?nNarrow/nWalk:0,surf:nWalk*CELL*CELL,part:nWalk/NC,minW:minW===99?0:minW*CELL,decomp,visEnt,nShown:shown.length,nouEnt,proEnt,nDead,
-      nCaisse:caisses.length,profMoy:okU.length?okU.reduce((s,u)=>s+u.depth,0)/okU.length*CELL:0,inacc:shown.length-okU.length}};
+      nCaisse:caisses.length,nCaiTot,nOrph,nEnt,profMoy:okU.length?okU.reduce((s,u)=>s+u.depth,0)/okU.length*CELL:0,inacc:shown.length-okU.length}};
 }
 const TRAITS=["prix","impuls","nouveau","social","risque","analyse","nevro"];
 const traitsOf=row=>{const t={pid:row[0]};TRAITS.forEach((k,i)=>t[k]=row[8+i]<0?null:row[8+i]);return t};
@@ -438,7 +457,7 @@ function recognize(im,opt){
   const px=cx.getImageData(0,0,W,H).data,N=W*H,lum=new Uint8Array(N),hist=new Uint32Array(256);
   for(let i=0;i<N;i++){const l=(.299*px[i*4]+.587*px[i*4+1]+.114*px[i*4+2])|0;lum[i]=l;hist[l]++}
   let sum=0;for(let t=0;t<256;t++)sum+=t*hist[t];let sB=0,wB=0,best=0,thr=128;
-  for(let t=0;t<256;t++){wB+=hist[t];if(!wB)continue;const wF=N-wB;if(!wF)break;sB+=t*hist[t];const mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)**2;if(v>best){best=v;thr=t}}
+  for(let t=0;t<256;t++){wB+=hist[t];if(!wB)continue;const wF=N-wB;if(!wF)break;sB+=t*hist[t];const mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)**2;if(v>=best){best=v;thr=t}}
   // seuls les traits franchement sombres comptent (les ombres et les courbes de niveau grises sont ignorées)
   const inv=sum/N<110,cut=Math.min(thr,130),dark=new Uint8Array(N),darkW=new Uint8Array(N);let nd=0;
   for(let i=0;i<N;i++){const l=inv?255-lum[i]:lum[i];if(l<cut){dark[i]=1;nd++}if(l<100)darkW[i]=1}
@@ -471,7 +490,18 @@ function recognize(im,opt){
   for(let y=0;y<H;y++)runs(W,x=>y*W+x,x=>{wall[y*W+x]=1});
   for(let x=0;x<W;x++)runs(H,y=>y*W+x,y=>{wall[y*W+x]=1});
   // 2e passage : ne garder que les ensembles reliés à de vrais murs épais (écarte cotes, cartouches, flèches de coupe)
-  C=comps(wall);big=Math.max(...C.out.map(c=>c.nt));const main=C.out.map(c=>c.nt>=Math.max(30,big*.08));
+  C=comps(wall);
+  // cadre de la feuille (correctif A) : anneau qui longe les bords de l'image, entoure le reste du dessin et n'y est pas relié.
+  // Il est retiré, sinon il est pris pour le bâtiment. Jusqu'à 3 cadres emboîtés (cadre double).
+  let nFrame=0;
+  for(let pass=0;pass<3;pass++){let fr=-1;
+    for(let k=0;k<C.out.length&&fr<0;k++){const c=C.out[k],[x0,y0,x1,y1]=c.box,fw=x1-x0+1,fh=y1-y0+1;if(fw<.8*W||fh<.8*H)continue;
+      const m=Math.max(4,.04*Math.min(fw,fh));let nb=0;
+      for(let i=0;i<N;i++){if(C.lab[i]!==k)continue;const x=i%W,y=(i-x)/W;if(x-x0<m||x1-x<m||y-y0<m||y1-y<m)nb++}
+      let inner=0;C.out.forEach((o,j)=>{if(j!==k&&o.box[0]>x0+m&&o.box[2]<x1-m&&o.box[1]>y0+m&&o.box[3]<y1-m)inner+=o.nt});
+      if(nb>=.85*c.n&&inner>=30&&inner>=.5*c.nt)fr=k}
+    if(fr<0)break;for(let i=0;i<N;i++)if(C.lab[i]===fr)wall[i]=0;nFrame++;C=comps(wall)}
+  big=Math.max(...C.out.map(c=>c.nt));const main=C.out.map(c=>c.nt>=Math.max(30,big*.08));
   // les petits éléments épais (poteaux, trumeaux) sont gardés s'ils touchent l'emprise des grands murs, à 75 cm près
   let [mx0,my0,mx1,my1]=bboxOf(C,c=>main[C.out.indexOf(c)]);const mg=1.5*cpx;
   const keep=C.out.map((c,k)=>main[k]||(c.nt>0&&c.box[2]>=mx0-mg&&c.box[0]<=mx1+mg&&c.box[3]>=my0-mg&&c.box[1]<=my1+mg));
@@ -510,10 +540,22 @@ function recognize(im,opt){
   if(nIn<.15*(gw-2)*(gh-2)){fallback=true;for(let i=0;i<G;i++)inside[i]=hull[i]&&!wallC[i]?1:0}
   setDims(gw,gh);const g=new Uint8Array(G);
   for(let i=0;i<G;i++)g[i]=wallC[i]||!inside[i]?T.MUR:T.SOL;
-  // entrée : plus grande ouverture vers l'extérieur (à égalité, la plus basse)
-  const door=new Uint8Array(G);for(let i=0;i<G;i++)if(g[i]===T.SOL)nbr(i,n=>{if(!inside[n]&&!wallC[n])door[i]=1});
+  // entrée (correctif B) : ouverture vers l'extérieur véritable, relié au bord de la grille ; une poche isolée au milieu du plan
+  // (laissée par une trame, un texte ou un meuble) n'en est pas une. Priorité aux ouvertures sur une façade longue, puis à la plus
+  // grande, puis à la plus basse. Ce n'est qu'une suggestion : la page demande toujours de confirmer la porte.
+  const outside=new Uint8Array(G),qo=[];
+  for(let i=0;i<G;i++){const x=i%gw,y=(i-x)/gw;if((x===0||y===0||x===gw-1||y===gh-1)&&!inside[i]&&!wallC[i]){outside[i]=1;qo.push(i)}}
+  for(let h_=0;h_<qo.length;h_++)nbr(qo[h_],n=>{if(!outside[n]&&!inside[n]&&!wallC[n]){outside[n]=1;qo.push(n)}});
+  let ix0=gw,iy0=gh,ix1=-1,iy1=-1;for(let i=0;i<G;i++)if(inside[i]){const x=i%gw,y=(i-x)/gw;ix0=Math.min(ix0,x);ix1=Math.max(ix1,x);iy0=Math.min(iy0,y);iy1=Math.max(iy1,y)}
+  const wide=ix1-ix0>=iy1-iy0; // façades longues : haut et bas si le bâtiment est plus large que profond, sinon gauche et droite
+  const door=new Uint8Array(G),side=new Int8Array(G).fill(-1); // côté de l'ouverture : 0 haut, 1 bas, 2 gauche, 3 droite
+  const findDoors=strict=>{const out=n=>strict?outside[n]:!inside[n]&&!wallC[n];door.fill(0);
+    for(let i=0;i<G;i++){if(g[i]!==T.SOL)continue;const x=i%gw,y=(i-x)/gw;
+      if(y>0&&out(i-gw)){door[i]=1;side[i]=0}else if(y<gh-1&&out(i+gw)){door[i]=1;side[i]=1}else if(x>0&&out(i-1)){door[i]=1;side[i]=2}else if(x<gw-1&&out(i+1)){door[i]=1;side[i]=3}}};
+  findDoors(true);if(!door.some(v=>v))findDoors(false);
   seen.fill(0);const openings=[];for(let i=0;i<G;i++){if(!door[i]||seen[i])continue;const c=[i];seen[i]=1;for(let h_=0;h_<c.length;h_++)nbr(c[h_],n=>{if(door[n]&&!seen[n]){seen[n]=1;c.push(n)}});openings.push(c)}
-  openings.sort((a,b)=>b.length-a.length||Math.max(...b.map(i=>(i/gw)|0))-Math.max(...a.map(i=>(i/gw)|0)));
+  const facade=c=>{let f=0;for(const i of c)if(wide?side[i]<=1:side[i]>=2)f++;return 2*f>=c.length?1:0};
+  openings.sort((a,b)=>facade(b)-facade(a)||b.length-a.length||Math.max(...b.map(i=>(i/gw)|0))-Math.max(...a.map(i=>(i/gw)|0)));
   let entOk=false;if(openings.length){const c=openings[0].sort((a,b)=>a-b);g[c[c.length>>1]]=T.ENT;entOk=true}
   // meubles : cases traversées par des traits fins, trous refermés, petits morceaux écartés
   let nMeuble=0;
@@ -530,7 +572,7 @@ function recognize(im,opt){
   const k0=K/cpx;uc.drawImage(cv,ox,oy,gw*cpx,gh*cpx,0,0,gw*K,gh*K);const ud=uc.getImageData(0,0,gw*K,gh*K),d=ud.data;
   for(let i=0;i<d.length;i+=4){const l=.299*d[i]+.587*d[i+1]+.114*d[i+2],v=inv?l:255-l;d[i]=d[i+1]=d[i+2]=255;d[i+3]=v}uc.putImageData(ud,0,0);
   let nWk=0,nW=0;for(let i=0;i<G;i++){if(isWalk(g[i]))nWk++;if(wallC[i])nW++}
-  return {g,w:gw,h:gh,under,info:{fallback,nWall:nW,surf:nWk*CELL*CELL,entOk,nOpen:openings.length,nMeuble,r,widthM:opt.widthM,depthM:+((gh-2)*CELL).toFixed(1)}};
+  return {g,w:gw,h:gh,under,info:{fallback,nFrame,nWall:nW,surf:nWk*CELL*CELL,entOk,nOpen:openings.length,nMeuble,r,widthM:opt.widthM,depthM:+((gh-2)*CELL).toFixed(1)}};
 }
 
 //--UI--
@@ -684,7 +726,7 @@ const nomP=pid=>"Persona "+String(pid).padStart(4,"0");
 const descP=r=>`${r[1]?"Femme":"Homme"}, ${LL.age[r[2]]}, ${LL.reg[r[3]]}`;
 const sg=v=>(v>=0?"+":"−")+Math.abs(v).toFixed(1).replace(".",",");
 const nf=(v,d=1)=>v.toFixed(d).replace(".",",");
-const SHOPS=PLANS.map(p=>({nom:p.nom,desc:p.desc,grid:parsePlan(p.rows),grid0:parsePlan(p.rows),w:p.rows[0].length,h:p.rows.length,under:null,edited:false,L:null}));
+const SHOPS=PLANS.map((p,i)=>({exIdx:i,nom:p.nom,desc:p.desc,grid:parsePlan(p.rows),grid0:parsePlan(p.rows),w:p.rows[0].length,h:p.rows.length,under:null,edited:false,L:null}));
 const S={view:"accueil",shop:0,crowd:.5,speed:60,loaded:250,pick:"premiers",edit:false,tool:T.COU,run:null,pid:null};
 const ARR_TXT={0:"UN CLIENT À LA FOIS",0.5:"1 ARRIVÉE / 15 S EN MOYENNE",1:"1 ARRIVÉE / 5 S EN MOYENNE"};
 const shop=()=>SHOPS[S.shop],lay=()=>{const s=shop();setDims(s.w,s.h);return s.L||(s.L=analyse(s.grid))};
@@ -702,6 +744,9 @@ function drawShop(cv,o){
   if(o.heat){let mx=1;for(let i=0;i<NC;i++)if(i!==L.ent&&o.heat[i]>mx)mx=o.heat[i];
     for(let i=0;i<NC;i++)if(o.heat[i]){c.fillStyle=`rgba(143,180,255,${Math.min(.6,.6*Math.sqrt(o.heat[i]/mx))})`;c.fillRect(X(i%GW),Y((i/GW)|0),cs+.5,cs+.5)}}
   c.fillStyle="rgba(3,5,12,.62)";for(let i=0;i<NC;i++)if(g[i]===T.MUR)c.fillRect(X(i%GW),Y((i/GW)|0),cs+.5,cs+.5);
+  // sol non relié à l'entrée : teinté et hachuré en rouge (correctif C)
+  if(!L.err&&L.ind.nOrph){c.save();c.fillStyle="rgba(255,59,59,.16)";c.strokeStyle="rgba(255,59,59,.55)";c.lineWidth=dpr;c.beginPath();
+    for(let i=0;i<NC;i++){if(!isWalk(g[i])||L.dE[i]>=0)continue;const x=X(i%GW),y=Y((i/GW)|0);c.fillRect(x,y,cs+.5,cs+.5);c.moveTo(x,y+cs);c.lineTo(x+cs,y)}c.stroke();c.restore()}
   const edges=(inSet,same)=>{c.beginPath();for(let i=0;i<NC;i++){if(!inSet(i))continue;const xx=i%GW,yy=(i/GW)|0,x=X(xx),y=Y(yy);
     if(yy===0||!same(i,i-GW)){c.moveTo(x,y);c.lineTo(x+cs,y)}if(yy===GH-1||!same(i,i+GW)){c.moveTo(x,y+cs);c.lineTo(x+cs,y+cs)}
     if(xx===0||!same(i,i-1)){c.moveTo(x,y);c.lineTo(x,y+cs)}if(xx===GW-1||!same(i,i+1)){c.moveTo(x+cs,y);c.lineTo(x+cs,y+cs)}}c.stroke()};
@@ -735,24 +780,42 @@ function drawShop(cv,o){
 // ---------- Vues ----------
 function go(v){S.view=v;for(const k of ["accueil","boutique","persona"])$("#v-"+k).hidden=k!==v;window.scrollTo(0,0);
   $("#top-right").textContent=v==="accueil"?"Profils : Twin-2K-500":shop().nom+(shop().edited?" (modifié)":"");
-  if(v==="accueil")renderHome();if(v==="boutique")renderShop()}
-function renderHome(){const box=$("#ex");box.innerHTML="";SHOPS.forEach((s,i)=>{const b=document.createElement("button");b.className="exb";b.dataset.shop=i;
-  const h=document.createElement("b");h.textContent=s.nom+" →";const p=document.createElement("small");p.textContent=s.desc;b.append(h,p);box.appendChild(b)})}
+  if(v==="accueil")renderHome();if(v==="boutique"){const s=shop();if(s.imported&&s.widthM){$("#i-width2").value=s.widthM;$("#i-meubles2").checked=s.meubles}renderShop()}}
+function renderHome(){const box=$("#ex");box.innerHTML="";SHOPS.forEach((s,i)=>{const w=document.createElement("div");w.className="exw";const b=document.createElement("button");b.className="exb";b.dataset.shop=i;
+  const h=document.createElement("b");h.textContent=s.nom+(s.edited?" (modifié)":"")+" →";const p=document.createElement("small");p.textContent=s.desc;b.append(h,p);w.appendChild(b);
+  // plans importés : enregistrés dans le navigateur, retirables (correctif D)
+  if(s.imported){const d=document.createElement("button");d.className="exdel";d.dataset.del=i;d.textContent="Retirer de la liste";w.appendChild(d)}
+  box.appendChild(w)})}
 const cvP=$("#plan");
 function renderShop(){const sh=shop(),L=lay();$("#shop-name").textContent=sh.nom+(sh.edited?" (modifié)":"");$("#shop-desc").textContent=sh.desc;
-  $("#redetect").hidden=!sh.imported;$("#o-edit").checked=S.edit;$("#toolbox").hidden=!S.edit;cvP.classList.toggle("editing",S.edit);
+  $("#redetect").hidden=!sh.imported||!sh.img;$("#o-edit").checked=S.edit;$("#toolbox").hidden=!S.edit;cvP.classList.toggle("editing",S.edit);
   document.querySelectorAll(".tool").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.t===S.tool)));
-  $("#plan-msg").textContent=L.err?L.err+(sh.imported?" L'outil « Entrée » est déjà sélectionné : clique sur le plan, là où se trouve la porte.":""):!L.ind.nCaisse&&L.ind.nShown?"Ce plan n'a pas de caisse : les clients ne peuvent rien acheter. Ajoute-en une avec « Modifier le plan ».":(L.ind.inacc?`${L.ind.inacc} présentoir(s) inaccessible(s), marqués d'une croix rouge : ils ne comptent pas.`:(L.ind.nShown?"":"Ce plan n'a aucun présentoir : les clients ressortiront aussitôt. Ajoute-en avec « Modifier le plan »."));
+  const PEND=sh.entPending&&!L.err?"Vérifie l'entrée : la case blanche marquée « ENTRÉE » n'est qu'une suggestion. Clique sur la vraie porte (l'outil « Entrée » est sélectionné), ou garde la suggestion. ":"";
+  $("#ent-ask").hidden=!PEND;
+  // garde-fous (correctif C) : chaque problème du plan est dit, au lieu d'un seul message ou d'un faux succès
+  const m=[];
+  if(L.err)m.push(L.err+(sh.imported?" L'outil « Entrée » est déjà sélectionné : clique sur le plan, là où se trouve la porte.":""));
+  else{const I=L.ind,okN=I.nShown-I.inacc,a=I.nOrph*CELL*CELL;
+    if(I.nCaiTot&&!I.nCaisse)m.push("La caisse n'est pas reliée à l'entrée (croix rouge) : les clients qui veulent acheter ne peuvent pas payer. Déplace-la ou ouvre un passage avec l'outil « Sol ».");
+    else if(!I.nCaiTot&&okN)m.push("Ce plan n'a pas de caisse : les clients ne peuvent rien acheter. Ajoute-en une avec « Modifier le plan ».");
+    if(I.inacc)m.push(`${I.inacc} présentoir(s) inaccessible(s), marqués d'une croix rouge : ils ne comptent pas.`);
+    if(I.nOrph)m.push(`${nf(a,Number.isInteger(a)?0:2)} m² de sol ne sont pas reliés à l'entrée (hachurés en rouge) : personne n'y va. Ouvre un passage avec l'outil « Sol » si c'est une erreur de lecture.`);
+    if(!okN)m.push(I.nShown?"Aucun présentoir n'est accessible depuis l'entrée : « Lancer » reste bloqué tant qu'il n'y en a pas au moins un.":"Ce plan n'a aucun présentoir : « Lancer » reste bloqué. Ajoutes-en avec « Modifier le plan ».");
+    if(I.nEnt>1)m.push(`Le plan a ${I.nEnt} entrées : seule la première, en partant du haut, est utilisée pour l'instant.`)}
+  if(SAVE_ERR)m.push(SAVE_ERR);
+  $("#plan-msg").textContent=PEND+m.join(" ");
   renderDots();resetRun()}
 let dotEls=[];
 function renderDots(){const box=$("#dots");if(dotEls.length!==S.loaded||S.dotsPick!==S.pick){S.dotsPick=S.pick;box.innerHTML="";dotEls=[];
   const rows=sel();for(let i=0;i<S.loaded;i++){const r=rows[i],b=document.createElement("button");b.className="pd";b.dataset.pid=r[0];b.dataset.s="0";b.title=nomP(r[0])+" · "+descP(r);b.setAttribute("aria-label",b.title);box.appendChild(b);dotEls.push(b)}}
   $("#n-loaded").textContent=S.loaded.toLocaleString("fr-CA");$("#o-n").value=String(S.loaded);const left=DATA.personnes.length-S.loaded;$("#b-more").hidden=left<=0;$("#b-more").textContent=`Ajouter ${Math.min(250,left)} personas`}
-function btns(){const r=S.run;$("#b-run").textContent=r&&!r.done&&!r.playing&&r.simT>0?"Reprendre":r&&r.done?"Relancer":"Lancer";$("#b-run").disabled=!!lay().err||!!(r&&r.playing);$("#b-stop").disabled=!(r&&r.playing)}
+// on ne lance que si le plan est lisible, l'entrée confirmée et au moins un présentoir accessible (correctifs B et C)
+const runnable=()=>{const L=lay();return !L.err&&!shop().entPending&&L.ind.nShown-L.ind.inacc>0};
+function btns(){const r=S.run;$("#b-run").textContent=r&&!r.done&&!r.playing&&r.simT>0?"Reprendre":r&&r.done?"Relancer":"Lancer";$("#b-run").disabled=!runnable()||!!(r&&r.playing);$("#b-stop").disabled=!(r&&r.playing)}
 function resetRun(){S.run=null;dotEls.forEach(b=>b.dataset.s="0");btns();drawMain();readout();results()}
 function computeRun(){const L=lay(),C=crowd(L,sel(),{crowd:S.crowd}),agents=C.agents.map(a=>({i:a.i,pid:a.pid,t0:a.t0,R:a.R,track:a.track,E:a.trackE,st:0,jx:(hash2(a.pid,1)-.5)*.16,jy:(hash2(a.pid,2)-.5)*.16}));
   return {agents,simT:0,playing:false,done:false,end:C.end+1,heat:new Uint32Array(NC),stop:new Uint32Array(Math.max(1,L.U)),nDone:0,nLeave:0,nIn:0,sumStops:0,times:[],parts:[],devs:[],blocks:[],waits:[],nIntent:0,nPaid:0,nAband:0,qSum:0,paidAt:{}}}
-function startRun(){if(lay().err)return;S.run=computeRun();S.run.playing=true;dotEls.forEach(b=>b.dataset.s="0");btns()}
+function startRun(){if(!runnable())return;S.run=computeRun();S.run.playing=true;dotEls.forEach(b=>b.dataset.s="0");btns()}
 function finishRun(){const r=S.run;r.simT=r.end;stats(r);r.playing=false;r.done=true;btns()}
 function stats(r){let nIn=0;
   for(const a of r.agents){if(a.st===2)continue;if(r.simT<a.t0)break;const st=r.simT>=a.t0+a.R.time?2:1;if(st===1)nIn++;
@@ -833,24 +896,84 @@ function replay(){const my=++dtok,R=DCUR,F=R.frames;if(reducedM){dtok--;finalDet
     drawShop($("#d-plan"),{path:{frames:F,stops:R.stops,upto:i+1},agents:S.run?agentsAt(S.run,F[i].simT,R.idx):null});verdict(null,F[i]);if(i%6===0){chartE(R,i+1);fillSteps(null,on)}i+=3;setTimeout(tick,33)})()}
 // ---------- Import d'une image de plan ----------
 function importFile(file){const msg=$("#imp-msg");if(!file)return;
+  if(/\.json$/i.test(file.name)||file.type==="application/json"){importJSON(file);return}
   if(!/^image\//.test(file.type)){msg.textContent="Ce fichier n'est pas une image. Formats acceptés : PNG, JPG ou WebP.";return}
   msg.textContent="Lecture de l'image…";const fr=new FileReader();
   fr.onerror=()=>{msg.textContent="Lecture du fichier impossible. Réessaie avec une autre image."};
-  fr.onload=()=>{const im=new Image();im.onerror=()=>{msg.textContent="Cette image n'a pas pu être décodée. Réessaie en PNG ou en JPG."};im.onload=()=>{msg.textContent="";addShop(im,file.name)};im.src=fr.result};fr.readAsDataURL(file)}
+  fr.onload=()=>{const im=new Image();im.onerror=()=>{msg.textContent="Cette image n'a pas pu être décodée. Réessaie en PNG ou en JPG."};im.onload=()=>{msg.textContent="";showCrop(im,file.name)};im.src=fr.result};fr.readAsDataURL(file)}
+// ---------- Cadrage avant lecture (correctif A) ----------
+// L'image s'affiche ; on trace un rectangle autour du bâtiment. Seule cette zone est lue (r : x0, y0, x1, y1 en fraction de l'image).
+const CROP={im:null,name:"",r:null,a:null};
+function showCrop(im,name){CROP.im=im;CROP.name=name;CROP.r=null;$("#crop").hidden=false;drawCrop();$("#crop").scrollIntoView({block:"start",behavior:reducedM?"auto":"smooth"})}
+function hideCrop(){CROP.im=null;CROP.r=null;$("#crop").hidden=true}
+function drawCrop(){const cv=$("#crop-cv"),im=CROP.im;if(!im)return;const box=$("#crop").clientWidth-38,dpr=Math.min(2,window.devicePixelRatio||1);
+  const cw=Math.max(120,Math.min(box,.7*window.innerHeight*im.width/im.height)),W=Math.round(cw*dpr),H=Math.round(W*im.height/im.width);
+  cv.style.width=cw+"px";if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+  const c=cv.getContext("2d");c.fillStyle="#fff";c.fillRect(0,0,W,H);c.drawImage(im,0,0,W,H);const r=CROP.r;
+  if(r){const x=r[0]*W,y=r[1]*H,w=(r[2]-r[0])*W,h=(r[3]-r[1])*H;c.fillStyle="rgba(11,16,32,.45)";c.beginPath();c.rect(0,0,W,H);c.rect(x,y,w,h);c.fill("evenodd");
+    c.strokeStyle="#3d6df2";c.lineWidth=2*dpr;c.strokeRect(x,y,w,h)}
+  $("#crop-info").textContent=r?`Zone choisie : ${Math.round((r[2]-r[0])*100)} % de la largeur et ${Math.round((r[3]-r[1])*100)} % de la hauteur de l'image. La largeur réelle saisie vaut pour le bâtiment dans cette zone.`:"Aucune zone choisie : toute l'image sera lue."}
+const cropAt=e=>{const b=$("#crop-cv").getBoundingClientRect();return [Math.max(0,Math.min(1,(e.clientX-b.left)/b.width)),Math.max(0,Math.min(1,(e.clientY-b.top)/b.height))]};
+function cropOk(){const im=CROP.im,r=CROP.r;if(!im)return;let src=im;
+  if(r){const sx=Math.round(r[0]*im.width),sy=Math.round(r[1]*im.height),sw=Math.max(1,Math.round((r[2]-r[0])*im.width)),sh_=Math.max(1,Math.round((r[3]-r[1])*im.height));
+    src=document.createElement("canvas");src.width=sw;src.height=sh_;const c=src.getContext("2d");c.fillStyle="#fff";c.fillRect(0,0,sw,sh_);c.drawImage(im,sx,sy,sw,sh_,0,0,sw,sh_)}
+  addShop(src,CROP.name,hideCrop)}
 const W_DEF=Object.assign({},WT);
 function readOpt(sfx){const w=parseFloat(String($("#i-width"+sfx).value).replace(",","."));return {widthM:isFinite(w)?w:NaN,meubles:$("#i-meubles"+sfx).checked}}
-function applyRecog(sh,res){sh.grid=res.g;sh.grid0=Uint8Array.from(res.g);sh.w=res.w;sh.h=res.h;sh.under=res.under;sh.L=null;sh.edited=false;const f=res.info;
-  sh.desc=`Plan lu automatiquement : ${f.widthM} m × ${f.depthM} m, ${nf(f.surf,0)} m² de circulation, ${f.nWall} cases de mur, ${f.entOk?"entrée détectée":"entrée non trouvée"}${f.nOpen>1?` (${f.nOpen} ouvertures vers l'extérieur)`:""}, ${f.nMeuble} meuble${f.nMeuble>1?"s":""} converti${f.nMeuble>1?"s":""} en présentoirs courants. À vérifier et corriger avec « Modifier le plan ».`;
-  S.edit=!f.entOk;S.tool=f.entOk?T.COU:T.ENT}
-function addShop(im,name){const opt=readOpt(""),msg=$("#imp-msg");
-  if(!(opt.widthM>=3&&opt.widthM<=45)){msg.textContent="Indique la largeur réelle du bâtiment, entre 3 et 45 m.";return}
+function applyRecog(sh,res){sh.underURL=null;sh.grid=res.g;sh.grid0=Uint8Array.from(res.g);sh.w=res.w;sh.h=res.h;sh.under=res.under;sh.L=null;sh.edited=false;const f=res.info;
+  sh.desc=`Plan lu automatiquement : ${f.widthM} m × ${f.depthM} m, ${f.nFrame?"cadre de la feuille retiré, ":""}${nf(f.surf,0)} m² de circulation, ${f.nWall} cases de mur, ${f.entOk?"entrée détectée":"entrée non trouvée"}${f.nOpen>1?` (${f.nOpen} ouvertures vers l'extérieur)`:""}, ${f.nMeuble} meuble${f.nMeuble>1?"s":""} converti${f.nMeuble>1?"s":""} en présentoirs courants. À vérifier et corriger avec « Modifier le plan ».`;
+  // correctif B : l'entrée détectée n'est qu'une suggestion, toujours à confirmer avant de lancer
+  sh.entPending=true;S.edit=true;S.tool=T.ENT}
+function addShop(im,name,onOk){const opt=readOpt(""),msg=$("#imp-msg");
+  if(!(opt.widthM>=3&&opt.widthM<=44)){msg.textContent="Indique la largeur réelle du bâtiment, entre 3 et 44 m (au-delà, la grille dépasse 90 cases de 50 cm).";return}
   msg.textContent="Lecture du plan…";
-  setTimeout(()=>{const res=recognize(im,opt);if(res.err){msg.textContent=res.err;return}msg.textContent="";
-    const sh={nom:name.replace(/\.[^.]+$/,"").slice(0,40)||"Plan importé",imported:true,img:im,L:null,edited:false};applyRecog(sh,res);
-    SHOPS.push(sh);S.shop=SHOPS.length-1;$("#i-width2").value=opt.widthM;$("#i-meubles2").checked=opt.meubles;go("boutique")},20)}
+  setTimeout(()=>{const res=recognize(im,opt);if(res.err){msg.textContent=res.err;return}msg.textContent="";if(onOk)onOk();
+    const sh={nom:name.replace(/\.[^.]+$/,"").slice(0,40)||"Plan importé",imported:true,img:im,L:null,edited:false,widthM:opt.widthM,meubles:opt.meubles};applyRecog(sh,res);
+    SHOPS.push(sh);saveShops();S.shop=SHOPS.length-1;$("#i-width2").value=opt.widthM;$("#i-meubles2").checked=opt.meubles;go("boutique")},20)}
 function redetect(){const sh=shop(),opt=readOpt("2"),msg=$("#plan-msg");
-  if(!(opt.widthM>=3&&opt.widthM<=45)){msg.textContent="Indique la largeur réelle du bâtiment, entre 3 et 45 m.";return}
-  const res=recognize(sh.img,opt);if(res.err){msg.textContent=res.err;return}applyRecog(sh,res);go("boutique")}
+  if(!(opt.widthM>=3&&opt.widthM<=44)){msg.textContent="Indique la largeur réelle du bâtiment, entre 3 et 44 m (au-delà, la grille dépasse 90 cases de 50 cm).";return}
+  const res=recognize(sh.img,opt);if(res.err){msg.textContent=res.err;return}applyRecog(sh,res);sh.widthM=opt.widthM;sh.meubles=opt.meubles;saveShops();go("boutique")}
+// ---------- Sauvegarde des plans (correctif D) ----------
+// Chaque plan importé ou modifié est gardé dans ce navigateur (grille, nom, image réduite) et retrouvé au prochain chargement.
+// « Exporter (.json) » écrit le même contenu dans un fichier, à redéposer sur l'accueil pour le partager.
+// Format : {lsm:1, ex:[{ex, grid}], plans:[{nom, desc, w, h, grid, grid0, …, under, img}]} ; une grille est un texte d'un chiffre
+// par case, ligne après ligne (0 sol, 1 mur, 2 entrée, 3 caisse, 4 présentoir, 5 nouveautés, 6 promotions, 7 coin repos).
+const SAVE_KEY="lsm.plans.v1";let SAVE_ERR="";
+const g2s=g=>{let s="";for(let i=0;i<g.length;i++)s+=g[i];return s};
+const s2g=s=>Uint8Array.from(String(s),ch=>ch.charCodeAt(0)-48);
+const okGrid=(g,w,h)=>g.length===w*h&&g.every(v=>v<=7);
+const toURL=(src,max,type,q)=>{if(!src||!src.width)return null;const k=Math.min(1,max/Math.max(src.width,src.height)),c=document.createElement("canvas");
+  c.width=Math.max(1,Math.round(src.width*k));c.height=Math.max(1,Math.round(src.height*k));const x=c.getContext("2d");
+  if(type==="image/jpeg"){x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height)}x.drawImage(src,0,0,c.width,c.height);return c.toDataURL(type,q)};
+function packShop(sh,withImg){const o={nom:sh.nom,desc:sh.desc,w:sh.w,h:sh.h,grid:g2s(sh.grid),grid0:g2s(sh.grid0),edited:!!sh.edited,entPending:!!sh.entPending};
+  if(sh.imported){o.widthM=sh.widthM;o.meubles=sh.meubles;o.under=sh.underURL||(sh.underURL=toURL(sh.under,900,"image/png"));
+    if(withImg)o.img=sh.imgURL||(sh.imgURL=toURL(sh.img,1400,"image/jpeg",.85))}
+  return o}
+function unpackShop(o){if(!o||typeof o!=="object")return null;const w=o.w|0,h=o.h|0,grid=s2g(o.grid||"");
+  if(!(w>=4&&h>=4&&w<=90&&h<=90&&okGrid(grid,w,h)))return null;const g0=s2g(o.grid0||"");
+  const sh={nom:String(o.nom||"Plan enregistré").slice(0,60),desc:String(o.desc||""),w,h,grid,grid0:okGrid(g0,w,h)?g0:Uint8Array.from(grid),
+    edited:!!o.edited,imported:true,entPending:!!o.entPending,widthM:+o.widthM||null,meubles:o.meubles!==false,L:null,under:null,img:null};
+  const load=(u,f)=>{if(typeof u!=="string"||!u.startsWith("data:image/"))return;const im=new Image();im.onload=()=>f(im);im.src=u};
+  load(o.under,im=>{sh.under=im;sh.underURL=o.under;if(S.view==="boutique"&&shop()===sh)drawMain()});
+  load(o.img,im=>{sh.img=im;sh.imgURL=o.img;if(S.view==="boutique"&&shop()===sh)$("#redetect").hidden=false});
+  return sh}
+function saveShops(){const ex=[],pl=[];SHOPS.forEach(sh=>{if(sh.imported)pl.push(sh);else if(sh.edited)ex.push({ex:sh.exIdx,grid:g2s(sh.grid)})});
+  const put=withImg=>localStorage.setItem(SAVE_KEY,JSON.stringify({lsm:1,ex,plans:pl.map(sh=>packShop(sh,withImg))}));
+  try{put(true);SAVE_ERR=""}catch(e){
+    try{put(false);SAVE_ERR="Stockage du navigateur presque plein : les plans sont gardés sans leur image d'origine (« Relancer la détection » ne sera plus possible après rechargement). Exporte-les en .json pour tout garder."}
+    catch(e2){SAVE_ERR="Ce navigateur n'a pas pu enregistrer les plans (stockage plein ou désactivé). Exporte le plan en .json pour le garder."}}}
+function loadShops(){let d=null;try{d=JSON.parse(localStorage.getItem(SAVE_KEY)||"null")}catch(e){}if(!d||d.lsm!==1)return;
+  for(const e of Array.isArray(d.ex)?d.ex:[]){const sh=SHOPS.find(s=>!s.imported&&s.exIdx===e.ex),g=s2g(e.grid||"");if(sh&&okGrid(g,sh.w,sh.h)){sh.grid=g;sh.edited=true}}
+  for(const o of Array.isArray(d.plans)?d.plans:[]){const sh=unpackShop(o);if(sh)SHOPS.push(sh)}}
+function exportShop(){const sh=shop(),o=packShop(sh,true),blob=new Blob([JSON.stringify({lsm:1,plans:[o]})],{type:"application/json"}),a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download=(sh.nom.replace(/[^\p{L}\p{N} _-]+/gu,"").trim()||"plan")+".lsm.json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+function importJSON(file){const msg=$("#imp-msg"),fr=new FileReader();
+  fr.onerror=()=>{msg.textContent="Lecture du fichier impossible."};
+  fr.onload=()=>{let d=null;try{d=JSON.parse(fr.result)}catch(e){msg.textContent="Ce fichier .json n'est pas lisible.";return}
+    const list=(d&&d.lsm===1&&Array.isArray(d.plans)?d.plans:[]).map(unpackShop).filter(Boolean);
+    if(!list.length){msg.textContent="Ce fichier ne contient aucun plan LSM valide.";return}
+    msg.textContent="";SHOPS.push(...list);S.shop=SHOPS.length-list.length;S.edit=false;saveShops();go("boutique")};
+  fr.readAsText(file)}
 // ---------- Poids des espaces ----------
 const ZW=[[T.COU,"Présentoir courant","aCou","bCou","—"],[T.NOU,"Nouveautés","aNou","bNou","Ouverture"],[T.PRO,"Promotions","aPro","bPro","Rapport à la dépense (économe)"],[T.REP,"Coin repos","aRep",null,"Fatigue : utilisé quand plus de 55 % de la patience est entamée"]];
 const swatch=t=>TOOLS.find(x=>x[0]===t)[2];
@@ -862,12 +985,23 @@ function renderWeights(){
 // ---------- Événements ----------
 $("#tools").innerHTML=TOOLS.map(([t,n,c])=>`<button class="tool" data-t="${t}" aria-pressed="false"><i style="background:${c}"></i>${n}</button>`).join("");
 document.addEventListener("click",e=>{
+  const del=e.target.closest(".exdel");if(del){SHOPS.splice(+del.dataset.del,1);S.shop=0;S.run=null;saveShops();renderHome();return}
   const x=e.target.closest(".exb");if(x){S.shop=+x.dataset.shop;S.edit=false;go("boutique");return}
   const d=e.target.closest(".pd");if(d){openPersona(+d.dataset.pid);return}
   const t=e.target.closest(".tool");if(t){S.tool=+t.dataset.t;document.querySelectorAll(".tool").forEach(b=>b.setAttribute("aria-pressed",String(b===t)))}});
 $("#home").addEventListener("click",()=>go("accueil"));$("#b-change").addEventListener("click",()=>go("accueil"));
 $("#b-add").addEventListener("click",()=>$("#file").click());
 $("#b-redetect").addEventListener("click",redetect);
+$("#b-entok").addEventListener("click",()=>{const s=shop();s.entPending=false;if(S.tool===T.ENT)S.tool=T.COU;saveShops();renderShop()});
+$("#b-export").addEventListener("click",exportShop);
+{const cv=$("#crop-cv");
+  cv.addEventListener("pointerdown",e=>{if(!CROP.im)return;cv.setPointerCapture(e.pointerId);CROP.a=cropAt(e);CROP.r=null;drawCrop()});
+  cv.addEventListener("pointermove",e=>{if(!CROP.a)return;const b=cropAt(e),a=CROP.a;CROP.r=[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])];drawCrop()});
+  const up=()=>{if(!CROP.a)return;CROP.a=null;const r=CROP.r;if(r&&((r[2]-r[0])<.03||(r[3]-r[1])<.03))CROP.r=null;drawCrop()};
+  cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up)}
+$("#b-crop-ok").addEventListener("click",cropOk);
+$("#b-crop-reset").addEventListener("click",()=>{CROP.r=null;drawCrop()});
+$("#b-crop-cancel").addEventListener("click",()=>{hideCrop();$("#imp-msg").textContent=""});
 $("#weights").addEventListener("input",e=>{const i=e.target;if(!i.dataset.k)return;i.nextElementSibling.textContent=i.value+(i.dataset.f==="100"&&i.dataset.k!=="queue"?" %":"")});
 $("#weights").addEventListener("change",e=>{const i=e.target;if(!i.dataset.k)return;WT[i.dataset.k]=+i.value/+i.dataset.f;resetRun()});
 $("#b-wdef").addEventListener("click",()=>{for(const k of ["aCou","aNou","aPro","aRep","bCou","bNou","bPro","tCai","queue"])WT[k]=W_DEF[k];renderWeights();resetRun()});
@@ -881,22 +1015,26 @@ $("#b-stop").addEventListener("click",()=>{if(S.run){S.run.playing=false;btns()}
 $("#o-speed").addEventListener("change",e=>{S.speed=+e.target.value});
 $("#o-crowd").addEventListener("change",e=>{S.crowd=+e.target.value;resetRun();readout()});
 $("#o-edit").addEventListener("change",e=>{S.edit=e.target.checked;$("#toolbox").hidden=!S.edit;cvP.classList.toggle("editing",S.edit)});
-$("#b-restore").addEventListener("click",()=>{const s=shop();s.grid=Uint8Array.from(s.grid0);s.L=null;s.edited=false;renderShop();go("boutique")});
+$("#b-restore").addEventListener("click",()=>{const s=shop();s.grid=Uint8Array.from(s.grid0);s.L=null;s.edited=false;saveShops();renderShop();go("boutique")});
 $("#b-more").addEventListener("click",()=>{S.loaded=Math.min(DATA.personnes.length,S.loaded+250);renderDots();resetRun()});
 $("#o-n").addEventListener("change",e=>{S.loaded=+e.target.value;renderDots();resetRun()});
 $("#o-pick").addEventListener("change",e=>{S.pick=e.target.value;renderDots();resetRun()});
 $("#b-back").addEventListener("click",()=>{dtok++;S.view="boutique";for(const k of ["accueil","boutique","persona"])$("#v-"+k).hidden=k!=="boutique";drawMain()});
 $("#b-replay").addEventListener("click",replay);
 $("#b-next").addEventListener("click",()=>{dtok++;const rs=sel(),k=rs.findIndex(r=>r[0]===S.pid);openPersona(rs[(k+1)%rs.length][0])});
-let painting=false,dirty=false;
+let painting=false,dirty=false,entNew=false;
 function paint(e){const r=cvP.getBoundingClientRect(),G=cvP._g,x=Math.floor(((e.clientX-r.left)*G.dpr-G.ml)/G.cs),y=Math.floor(((e.clientY-r.top)*G.dpr-G.mt)/G.cs);
-  if(x<0||y<0||x>=GW||y>=GH)return;const s=shop(),i=y*GW+x;if(s.grid[i]===S.tool)return;s.grid[i]=S.tool;s.L=null;s.edited=true;dirty=true;S.run=null;drawShop(cvP,{})}
-cvP.addEventListener("pointerdown",e=>{if(!S.edit)return;painting=true;cvP.setPointerCapture(e.pointerId);paint(e)});
+  if(x<0||y<0||x>=GW||y>=GH)return;const s=shop(),i=y*GW+x;
+  // une seule entrée compte : au début d'un trait avec l'outil « Entrée », l'ancienne entrée redevient du sol (correctif B)
+  if(S.tool===T.ENT&&entNew){entNew=false;for(let k=0;k<s.grid.length;k++)if(s.grid[k]===T.ENT&&k!==i){s.grid[k]=T.SOL;dirty=true}}
+  if(S.tool===T.ENT)s.entPending=false;
+  if(s.grid[i]===S.tool){if(dirty){s.L=null;s.edited=true;S.run=null;drawShop(cvP,{})}return}s.grid[i]=S.tool;s.L=null;s.edited=true;dirty=true;S.run=null;drawShop(cvP,{})}
+cvP.addEventListener("pointerdown",e=>{if(!S.edit)return;painting=true;entNew=true;cvP.setPointerCapture(e.pointerId);paint(e)});
 cvP.addEventListener("pointermove",e=>{if(painting)paint(e)});
-const endPaint=()=>{if(!painting)return;painting=false;if(dirty){dirty=false;if(S.tool===T.ENT&&shop().imported)S.tool=T.COU;renderShop();$("#top-right").textContent=shop().nom+" (modifié)"}};
+const endPaint=()=>{if(!painting)return;painting=false;if(!dirty&&S.tool===T.ENT){saveShops();if(S.view==="boutique")renderShop();return}if(dirty){saveShops();dirty=false;if(S.tool===T.ENT&&shop().imported)S.tool=T.COU;renderShop();$("#top-right").textContent=shop().nom+" (modifié)"}};
 cvP.addEventListener("pointerup",endPaint);cvP.addEventListener("pointercancel",endPaint);
-if("ResizeObserver" in window){new ResizeObserver(()=>{if(!painting&&S.view==="boutique")drawMain()}).observe(cvP);new ResizeObserver(()=>{if(S.view==="persona"&&DCUR&&!$("#v-persona").hidden)drawShop($("#d-plan"),{path:{frames:DCUR.frames,stops:DCUR.stops}})}).observe($("#d-plan"))}
-renderWeights();go("accueil");
+if("ResizeObserver" in window){new ResizeObserver(()=>{if(!painting&&S.view==="boutique")drawMain()}).observe(cvP);new ResizeObserver(()=>{if(CROP.im)drawCrop()}).observe($("#crop"));new ResizeObserver(()=>{if(S.view==="persona"&&DCUR&&!$("#v-persona").hidden)drawShop($("#d-plan"),{path:{frames:DCUR.frames,stops:DCUR.stops}})}).observe($("#d-plan"))}
+loadShops();renderWeights();go("accueil");
 
 </script>
 
