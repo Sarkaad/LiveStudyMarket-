@@ -945,23 +945,36 @@ const okGrid=(g,w,h)=>g.length===w*h&&g.every(v=>v<=7);
 const toURL=(src,max,type,q)=>{if(!src||!src.width)return null;const k=Math.min(1,max/Math.max(src.width,src.height)),c=document.createElement("canvas");
   c.width=Math.max(1,Math.round(src.width*k));c.height=Math.max(1,Math.round(src.height*k));const x=c.getContext("2d");
   if(type==="image/jpeg"){x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height)}x.drawImage(src,0,0,c.width,c.height);return c.toDataURL(type,q)};
+// Le calque est blanc, son opacité porte le trait. En PNG il pesait 0,15 à 1 Mo par plan réel : il est enregistré en JPEG
+// gris sur fond noir (le gris vaut l'opacité), 5 à 10 fois plus léger, puis reconverti au chargement.
+const maskURL=(src,max)=>{if(!src||!src.width)return null;const k=Math.min(1,max/Math.max(src.width,src.height)),c=document.createElement("canvas");
+  c.width=Math.max(1,Math.round(src.width*k));c.height=Math.max(1,Math.round(src.height*k));const x=c.getContext("2d");
+  x.fillStyle="#000";x.fillRect(0,0,c.width,c.height);x.drawImage(src,0,0,c.width,c.height);return c.toDataURL("image/jpeg",.7)};
+const unmask=im=>{const c=document.createElement("canvas");c.width=im.width;c.height=im.height;const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(im,0,0);
+  const d=x.getImageData(0,0,c.width,c.height),p=d.data;for(let i=0;i<p.length;i+=4){p[i+3]=p[i];p[i]=p[i+1]=p[i+2]=255}x.putImageData(d,0,0);return c};
 function packShop(sh,withImg){const o={nom:sh.nom,desc:sh.desc,w:sh.w,h:sh.h,grid:g2s(sh.grid),grid0:g2s(sh.grid0),edited:!!sh.edited,entPending:!!sh.entPending};
-  if(sh.imported){o.widthM=sh.widthM;o.meubles=sh.meubles;o.under=sh.underURL||(sh.underURL=toURL(sh.under,900,"image/png"));
+  if(sh.imported){o.widthM=sh.widthM;o.meubles=sh.meubles;o.under=sh.underURL||(sh.underURL=maskURL(sh.under,900));
     if(withImg)o.img=sh.imgURL||(sh.imgURL=toURL(sh.img,1400,"image/jpeg",.85))}
   return o}
 function unpackShop(o){if(!o||typeof o!=="object")return null;const w=o.w|0,h=o.h|0,grid=s2g(o.grid||"");
   if(!(w>=4&&h>=4&&w<=90&&h<=90&&okGrid(grid,w,h)))return null;const g0=s2g(o.grid0||"");
   const sh={nom:String(o.nom||"Plan enregistré").slice(0,60),desc:String(o.desc||""),w,h,grid,grid0:okGrid(g0,w,h)?g0:Uint8Array.from(grid),
     edited:!!o.edited,imported:true,entPending:!!o.entPending,widthM:+o.widthM||null,meubles:o.meubles!==false,L:null,under:null,img:null};
-  const load=(u,f)=>{if(typeof u!=="string"||!u.startsWith("data:image/"))return;const im=new Image();im.onload=()=>f(im);im.src=u};
-  load(o.under,im=>{sh.under=im;sh.underURL=o.under;if(S.view==="boutique"&&shop()===sh)drawMain()});
-  load(o.img,im=>{sh.img=im;sh.imgURL=o.img;if(S.view==="boutique"&&shop()===sh)$("#redetect").hidden=false});
+  const ok=u=>typeof u==="string"&&u.startsWith("data:image/"),load=(u,f)=>{if(!ok(u))return;const im=new Image();im.onload=()=>f(im);im.src=u};
+  // les images enregistrées sont gardées telles quelles tout de suite, pour qu'un enregistrement fait avant leur chargement ne les perde pas
+  if(ok(o.under))sh.underURL=o.under;if(ok(o.img))sh.imgURL=o.img;
+  load(o.under,im=>{const jpg=o.under.startsWith("data:image/jpeg");sh.under=jpg?unmask(im):im;
+    if(!jpg){sh.underURL=null;saveSoon()}// ancien calque PNG (v7.1) : réenregistré en JPEG
+    if(S.view==="boutique"&&shop()===sh)drawMain()});
+  load(o.img,im=>{sh.img=im;if(S.view==="boutique"&&shop()===sh)$("#redetect").hidden=false});
   return sh}
 function saveShops(){const ex=[],pl=[];SHOPS.forEach(sh=>{if(sh.imported)pl.push(sh);else if(sh.edited)ex.push({ex:sh.exIdx,grid:g2s(sh.grid)})});
   const put=withImg=>localStorage.setItem(SAVE_KEY,JSON.stringify({lsm:1,ex,plans:pl.map(sh=>packShop(sh,withImg))}));
-  try{put(true);SAVE_ERR=""}catch(e){
+  try{put(true);SAVE_ERR="";const mo=(localStorage.getItem(SAVE_KEY)||"").length/1048576;
+    if(mo>3.5)SAVE_ERR=`Stockage du navigateur bientôt plein (${nf(mo,1)} Mo de plans sur environ 5 Mo possibles) : exporte en .json les plans à garder et retire les autres de la liste.`}catch(e){
     try{put(false);SAVE_ERR="Stockage du navigateur presque plein : les plans sont gardés sans leur image d'origine (« Relancer la détection » ne sera plus possible après rechargement). Exporte-les en .json pour tout garder."}
     catch(e2){SAVE_ERR="Ce navigateur n'a pas pu enregistrer les plans (stockage plein ou désactivé). Exporte le plan en .json pour le garder."}}}
+let saveT=0;const saveSoon=()=>{clearTimeout(saveT);saveT=setTimeout(saveShops,400)};
 function loadShops(){let d=null;try{d=JSON.parse(localStorage.getItem(SAVE_KEY)||"null")}catch(e){}if(!d||d.lsm!==1)return;
   for(const e of Array.isArray(d.ex)?d.ex:[]){const sh=SHOPS.find(s=>!s.imported&&s.exIdx===e.ex),g=s2g(e.grid||"");if(sh&&okGrid(g,sh.w,sh.h)){sh.grid=g;sh.edited=true}}
   for(const o of Array.isArray(d.plans)?d.plans:[]){const sh=unpackShop(o);if(sh)SHOPS.push(sh)}}
