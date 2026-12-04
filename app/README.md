@@ -52,7 +52,7 @@ Une case vaut 50 cm, la place d'une personne. Dans `PLANS`, chaque caractère co
 
 ## Importer un plan : ce que fait la page
 
-1. **Cadrage.** L'image s'affiche ; on trace un rectangle autour du bâtiment seul (sans cadre, cartouche, légende ni second plan). Sans rectangle, toute l'image est lue et un cadre fin qui longe les bords de la feuille est retiré automatiquement.
+1. **Cadrage.** L'image s'affiche ; on trace un rectangle autour du bâtiment seul (sans cadre, cartouche, légende ni second plan). Sans rectangle, toute l'image est lue et un cadre fin qui longe les bords de la feuille est retiré automatiquement. Si un ensemble longe les 4 bords sans pouvoir être retiré (cadre relié au cartouche ou aux notes), l'écran reste ouvert et invite à tracer la zone ; un second clic sur « Lire le plan » lit quand même toute l'image.
 2. **Lecture.** La largeur réelle saisie (3 à 44 m) vaut pour le bâtiment dans la zone lue. La grille fait au plus 90 × 90 cases de 50 cm.
 3. **Entrée à confirmer.** L'entrée proposée donne sur l'extérieur, de préférence sur une façade longue. Ce n'est qu'une suggestion : il faut cliquer la vraie porte (l'outil « Entrée » est déjà choisi) ou garder la suggestion. « Lancer » reste bloqué d'ici là. Poser une entrée remplace l'ancienne : une seule entrée est prise en compte.
 4. **Vérification.** Sous le plan, la page liste ce qui manque : sol non relié à l'entrée (hachuré en rouge), caisse absente ou hors d'atteinte, présentoirs inaccessibles (croix rouge). « Lancer » reste bloqué tant qu'aucun présentoir n'est accessible.
@@ -62,6 +62,7 @@ Une case vaut 50 cm, la place d'une personne. Dans `PLANS`, chaque caractère co
 Chaque plan importé, et chaque exemple modifié, est enregistré dans le `localStorage` du navigateur sous la clé
 `lsm.plans.v1`, après l'import, chaque trait de pinceau, la confirmation de l'entrée et « Rétablir le plan ».
 Les plans enregistrés reviennent dans la liste de l'accueil au chargement de la page ; « Retirer de la liste » les efface.
+Un plan réel y prend environ 0,3 Mo. Au-delà de 3,5 Mo de plans, la page prévient que le stockage (environ 5 Mo) sera bientôt plein.
 Si le stockage est plein, les plans sont gardés sans l'image d'origine, puis la page invite à exporter en .json.
 
 « Exporter (.json) » télécharge le plan courant. Le fichier se redépose sur l'accueil, sur cet ordinateur ou un autre.
@@ -72,11 +73,11 @@ Format :
  "ex": [{"ex": 0, "grid": "1111…"}],
  "plans": [{"nom": "…", "desc": "…", "w": 42, "h": 24, "grid": "1111…", "grid0": "1111…",
             "edited": true, "entPending": false, "widthM": 20, "meubles": true,
-            "under": "data:image/png;base64,…", "img": "data:image/jpeg;base64,…"}]}
+            "under": "data:image/jpeg;base64,…", "img": "data:image/jpeg;base64,…"}]}
 ```
 
 - `grid` : un chiffre par case, ligne après ligne (0 sol, 1 mur, 2 entrée, 3 caisse, 4 présentoir courant, 5 nouveautés, 6 promotions, 7 coin repos) ; `grid0` est la grille lue avant corrections (« Rétablir le plan ») ;
-- `under` : calque du plan d'origine réduit à 900 px ; `img` : image d'origine réduite à 1 400 px, pour « Relancer la détection » ;
+- `under` : calque du plan d'origine réduit à 900 px, en JPEG gris sur fond noir (le gris vaut l'opacité du trait) ; un calque PNG enregistré par la v7.1 est encore lu, puis réenregistré en JPEG ; `img` : image d'origine réduite à 1 400 px, pour « Relancer la détection » ;
 - `ex` (stockage local seulement) : grilles des exemples modifiés, par numéro d'exemple.
 
 À l'import, un fichier dont la grille n'a pas la bonne taille ou contient d'autres valeurs que 0 à 7 est refusé.
