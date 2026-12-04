@@ -121,6 +121,21 @@ table.zt tr.worst td{background:rgba(229,52,43,.07)}
 table.zt tr.sel td{background:rgba(207,224,247,.7)}
 .lk{background:none;border:0;padding:0;color:var(--ink);text-decoration:underline;cursor:pointer;font:inherit;font-size:12px;white-space:nowrap}
 #zmap-note{text-align:center;margin:0}#zmap-note:empty{display:none}
+/* fiche d'un persona : zones cliquables et bande d'activité (v7.3) */
+.zbtns{display:flex;flex-wrap:wrap;gap:6px}
+.zb{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 9px;font-family:var(--mono);font-size:11px;letter-spacing:.04em;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.zb::before{content:"";width:9px;height:9px;background:var(--c);border:1px solid rgba(12,12,13,.5)}
+.zb:hover{border-color:var(--ink)}
+.zb[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+#d-zone h4{margin:0;font-size:16px;display:flex;align-items:center;gap:8px}
+#d-zone p{margin:0;font-size:14px}
+#d-zone dl{margin:0;display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:6px 14px;font-size:14px}
+#d-zone dt{color:var(--mute)}#d-zone dd{margin:0}
+button.zc{background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+button.zc:hover{color:var(--ink)}
+.eeg text{font-family:var(--mono);font-size:10px;fill:var(--mute)}
+.eegrow{cursor:pointer}.eegrow:focus{outline:none}.eegrow:focus-visible .bgr{stroke:var(--blue);stroke-width:2}
+.eegrow .bgr{fill:transparent}.eegrow:hover .bgr{fill:rgba(12,12,13,.04)}.eegrow.sel .bgr{fill:rgba(207,224,247,.8)}
 @media(prefers-reduced-motion:reduce){.pd:hover{transform:none}}
 
 /* Résultats */
@@ -262,6 +277,8 @@ details summary{cursor:pointer;font-weight:600}
     <div class="pgrid">
       <div class="col">
         <div class="screen"><div id="d-brain"></div></div>
+        <div class="zbtns" id="d-zbtns" role="group" aria-label="Choisir une zone du cerveau"></div>
+        <div class="card" id="d-zone" aria-live="polite"></div>
         <div class="namecard"><h2 id="d-name"></h2><p class="mute" id="d-fiche"></p><p class="fine" id="d-shop"></p></div>
         <div class="card"><h3>Traits mesurés, en rang centile</h3><div id="d-traits" style="display:flex;flex-direction:column;gap:8px"></div></div>
       </div>
@@ -269,6 +286,7 @@ details summary{cursor:pointer;font-weight:600}
         <div class="card"><div class="verdict" id="d-verdict" aria-live="polite"></div></div>
         <div class="screen"><canvas id="d-plan" role="img" aria-label="Trajet du persona dans la boutique"></canvas></div>
         <div class="card"><div id="d-chart"></div></div>
+        <div class="card"><h3>Activité des zones au fil de la visite</h3><div id="d-eeg"></div><p class="fine">Une ligne par zone : la bande est colorée quand la zone est allumée. La dernière ligne suit l'envie de rester. Clique une ligne, une zone du cerveau ou un bouton de zone pour en voir le détail et les cases du trajet où elle s'allume.</p></div>
         <div class="card"><h3>Journal de la visite</h3><ol class="steps" id="d-steps"></ol><p class="fine">À droite : points ajoutés ou retirés à l'envie de rester. Les mêmes valeurs sont reportées sur le cerveau.</p></div>
       </div>
     </div>
@@ -737,11 +755,13 @@ const B3=(()=>{
       for(const it of items){ctx.lineWidth=(it.on?1.2:.8)*dpr;ctx.strokeStyle=it.on?"#ff3b3b":"rgba(255,255,255,.38)";ctx.strokeRect(it.x0,it.y0,it.x1-it.x0,it.y1-it.y0);
         if(it.on){const a=(KEYS.indexOf(it.k)*37%180)*Math.PI/180,dx=Math.cos(a)*W*2,dy=Math.sin(a)*W*2;ctx.strokeStyle="rgba(255,255,255,.13)";ctx.lineWidth=.7*dpr;ctx.beginPath();ctx.moveTo(it.mx-dx,it.my-dy);ctx.lineTo(it.mx+dx,it.my+dy);ctx.stroke()}}
       const fs=(w<380?9:10)*dpr;ctx.font=`500 ${fs}px "IBM Plex Mono",ui-monospace,monospace`;ctx.textBaseline="middle";
+      I.hits=items.map(it=>({k:it.k,x0:it.x0,y0:it.y0,x1:it.x1,y1:it.y1,a:(it.x1-it.x0)*(it.y1-it.y0)}));I.dpr=dpr;
       for(const side of [0,1]){const arr=items.filter(it=>(it.mx>=cx)===!!side).sort((a,b)=>a.my-b.my),n=arr.length;
         arr.forEach((it,i)=>{const y=Hh*(.13+.64*(i+.5)/n),t1=ZSTEP[it.k]+" "+ZONES[it.k].court,t2=I.labels[it.k]||"",tx=side?W-8*dpr:8*dpr;
           ctx.textAlign=side?"right":"left";ctx.fillStyle=it.on?"#ffffff":"rgba(255,255,255,.62)";ctx.fillText(t1,tx,y-(t2?fs*.6:0));
           if(t2){ctx.fillStyle=it.on?ZONES[it.k].c:"rgba(255,255,255,.62)";ctx.fillText(t2,tx,y+fs*.65)}
           const tw=Math.max(ctx.measureText(t1).width,ctx.measureText(t2).width)+5*dpr,lx=side?tx-tw:tx+tw,ex=side?it.x1:it.x0,ey=Math.max(it.y0,Math.min(it.y1,y));
+          I.hits.unshift({k:it.k,x0:Math.min(tx,lx),x1:Math.max(tx,lx),y0:y-fs*1.4,y1:y+fs*1.4,a:0});
           ctx.strokeStyle=it.on?"rgba(255,59,59,.85)":"rgba(255,255,255,.28)";ctx.lineWidth=.8*dpr;ctx.beginPath();ctx.moveTo(lx,y);ctx.lineTo(ex,ey);ctx.stroke()})}
       ctx.font=`${9*dpr}px "IBM Plex Mono",ui-monospace,monospace`;ctx.fillStyle="rgba(255,255,255,.5)";ctx.textAlign="left";
       const deg=v=>((Math.round(v*180/Math.PI)%360)+360)%360;ctx.fillText(`LACET ${deg(I.yaw)}°  TANGAGE ${Math.round(I.pitch*180/Math.PI)}°`,8*dpr,12*dpr);
@@ -750,10 +770,13 @@ const B3=(()=>{
     I.draw=draw;
     I.set=(on,done,labels)=>{I.on=new Set(on);I.done=new Set(done);I.labels=labels||{};I.dirty=true};
     if(I.spin){
-      let px=0,py=0;cv.style.cursor="grab";
-      cv.addEventListener("pointerdown",e=>{I.drag=true;px=e.clientX;py=e.clientY;cv.setPointerCapture(e.pointerId);cv.style.cursor="grabbing"});
-      cv.addEventListener("pointermove",e=>{if(!I.drag)return;I.yaw+=(e.clientX-px)*.01;I.pitch=Math.max(-.9,Math.min(.9,I.pitch+(e.clientY-py)*.01));px=e.clientX;py=e.clientY;I.dirty=true});
-      const up=()=>{if(I.drag){I.drag=false;I.hold=performance.now()+2500;cv.style.cursor="grab"}};
+      let px=0,py=0,mv=0;cv.style.cursor="grab";
+      // clic sur une zone encadrée ou sur sa légende (v7.3) : la plus petite zone sous le pointeur, légendes d'abord
+      const hit=e=>{if(!o.onPick||!I.hits)return null;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*I.dpr,y=(e.clientY-r.top)*I.dpr;let b=null;
+        for(const h of I.hits)if(x>=h.x0&&x<=h.x1&&y>=h.y0&&y<=h.y1&&(!b||h.a<b.a))b=h;return b&&b.k};
+      cv.addEventListener("pointerdown",e=>{I.drag=true;mv=0;px=e.clientX;py=e.clientY;cv.setPointerCapture(e.pointerId);cv.style.cursor="grabbing"});
+      cv.addEventListener("pointermove",e=>{if(!I.drag){cv.style.cursor=hit(e)?"pointer":"grab";return}mv+=Math.abs(e.clientX-px)+Math.abs(e.clientY-py);I.yaw+=(e.clientX-px)*.01;I.pitch=Math.max(-.9,Math.min(.9,I.pitch+(e.clientY-py)*.01));px=e.clientX;py=e.clientY;I.dirty=true});
+      const up=e=>{if(I.drag){I.drag=false;I.hold=performance.now()+2500;cv.style.cursor="grab";if(e.type==="pointerup"&&mv<6){const k=hit(e);if(k)o.onPick(k)}}};
       cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
       if("IntersectionObserver" in window)new IntersectionObserver(en=>{I.vis=en[0].isIntersecting;I.dirty=true}).observe(cv);
     }
@@ -776,7 +799,7 @@ const descP=r=>`${r[1]?"Femme":"Homme"}, ${LL.age[r[2]]}, ${LL.reg[r[3]]}`;
 const sg=v=>(v>=0?"+":"−")+Math.abs(v).toFixed(1).replace(".",",");
 const nf=(v,d=1)=>v.toFixed(d).replace(".",",");
 const SHOPS=PLANS.map((p,i)=>({exIdx:i,nom:p.nom,desc:p.desc,grid:parsePlan(p.rows),grid0:parsePlan(p.rows),w:p.rows[0].length,h:p.rows.length,under:null,edited:false,L:null}));
-const S={view:"accueil",shop:0,crowd:.5,speed:60,loaded:250,pick:"premiers",edit:false,tool:T.COU,run:null,pid:null,zmap:""};
+const S={view:"accueil",shop:0,crowd:.5,speed:60,loaded:250,pick:"premiers",edit:false,tool:T.COU,run:null,pid:null,zmap:"",dz:null};
 const ARR_TXT={0:"UN CLIENT À LA FOIS",0.5:"1 ARRIVÉE / 15 S EN MOYENNE",1:"1 ARRIVÉE / 5 S EN MOYENNE"};
 const shop=()=>SHOPS[S.shop],lay=()=>{const s=shop();setDims(s.w,s.h);return s.L||(s.L=analyse(s.grid))};
 
@@ -825,6 +848,7 @@ function drawShop(cv,o){
     for(const a of o.agents){if(a.trail.length>1){c.strokeStyle=a.low?"rgba(255,122,74,.4)":"rgba(200,215,255,.34)";c.lineWidth=dpr;c.beginPath();a.trail.forEach((p,i)=>{i?c.lineTo(X(p[0]),Y(p[1])):c.moveTo(X(p[0]),Y(p[1]))});c.stroke()}}
     c.save();c.shadowBlur=7*dpr;for(const a of o.agents){c.shadowColor=a.low?"#ff7a4a":"#9db8ff";c.fillStyle=a.low?"#ff8a5c":"#ffffff";c.beginPath();c.arc(X(a.x),Y(a.y),Math.max(1.6*dpr,cs*.16),0,7);c.fill()}c.restore()}
   if(o.path){const F=o.path.frames,n=Math.min(F.length,o.path.upto??F.length);if(n){
+    if(o.path.zb>=0&&o.path.zcol){const m=1<<o.path.zb,done=new Set();c.fillStyle=o.path.zcol;c.globalAlpha=.55;for(let i=0;i<n;i++){const p=F[i].pos;if(!(F[i].z&m)||done.has(p))continue;done.add(p);c.fillRect(X(p%GW),Y((p/GW)|0),cs+.5,cs+.5)}c.globalAlpha=1}
     c.save();c.shadowColor="#9db8ff";c.shadowBlur=6*dpr;c.strokeStyle="rgba(255,255,255,.9)";c.lineWidth=1.4*dpr;c.lineJoin="round";c.beginPath();
     for(let i=0;i<n;i++){const p=F[i].pos,x=X(p%GW+.5),y=Y(((p/GW)|0)+.5);i?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();c.restore();
     c.strokeStyle="#ff3b3b";c.lineWidth=1.2*dpr;for(const s of o.path.stops){if(s.t>F[n-1].t)break;const x=X(s.pos%GW+.5),y=Y(((s.pos/GW)|0)+.5),r=cs*.3;if(s.buy){c.fillStyle="#ff3b3b";c.fillRect(x-r,y-r,2*r,2*r)}else c.strokeRect(x-r,y-r,2*r,2*r)}
@@ -969,12 +993,42 @@ function chartE(R,upto){const F=R.frames,W=720,H=210,ml=36,mr=12,mt=12,mb=40,tma
 const zonesOf=z=>ZB.filter((k,b)=>z&(1<<b));
 function zonesAt(F,i){return zonesOf(F[i].z)}
 function fillSteps(J,on){$("#d-steps").innerHTML=STEPS.map((s,i)=>{const j=J?J[i]:null,p=!j?"":j.na?"—":j.total!==undefined?j.total:sg(j.pts),cl=!j||j.na?"":j.total!==undefined?"tot":j.pts<0?"neg":"pos";
-  return `<li class="step${on&&s.z.some(z=>on.includes(z))?" now":""}"><span class="num">${i+1}</span><div><div class="st">${s.t}<span class="zc" style="--c:${ZONES[s.z[0]].c}">${s.z.map(z=>ZONES[z].nom).join(" · ")}</span></div><div class="sd">${j?j.d:s.q}</div></div><span class="pts ${cl}">${p}</span></li>`}).join("")}
+  return `<li class="step${on&&s.z.some(z=>on.includes(z))?" now":""}"><span class="num">${i+1}</span><div><div class="st">${s.t}<button class="zc" data-dz="${s.z[0]}" style="--c:${ZONES[s.z[0]].c}">${s.z.map(z=>ZONES[z].nom).join(" · ")}</button></div><div class="sd">${j?j.d:s.q}</div></div><span class="pts ${cl}">${p}</span></li>`}).join("")}
 function verdict(R,live){const el=$("#d-verdict");
   if(live){el.innerHTML=`${ring(Math.round(live.E),"envie de rester","")}<div><div class="vt">Visite en cours</div><p>${fmt(live.t)} dans la boutique.</p></div>`;return}
   el.innerHTML=`${ring(Math.round(R.E),"envie de rester","")}<div><div class="vt ${R.part?"neg":""}">${R.part?"A envie de partir":"A envie de rester"}</div><p>${R.part?"Il repart au bout de":"Il reste environ"} <b>${fmt(R.time)}</b>. ${WHY[R.reason]} ${R.dec.stops} arrêt${R.dec.stops>1?"s":""} sur ${R.dec.total} présentoirs. ${R.paid?"<b>Achète.</b>":"<b>N'achète pas.</b>"}</p></div>`}
-function finalDetail(){dtok++;const R=DCUR,L=lay(),c=R.c;drawShop($("#d-plan"),{path:{frames:R.frames,stops:R.stops}});verdict(R);chartE(R);fillSteps(journal(R,L));
-  BR.set(["vm"],Object.keys(ZONES).filter(k=>k!=="vm"),{occ:sg(c.per),tha:sg(c.per),amy:sg(c.emo),hip:sg(c.mem),nac:sg(c.rew),ins:sg(c.eff),tpj:sg(c.soc),vm:String(Math.round(R.E))})}
+function finalDetail(){dtok++;const R=DCUR,L=lay(),c=R.c,k=S.dz,b=k?ZB.indexOf(k):-1;
+  drawShop($("#d-plan"),{path:{frames:R.frames,stops:R.stops,zb:b,zcol:k?ZONES[k].c:null}});verdict(R);chartE(R);eeg(R);fillSteps(journal(R,L),k?[k]:null);
+  const on=k?(k==="occ"||k==="tha"?["occ","tha"]:[k]):["vm"];
+  BR.set(on,Object.keys(ZONES).filter(z=>!on.includes(z)),{occ:sg(c.per),tha:sg(c.per),amy:sg(c.emo),hip:sg(c.mem),nac:sg(c.rew),ins:sg(c.eff),tpj:sg(c.soc),dl:R.frames.filter(f=>f.decided).length+" choix",vm:String(Math.round(R.E))});
+  zoneCard(R)}
+// ---------- Zones de la fiche (v7.3) : détail d'une zone et bande d'activité ----------
+const EEGK=[...ZB,"vm"];
+function selectDz(k){S.dz=S.dz===k?null:k;if(S.view==="persona"&&DCUR)finalDetail()}
+function zoneCard(R){const k=S.dz,el=$("#d-zone");
+  $("#d-zbtns").innerHTML=Object.keys(ZONES).map(z=>`<button class="zb" data-dz="${z}" style="--c:${ZONES[z].c}" aria-pressed="${z===k}">${ZONES[z].court}</button>`).join("");
+  if(!k){el.innerHTML=`<p class="fine" style="margin:0">Clique une zone du cerveau, sa légende ou un bouton ci-dessus pour savoir ce qu'elle fait, ce qui l'a allumée pendant cette visite et où.</p>`;return}
+  const Z=ZINFO[k],F=R.frames,t=traitsOf(ROWS.get(S.pid)),b=ZB.indexOf(k);let n=0,first=-1;
+  if(b>=0)for(let i=0;i<F.length;i++)if(F[i].z&(1<<b)){n++;if(first<0)first=i}
+  const tr=Z.traits.length?Z.traits.map(x=>`${TL[x]} (rang ${t[x]==null?"non mesuré":t[x]} sur 100 chez ce persona)`).join(" ; "):"aucun : elle additionne les signaux des autres zones";
+  let visite;
+  if(k==="vm")visite=`L'envie de rester part de 50, passe à ${Math.round(R.first)} au premier pas et finit à ${Math.round(R.E)}. ${R.part?"Sous 40 : le persona a envie de partir.":"Au-dessus de 40 : le persona a envie de rester."}`;
+  else{const p=Math.round(100*n/Math.max(1,F.length));visite=`Allumée ${p} % du temps (${fmt(n*.5)})${first>=0?`, pour la première fois à ${fmt(F[first].t)}`:""}.`;
+    if(Z.pts)visite+=` Effet sur l'envie de rester : <b>${sg(R.c[Z.pts])}</b> points${k==="occ"||k==="tha"?", partagés avec "+(k==="occ"?"le thalamus":"le cortex visuel"):""}.`;
+    else visite+=` ${F.filter(f=>f.decided).length} choix de destination pendant la visite : ${R.dec.stops} arrêts, ${R.dec.skip} présentoirs ignorés, ${R.dec.explo} explorations.`}
+  el.innerHTML=`<h4><span class="zdot" style="--c:${ZONES[k].c}"></span>${ZONES[k].nom}</h4><p class="fine">Étape ${ZSTEP[k]} : ${STEPS[ZSTEP[k]-1].t.toLowerCase()}</p>
+    <p>${Z.role}</p><dl><dt>Dans LSM</dt><dd>Elle s'allume quand ${Z.quand}.</dd><dt>Trait qui l'amplifie</dt><dd>${tr}</dd><dt>Pendant cette visite</dt><dd>${visite}</dd></dl>
+    ${b>=0&&n?`<p class="fine">Sur le trajet, les cases colorées montrent où elle s'est allumée.</p>`:""}<div><button class="btn sm" data-dz="${k}">Fermer le détail</button></div>`}
+function eeg(R,upto){const F=R.frames,W=720,rh=17,ml=86,mr=12,mt=4,mb=26,H=mt+EEGK.length*rh+mb,tmax=Math.max(60,Math.ceil(R.time/60)*60),X=t=>ml+(W-ml-mr)*t/tmax,n=Math.min(F.length,upto??F.length);
+  let s=`<svg class="chart eeg" viewBox="0 0 ${W} ${H}" role="group" aria-label="Activité des zones du cerveau au fil de la visite">`;
+  EEGK.forEach((k,r)=>{const y=mt+r*rh,b=ZB.indexOf(k),c=k==="vm"?"#1d1e21":ZONES[k].c;
+    s+=`<g class="eegrow${S.dz===k?" sel":""}" data-dz="${k}" tabindex="0" role="button" aria-label="${ZONES[k].nom}" aria-pressed="${S.dz===k}"><rect class="bgr" x="0" y="${y}" width="${W}" height="${rh}"/><text x="${ml-8}" y="${y+rh/2+3.5}" text-anchor="end">${ZONES[k].court}</text><line x1="${ml}" x2="${W-mr}" y1="${y+rh-.5}" y2="${y+rh-.5}" stroke="var(--line)"/>`;
+    if(b>=0){let st=-1;for(let i=0;i<=n;i++){const on=i<n&&(F[i].z&(1<<b));if(on&&st<0)st=i;else if(!on&&st>=0){const x0=X(F[st].t-.5),x1=X(F[i-1].t);s+=`<rect x="${x0.toFixed(1)}" y="${y+3}" width="${Math.max(1,x1-x0).toFixed(1)}" height="${rh-6}" fill="${c}" stroke="rgba(12,12,13,.35)" stroke-width=".5"/>`;st=-1}}}
+    else{let d="";for(let i=0;i<n;i+=2)d+=(i?"L":"M")+X(F[i].t).toFixed(1)+" "+(y+rh-2-(rh-4)*F[i].E/100).toFixed(1);if(d)s+=`<path d="${d}" fill="none" stroke="${c}" stroke-width="1.2"/>`}
+    s+=`</g>`});
+  const yb=mt+EEGK.length*rh,step=tmax>600?120:60;for(let m=0;m<=tmax;m+=step)s+=`<text x="${X(m)}" y="${yb+16}" text-anchor="${m===tmax?"end":m?"middle":"start"}">${m/60} min</text>`;
+  if(upto!=null&&n)s+=`<line x1="${X(F[n-1].t)}" x2="${X(F[n-1].t)}" y1="${mt}" y2="${yb}" stroke="#e5342b" stroke-width="1"/>`;
+  $("#d-eeg").innerHTML=s+"</svg>"}
 function openPersona(pid){const L=lay();if(L.err){$("#plan-msg").textContent=L.err;return}
   if(!S.run)S.run=computeRun();if(!S.run.done)finishRun();
   const idx=sel().findIndex(r=>r[0]===pid);if(idx<0)return;
@@ -983,11 +1037,11 @@ function openPersona(pid){const L=lay();if(L.err){$("#plan-msg").textContent=L.e
   $("#d-name").textContent=nomP(pid);$("#d-fiche").textContent=`${r[1]?"Femme":"Homme"}, ${LL.age[r[2]]}, région ${LL.reg[r[3]]}, ${LL.emp[r[5]]}, revenu du foyer ${LL.rev[r[6]]}.`;
   $("#d-shop").textContent="Boutique : "+shop().nom+(shop().edited?" (modifié)":"")+" · affluence : "+ARR_TXT[S.crowd].toLowerCase();
   $("#d-traits").innerHTML=TRAITS.map(k=>`<div class="tr"><span>${TL[k]}</span><div class="tb"><i style="width:${t[k]==null?0:t[k]}%"></i></div><output>${t[k]==null?"n. m.":t[k]}</output></div>`).join("");
-  if(!BR)BR=B3.mount($("#d-brain"),{spin:true});finalDetail()}
+  if(!BR)BR=B3.mount($("#d-brain"),{spin:true,onPick:selectDz});finalDetail()}
 function replay(){const my=++dtok,R=DCUR,F=R.frames;if(reducedM){dtok--;finalDetail();return}const seen=new Set();let i=0;fillSteps(null,[]);
   (function tick(){if(my!==dtok)return;if(i>=F.length){dtok--;finalDetail();return}
     const on=zonesAt(F,i);on.forEach(k=>seen.add(k));BR.set(on,[...seen].filter(k=>!on.includes(k)),{});
-    drawShop($("#d-plan"),{path:{frames:F,stops:R.stops,upto:i+1},agents:S.run?agentsAt(S.run,F[i].simT,R.idx):null});verdict(null,F[i]);if(i%6===0){chartE(R,i+1);fillSteps(null,on)}i+=3;setTimeout(tick,33)})()}
+    drawShop($("#d-plan"),{path:{frames:F,stops:R.stops,upto:i+1},agents:S.run?agentsAt(S.run,F[i].simT,R.idx):null});verdict(null,F[i]);if(i%6===0){chartE(R,i+1);eeg(R,i+1);fillSteps(null,on)}i+=3;setTimeout(tick,33)})()}
 // ---------- Import d'une image de plan ----------
 function importFile(file){const msg=$("#imp-msg");if(!file)return;
   if(/\.json$/i.test(file.name)||file.type==="application/json"){importJSON(file);return}
@@ -1138,6 +1192,8 @@ $("#zkeys").innerHTML=Object.values(ZCAT).map(k=>`<span><i class="zk" style="bac
 $("#o-dots").addEventListener("change",e=>{const z=e.target.value==="zone";$("#dots").classList.toggle("zmode",z);$("#zkeys").hidden=!z});
 $("#b-back").addEventListener("click",()=>{dtok++;S.view="boutique";for(const k of ["accueil","boutique","persona"])$("#v-"+k).hidden=k!=="boutique";drawMain()});
 $("#b-replay").addEventListener("click",replay);
+$("#v-persona").addEventListener("click",e=>{const b=e.target.closest("[data-dz]");if(b)selectDz(b.dataset.dz)});
+$("#v-persona").addEventListener("keydown",e=>{const b=e.target.closest(".eegrow");if(b&&(e.key==="Enter"||e.key===" ")){e.preventDefault();selectDz(b.dataset.dz)}});
 $("#b-next").addEventListener("click",()=>{dtok++;const rs=sel(),k=rs.findIndex(r=>r[0]===S.pid);openPersona(rs[(k+1)%rs.length][0])});
 let painting=false,dirty=false,entNew=false;
 function paint(e){const r=cvP.getBoundingClientRect(),G=cvP._g,x=Math.floor(((e.clientX-r.left)*G.dpr-G.ml)/G.cs),y=Math.floor(((e.clientY-r.top)*G.dpr-G.mt)/G.cs);
