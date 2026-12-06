@@ -193,6 +193,8 @@ table{border-collapse:collapse;width:100%;font-size:13px}
 th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 details summary{cursor:pointer;font-weight:600}
+.drw{max-width:none;font-size:14px;border-left:2px solid var(--char);padding-left:12px}
+#draws{display:flex;flex-direction:column;gap:8px;margin-top:14px}#draws:empty{display:none}
 .illus{font-size:13px;color:var(--mute);border:1px dashed rgba(12,12,13,.3);border-radius:10px;padding:8px 12px;max-width:none}
 .illus b{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);margin-right:8px}
 </style>
@@ -262,7 +264,7 @@ details summary{cursor:pointer;font-weight:600}
     <div class="dots" id="dots"></div>
     <div class="ctl"><button class="btn" id="b-more"></button></div>
     <p class="fine">Clique un point pour ouvrir la fiche du persona, avec son cerveau en 3D et le détail de sa visite.</p>
-    <div class="card"><h3>Résultats du panel</h3><div id="res" style="display:flex;flex-direction:column;gap:14px"></div>
+    <div class="card"><h3>Résultats du panel</h3><div id="res" style="display:flex;flex-direction:column;gap:14px"></div><div id="draws" aria-live="polite"></div>
       <p class="fine">Sur le plan : le bleu marque les cases les plus parcourues. Chaque présentoir affiche la part des personas sortis qui s'y sont arrêtés, encadrée en rouge à partir de 50 %.</p></div>
     <div class="card" id="zcard"><h3>Cerveau du panel</h3>
       <p class="illus"><b>Zones illustratives</b>Elles traduisent les règles du modèle (le plan et les traits du persona) : elles ne mesurent pas l'activité d'un vrai cerveau.</p>
@@ -942,12 +944,41 @@ function renderDots(){const box=$("#dots");if(dotEls.length!==S.loaded||S.dotsPi
 const runnable=()=>{const L=lay();return !L.err&&!shop().entPending&&L.ind.nShown-L.ind.inacc>0};
 function btns(){const r=S.run;$("#b-run").textContent=r&&!r.done&&!r.playing&&r.simT>0?"Reprendre":r&&r.done?"Relancer":"Lancer";$("#b-run").disabled=!runnable()||!!(r&&r.playing);$("#b-stop").disabled=!(r&&r.playing)}
 const clearDots=()=>dotEls.forEach(b=>{b.dataset.s="0";delete b.dataset.z});
-function resetRun(){S.run=null;clearDots();btns();drawMain();readout();results()}
+function resetRun(){S.run=null;clearDots();btns();drawMain();readout();results();renderDraws()}
 function computeRun(){const L=lay(),C=crowd(L,sel(),{crowd:S.crowd}),agents=C.agents.map(a=>({i:a.i,pid:a.pid,t0:a.t0,R:a.R,track:a.track,zb:a.zb,E:a.trackE,st:0,jx:(hash2(a.pid,1)-.5)*.16,jy:(hash2(a.pid,2)-.5)*.16}));
   return {agents,simT:0,playing:false,done:false,end:C.end+1,heat:new Uint32Array(NC),stop:new Uint32Array(Math.max(1,L.U)),nDone:0,nLeave:0,nIn:0,sumStops:0,times:[],parts:[],devs:[],blocks:[],waits:[],nIntent:0,nPaid:0,nAband:0,qSum:0,paidAt:{},
-    zc:new Uint32Array(ZB.length*NC),zon:new Float64Array(ZB.length),zsteps:0,zsum:{per:0,emo:0,mem:0,rew:0,eff:0,soc:0},zdom:{},dskip:0,dexplo:0,Esum:0,firstSum:0,densSum:0}}
-function startRun(){if(!runnable())return;S.run=computeRun();S.run.playing=true;clearDots();btns()}
-function finishRun(){const r=S.run;r.simT=r.end;stats(r);r.playing=false;r.done=true;btns()}
+    zc:new Uint32Array(ZB.length*NC),zon:new Float64Array(ZB.length),zsteps:0,zsum:{per:0,emo:0,mem:0,rew:0,eff:0,soc:0},zdom:{},dskip:0,dexplo:0,Esum:0,firstSum:0,densSum:0,
+    draws:[summ(C.agents)],drawsOn:true}}
+// ---------- Plusieurs tirages (v7.4) ----------
+// Le hasard du modèle (choix des cases, arrivées, achats) change d'un tirage à l'autre. Après chaque simulation, la page relance
+// le même plan, le même panel et les mêmes réglages avec d'autres graines, en tâche de fond, et donne la fourchette obtenue.
+// Deux plans simulés avec les mêmes réglages sont comparés : l'écart compte s'il dépasse deux fois l'erreur type de la différence.
+const N_DRAWS=10,seedOf=k=>k?20261124+k*7919:undefined;
+const summ=A=>{const n=A.length,t=A.map(a=>a.R.time).sort((x,y)=>x-y);let part=0,paid=0;for(const a of A){if(a.R.part)part++;if(a.R.paid)paid++}
+  return {stay:n?100*(1-part/n):0,med:n?t[n>>1]:0,paid:n?100*paid/n:0}};
+const mean=v=>v.reduce((s,x)=>s+x,0)/v.length,sdev=v=>{const m=mean(v);return v.length>1?Math.sqrt(v.reduce((s,x)=>s+(x-m)*(x-m),0)/(v.length-1)):0};
+const gridKey=g=>{let h=0;for(let i=0;i<g.length;i++)h=(h*31+g[i])|0;return h};
+const cfgKey=()=>[S.crowd,S.loaded,S.pick,Object.keys(WT).map(k=>WT[k]).join(",")].join("|");
+const DRAWS=new Map(); // plan → {cfg, grid, stay[], med[]} : fourchettes complètes, pour comparer les plans entre eux
+function startDraws(r){if(!r||r.drawsGo)return;r.drawsGo=true;const sh=shop(),cfg=cfgKey(),rows=sel();
+  (function next(){if(S.run!==r)return;const k=r.draws.length;
+    if(k>=N_DRAWS){DRAWS.set(sh,{cfg,grid:gridKey(sh.grid),stay:r.draws.map(d=>d.stay),med:r.draws.map(d=>d.med)});r.drawsOn=false;renderDraws();return}
+    r.draws.push(summ(crowd(lay(),rows,{crowd:S.crowd,seed:seedOf(k)}).agents));renderDraws();setTimeout(next,0)})()}
+const pct=v=>Math.round(v)+" %";
+function renderDraws(){const r=S.run,el=$("#draws");if(!el)return;
+  if(!r||!r.done){el.innerHTML="";return}
+  if(r.drawsOn){el.innerHTML=`<p class="fine">Autres tirages en cours : ${r.draws.length} / ${N_DRAWS}…</p>`;return}
+  const st=r.draws.map(d=>d.stay),md=r.draws.map(d=>d.med),mn=Math.min(...st),mx=Math.max(...st);
+  let h=`<p class="drw"><b>Sur ${N_DRAWS} tirages</b> : de ${pct(mn)} à ${pct(mx)} ont envie de rester (moyenne ${pct(mean(st))}), durée médiane de ${fmt(Math.min(...md))} à ${fmt(Math.max(...md))}. Le hasard du modèle fait varier le résultat dans cette fourchette.</p>`;
+  const me=DRAWS.get(shop()),cmp=[];
+  if(me)for(const sh of SHOPS){if(sh===shop())continue;const o=DRAWS.get(sh);if(!o||o.cfg!==me.cfg||o.grid!==gridKey(sh.grid))continue;
+    const d=mean(me.stay)-mean(o.stay),se=Math.sqrt(sdev(me.stay)**2/me.stay.length+sdev(o.stay)**2/o.stay.length),dm=mean(me.med)-mean(o.med);
+    cmp.push(`<li>Comparé à « ${esc(sh.nom)} » : ${d>=0?"+":"−"}${nf(Math.abs(d))} points d'envie de rester, durée médiane ${dm>=0?"+":"−"}${fmt(Math.abs(dm))}. ${Math.abs(d)>2*se?"<b>L'écart dépasse le hasard des tirages.</b>":"L'écart reste dans le hasard des tirages : on ne peut pas départager ces deux plans."}</li>`)}
+  h+=cmp.length?`<ul class="plain fine">${cmp.join("")}</ul>`:`<p class="fine">Lance un autre plan avec les mêmes réglages (panel, affluence, poids) : la page dira si l'écart entre les deux dépasse le hasard des tirages.</p>`;
+  el.innerHTML=h}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function startRun(){if(!runnable())return;S.run=computeRun();S.run.playing=true;clearDots();btns();startDraws(S.run)}
+function finishRun(){const r=S.run;r.simT=r.end;stats(r);r.playing=false;r.done=true;btns();renderDraws()}
 function stats(r){let nIn=0;
   for(const a of r.agents){if(a.st===2)continue;if(r.simT<a.t0)break;const st=r.simT>=a.t0+a.R.time?2:1;if(st===1)nIn++;
     if(st!==a.st){a.st=st;const el=dotEls[a.i];if(el)el.dataset.s=st===2&&a.R.part?"2x":String(st);
@@ -1019,7 +1050,7 @@ function zresults(){const r=S.run,el=$("#zres");
 let lastT=0,fc=0;
 (function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,(t-lastT)/1000)||0;lastT=t;const r=S.run;if(S.view!=="boutique"||!r||!r.playing)return;
   r.simT=(S.speed&&!reducedM)?Math.min(r.end,r.simT+dt*S.speed):r.end;stats(r);
-  if(r.simT>=r.end){r.playing=false;r.done=true;btns()}
+  if(r.simT>=r.end){r.playing=false;r.done=true;btns();renderDraws()}
   drawMain();readout();if(r.done||fc++%15===0)results()})(0);
 // ---------- Fiche d'un persona ----------
 let BR=null,DCUR=null,dtok=0;
@@ -1082,7 +1113,7 @@ function eeg(R,upto){const F=R.frames,W=720,rh=17,ml=86,mr=12,mt=4,mb=26,H=mt+EE
   if(upto!=null&&n)s+=`<line x1="${X(F[n-1].t)}" x2="${X(F[n-1].t)}" y1="${mt}" y2="${yb}" stroke="#e5342b" stroke-width="1"/>`;
   $("#d-eeg").innerHTML=s+"</svg>"}
 function openPersona(pid){const L=lay();if(L.err){$("#plan-msg").textContent=L.err;return}
-  if(!S.run)S.run=computeRun();if(!S.run.done)finishRun();
+  if(!S.run){S.run=computeRun();startDraws(S.run)}if(!S.run.done)finishRun();
   const idx=sel().findIndex(r=>r[0]===pid);if(idx<0)return;
   S.pid=pid;go("persona");const r=ROWS.get(pid),t=traitsOf(r);
   DCUR=crowd(L,sel(),{crowd:S.crowd,rec:idx}).agents[idx].R;DCUR.idx=idx;
