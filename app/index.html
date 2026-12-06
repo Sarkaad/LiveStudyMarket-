@@ -31,6 +31,13 @@ section{display:flex;flex-direction:column;gap:22px}
 .pill{font-family:var(--mono);font-size:13px;background:rgba(255,255,255,.55);border:1px solid var(--line);border-radius:10px;padding:9px 14px;cursor:pointer}
 .pill b{font-weight:500;margin-right:8px}
 .by{font-family:var(--mono);font-size:13px;color:var(--mute);min-width:0;overflow-wrap:anywhere}
+.topr{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0}
+.lnk{background:none;border:0;padding:0;color:var(--ink);text-decoration:underline;cursor:pointer;font-size:inherit}
+.road{margin:0;padding:0;list-style:none;counter-reset:r;display:flex;flex-direction:column;gap:12px}
+.road li{counter-increment:r;display:grid;grid-template-columns:34px 1fr;column-gap:10px;max-width:74ch}
+.road li::before{content:counter(r);grid-row:span 2;font-family:var(--mono);font-size:12px;width:26px;height:26px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.7)}
+.road b{font-weight:600}.road span{color:var(--mute);font-size:14px}
+.plain{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;max-width:74ch}
 
 /* Accueil */
 .hero{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;padding:44px 0 26px;text-align:center}
@@ -193,7 +200,7 @@ details summary{cursor:pointer;font-weight:600}
 <div class="wrap">
   <div class="top">
     <button class="pill" id="home"><b>LSM</b>LiveStudyMarket</button>
-    <span class="by" id="top-right">Prototype · profils Twin-2K-500</span>
+    <div class="topr"><span class="by" id="top-right">Prototype · profils Twin-2K-500</span><button class="pill" data-go="methode">Méthode et limites</button></div>
   </div>
 
   <section id="v-accueil">
@@ -261,9 +268,31 @@ details summary{cursor:pointer;font-weight:600}
       <p class="illus"><b>Zones illustratives</b>Elles traduisent les règles du modèle (le plan et les traits du persona) : elles ne mesurent pas l'activité d'un vrai cerveau.</p>
       <div class="zgrid"><div class="screen"><div id="p-brain"></div></div><div id="zres" style="display:flex;flex-direction:column;gap:12px"></div></div>
       <p class="fine">Pour chaque zone : la part du temps de visite où elle est allumée, les points qu'elle ajoute ou retire en moyenne à l'envie de rester, et la part des personas chez qui c'est elle qui a le plus pesé. « Voir sur le plan » colore les cases où elle s'allume. Ce sont des zones simulées à partir des traits et du plan, pas une mesure de l'activité réelle du cerveau.</p></div>
-    <details class="card"><summary>Ce qui est mesuré et ce qui est supposé</summary>
-      <p>Les 2 058 profils et leurs 7 traits sont réels : ils viennent du jeu Twin-2K-500 (Toubia et coll., 2025, licence CC BY 4.0), des adultes américains.</p>
-      <p>Leur réaction à un plan est un modèle d'hypothèses. Aucun poids n'est calé sur des visites réelles : les durées servent à comparer deux dispositions, pas à prédire un chiffre en magasin.</p>
+    <p class="fine">Ce qui est mesuré, simulé ou illustratif, et comment on en est arrivé là : <button class="lnk" data-go="methode">Méthode et limites →</button></p>
+  </section>
+
+  <section id="v-methode" hidden>
+    <div><h2>Méthode et limites</h2><p class="mute">LSM est un prototype exploratoire. Il montre une idée, aider à placer et exposer les éléments centraux d'une boutique avant de la construire, et la démarche qui y a mené. Il compare des dispositions entre elles ; il ne prédit pas un chiffre en magasin.</p></div>
+    <div class="card"><h3>La démarche</h3>
+      <ol class="road">
+        <li><b>Un cerveau en 8 étapes</b><span>Maquette : comment un client perçoit, ressent, se souvient, se lasse et décide. 5 personas fictifs face à 5 produits (v1).</span></li>
+        <li><b>Des profils réels</b><span>Les personas viennent du jeu Twin-2K-500 : 2 058 adultes américains et leurs réponses à plus de 500 questions, réduites à 7 traits (v2).</span></li>
+        <li><b>Du produit à la boutique</b><span>La question devient : comment une disposition fait-elle rester ou partir, et en combien de temps ? 4 plans d'exemple, un parcours par persona (v4).</span></li>
+        <li><b>Une foule et un vrai plan</b><span>Tous les clients se déplacent ensemble sur un champ de plancher, une personne par case de 50 cm. Import d'une image de plan (v5, v6).</span></li>
+        <li><b>Des plans d'architecte</b><span>Lecture des murs, de l'entrée et des meubles, achats et file en caisse (v7), puis test sur 5 vrais plans et correctifs (v7.1, v7.2).</span></li>
+        <li><b>Un cerveau lisible</b><span>Chaque zone dit ce qui l'allume, pour quel trait, et où sur le plan (v7.3).</span></li>
+        <li><b>Un prototype assumé</b><span>Ce qui est réel, simulé ou illustratif est dit partout, et la solidité d'un résultat se teste dans la page (v7.4).</span></li>
+      </ol></div>
+    <div class="card"><h3>Ce qui est réel, simulé, illustratif</h3>
+      <div class="tablewrap"><table><thead><tr><th>Élément</th><th>Statut</th><th>D'où il vient</th></tr></thead><tbody>
+        <tr><td>Profils : sexe, âge, région, revenu, 7 traits</td><td>Réel</td><td>Questionnaire en ligne Twin-2K-500 (Toubia et coll., 2025, licence CC BY 4.0), adultes américains</td></tr>
+        <tr><td>Déplacement en foule</td><td>Modèle publié</td><td>Champ de plancher (Burstedde et coll., 2001), non calé sur une boutique</td></tr>
+        <tr><td>Réaction à un plan : envie de rester, arrêts, achats, sortie</td><td>Simulé</td><td>Règles et poids choisis pour le prototype ; aucun n'est calé sur des visites réelles</td></tr>
+        <tr><td>Lien entre un trait et un comportement en boutique</td><td>Simulé</td><td>Hypothèse : aucun trait de Twin-2K-500 ne mesure un comportement en magasin</td></tr>
+        <tr><td>Zones du cerveau</td><td>Illustratif</td><td>Traduction des règles du modèle, pas une mesure de l'activité cérébrale</td></tr>
+        <tr><td>Plan importé</td><td>À vérifier</td><td>Lecture automatique de l'image, à confirmer avant de lancer</td></tr>
+      </tbody></table></div></div>
+    <div class="card"><h3>Le modèle de comportement</h3>
       <p><b>Déplacement :</b> champ de plancher (automate cellulaire, Burstedde et coll., 2001). Tous les clients sont simulés ensemble et une case de 50 cm accueille une seule personne. À chaque demi-seconde, le client choisit une case voisine libre au hasard : il préfère celle qui le rapproche de son but et celles où d'autres clients sont passés récemment. Un client bloqué depuis 2 s peut se faufiler. Les arrivées suivent l'affluence choisie. Le goût pour son but et pour la foule dépend des traits : ce lien est une hypothèse.</p>
       <div class="tablewrap"><table><thead><tr><th>Étape</th><th>Élément du plan</th><th>Trait qui amplifie</th></tr></thead><tbody>
         <tr><td>1. Perception</td><td>Présentoirs visibles depuis l'entrée, puis depuis chaque case</td><td>Ouverture</td></tr>
@@ -275,7 +304,23 @@ details summary{cursor:pointer;font-weight:600}
         <tr><td>7. Délibération</td><td>Choix du prochain présentoir, ou de sortir</td><td>Impatience</td></tr>
         <tr><td>8. Décision</td><td>Envie de rester de 0 à 100 ; sortie sous 25, « envie de partir » sous 40</td><td>—</td></tr>
       </tbody></table></div>
-    </details>
+    </div>
+    <div class="card"><h3>Ce qu'il faudrait pour valider</h3>
+      <ol class="plain">
+        <li>Caler les durées et les trajets sur des visites réelles en magasin (par exemple le jeu VRAI, Università Politecnica delle Marche).</li>
+        <li>Mener une petite étude-pont : des personnes parcourent une boutique virtuelle et remplissent le questionnaire de traits, pour mesurer le lien entre traits et comportement.</li>
+        <li>Vérifier qu'un classement de deux dispositions par LSM est le même que celui observé.</li>
+        <li>Remplacer les profils américains par des profils de la clientèle visée.</li>
+      </ol></div>
+    <div class="card"><h3>Limites connues</h3>
+      <ul class="plain">
+        <li>Tous les clients flânent : personne ne vient chercher un article précis.</li>
+        <li>L'intérêt d'un persona pour chaque présentoir est tiré au hasard, sans contenu réel des rayons.</li>
+        <li>Ni prix, ni ambiance (lumière, musique, vitrine, personnel).</li>
+        <li>Un client connaît l'emplacement des présentoirs qu'il n'a pas encore vus.</li>
+        <li>La lecture d'un plan d'architecte reste approximative : elle doit être vérifiée.</li>
+      </ul></div>
+    <div class="ctl"><button class="btn" id="b-mback">← Retour</button></div>
   </section>
 
   <section id="v-persona" hidden>
@@ -861,8 +906,9 @@ function drawShop(cv,o){
     const p=F[n-1].pos;c.fillStyle="#fff";c.beginPath();c.arc(X(p%GW+.5),Y(((p/GW)|0)+.5),cs*.26,0,7);c.fill()}}
 }
 // ---------- Vues ----------
-function go(v){S.view=v;for(const k of ["accueil","boutique","persona"])$("#v-"+k).hidden=k!==v;window.scrollTo(0,0);
-  $("#top-right").textContent=v==="accueil"?"Prototype · profils Twin-2K-500":shop().nom+(shop().edited?" (modifié)":"");
+const VIEWS=["accueil","boutique","persona","methode"];
+function go(v){if(v==="methode"&&S.view!=="methode")S.prev=S.view==="persona"?"boutique":S.view;if(S.view==="persona"&&v!=="persona")dtok++;S.view=v;for(const k of VIEWS)$("#v-"+k).hidden=k!==v;window.scrollTo(0,0);
+  $("#top-right").textContent=v==="accueil"||v==="methode"?"Prototype · profils Twin-2K-500":shop().nom+(shop().edited?" (modifié)":"");
   if(v==="accueil")renderHome();if(v==="boutique"){const s=shop();if(s.imported&&s.widthM){$("#i-width2").value=s.widthM;$("#i-meubles2").checked=s.meubles}renderShop()}}
 function renderHome(){const box=$("#ex");box.innerHTML="";SHOPS.forEach((s,i)=>{const w=document.createElement("div");w.className="exw";const b=document.createElement("button");b.className="exb";b.dataset.shop=i;
   const h=document.createElement("b");h.textContent=s.nom+(s.edited?" (modifié)":"")+" →";const p=document.createElement("small");p.textContent=s.desc;b.append(h,p);w.appendChild(b);
@@ -1196,7 +1242,10 @@ $("#o-zmap").addEventListener("change",e=>setZmap(e.target.value));
 document.addEventListener("click",e=>{const b=e.target.closest("[data-zmap]");if(!b)return;setZmap(b.dataset.zmap);$("#plan").scrollIntoView({behavior:reducedM?"auto":"smooth",block:"center"})});
 $("#zkeys").innerHTML=Object.values(ZCAT).map(k=>`<span><i class="zk" style="background:${ZONES[k].c}"></i>${k==="occ"?"Visuel":ZONES[k].nom}</span>`).join("")+`<span><i style="box-shadow:0 0 0 2px var(--red)"></i>contour rouge : a envie de partir</span>`;
 $("#o-dots").addEventListener("change",e=>{const z=e.target.value==="zone";$("#dots").classList.toggle("zmode",z);$("#zkeys").hidden=!z});
-$("#b-back").addEventListener("click",()=>{dtok++;S.view="boutique";for(const k of ["accueil","boutique","persona"])$("#v-"+k).hidden=k!=="boutique";drawMain()});
+$("#b-back").addEventListener("click",()=>{dtok++;S.view="boutique";for(const k of VIEWS)$("#v-"+k).hidden=k!=="boutique";drawMain()});
+// écran « Méthode et limites » (v7.4) : ouvert depuis la barre du haut ou la boutique, « Retour » ramène à l'écran d'avant
+document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b)go(b.dataset.go)});
+$("#b-mback").addEventListener("click",()=>go(S.prev||"accueil"));
 $("#b-replay").addEventListener("click",replay);
 $("#v-persona").addEventListener("click",e=>{const b=e.target.closest("[data-dz]");if(b)selectDz(b.dataset.dz)});
 $("#v-persona").addEventListener("keydown",e=>{const b=e.target.closest(".eegrow");if(b&&(e.key==="Enter"||e.key===" ")){e.preventDefault();selectDz(b.dataset.dz)}});
