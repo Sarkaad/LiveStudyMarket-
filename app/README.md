@@ -12,7 +12,8 @@ Les plans importés ou modifiés sont enregistrés dans le stockage local du nav
 | Écran | Identifiant | Contenu |
 |---|---|---|
 | Accueil | `#v-accueil` | Dépôt d'une image de plan ou d'un plan exporté (.json), largeur réelle du bâtiment, option « meubles → présentoirs », cadrage du bâtiment avant la lecture (`#crop`), dispositions d'exemple et plans enregistrés |
-| Boutique | `#v-boutique` | Plan en grand (canvas `#plan`), messages sur le plan et confirmation de l'entrée, Lancer / Vitesse / Arrêter, affluence, édition du plan, export .json, poids des espaces, grille de personas (couleur par état ou par zone du cerveau qui a le plus pesé), carte du plan (passages ou une zone du cerveau), résultats du panel, cerveau du panel (`#zcard`) |
+| Boutique | `#v-boutique` | Plan en grand (canvas `#plan`), messages sur le plan, vérification d'un plan importé (`#verify`), Lancer / Vitesse / Arrêter, affluence, édition du plan, export .json, poids des espaces, grille de personas (couleur par état ou par zone du cerveau qui a le plus pesé), carte du plan (passages ou une zone du cerveau), résultats du panel et fourchette sur 10 tirages (`#draws`), tests de solidité (`#solid`), cerveau du panel (`#zcard`) |
+| Méthode et limites | `#v-methode` | La démarche de la v1 à la v7.4, ce qui est réel, simulé ou illustratif, le modèle de comportement, ce qu'il faudrait pour valider, les limites connues |
 | Fiche d'un persona | `#v-persona` | Cerveau 3D aux zones cliquables, boutons de zone et détail d'une zone (`#d-zone`), traits en rangs centiles, verdict, trajet, courbe de l'envie de rester, activité des zones au fil de la visite (`#d-eeg`), journal de visite en 8 étapes |
 
 ## Organisation du fichier
@@ -34,7 +35,9 @@ Le script est découpé en sections repérées par des commentaires `// --------
 | Cerveau du panel | `zresults`, `zcause`, `setZmap` | Bilan par zone, zone qui coûte le plus et sa cause, carte du plan par zone |
 | Fiche d'un persona | `journal`, `chartE`, `openPersona`, `replay` | Journal de visite, courbe, cerveau animé, relecture |
 | Zones de la fiche | `selectDz`, `zoneCard`, `eeg` | Choix d'une zone, détail de la zone, bande d'activité des zones |
-| Import d'une image | `importFile`, `addShop`, `applyRecog`, `redetect` | Chargement d'une image et relance de la détection |
+| Plusieurs tirages | `N_DRAWS`, `summ`, `startDraws`, `renderDraws`, `DRAWS` | 9 tirages de plus en tâche de fond, fourchette, comparaison avec les autres plans simulés avec les mêmes réglages |
+| Solidité du résultat | `SENS`, `solid`, `neutralHTML`, `sensHTML` | « Sans les traits » et « Effet des poids » |
+| Import d'une image | `importFile`, `addShop`, `applyRecog`, `suggestCaisse`, `renderVerify`, `redetect` | Chargement d'une image, caisse proposée, carte de vérification, relance de la détection |
 | Cadrage avant lecture | `CROP`, `showCrop`, `drawCrop`, `cropOk` | Rectangle tracé autour du bâtiment ; seule cette zone est lue |
 | Sauvegarde des plans | `saveShops`, `loadShops`, `packShop`, `unpackShop`, `exportShop`, `importJSON` | Stockage local du navigateur, export et import .json |
 | Poids des espaces | `ZW`, `renderWeights` | Curseurs d'attrait, de chance d'achat et de caisse |
@@ -76,8 +79,23 @@ Une case vaut 50 cm, la place d'une personne. Dans `PLANS`, chaque caractère co
 
 1. **Cadrage.** L'image s'affiche ; on trace un rectangle autour du bâtiment seul (sans cadre, cartouche, légende ni second plan). Sans rectangle, toute l'image est lue et un cadre fin qui longe les bords de la feuille est retiré automatiquement. Si un ensemble longe les 4 bords sans pouvoir être retiré (cadre relié au cartouche ou aux notes), l'écran reste ouvert et invite à tracer la zone ; un second clic sur « Lire le plan » lit quand même toute l'image.
 2. **Lecture.** La largeur réelle saisie (3 à 44 m) vaut pour le bâtiment dans la zone lue. La grille fait au plus 90 × 90 cases de 50 cm.
-3. **Entrée à confirmer.** L'entrée proposée donne sur l'extérieur, de préférence sur une façade longue. Ce n'est qu'une suggestion : il faut cliquer la vraie porte (l'outil « Entrée » est déjà choisi) ou garder la suggestion. « Lancer » reste bloqué d'ici là. Poser une entrée remplace l'ancienne : une seule entrée est prise en compte.
+3. **Entrée à confirmer.** L'entrée proposée donne sur l'extérieur, de préférence sur une façade longue. Ce n'est qu'une suggestion : il faut cliquer la vraie porte (l'outil « Entrée » est déjà choisi) ou garder la suggestion. « Lancer » reste bloqué d'ici là. Tant que l'entrée n'est pas confirmée, cliquer une porte remplace la suggestion ; ensuite, l'outil « Entrée » ajoute une porte et « Sol » en retire une.
 4. **Vérification.** Sous le plan, la page liste ce qui manque : sol non relié à l'entrée (hachuré en rouge), caisse absente ou hors d'atteinte, présentoirs inaccessibles (croix rouge). « Lancer » reste bloqué tant qu'aucun présentoir n'est accessible.
+5. **Caisse proposée.** Si l'image ne montre pas de caisse, une caisse de deux cases est posée le long d'un mur, à 3 à 14 pas de l'entrée, avec 1,5 m libre devant, sans couper le passage. À déplacer si besoin.
+6. **Plan à vérifier.** La carte « Vérifier le plan avant de lancer » liste ce qu'il faut regarder (murs, entrée, caisse, présentoirs très petits, souvent des textes ou des cotes). « Lancer » reste bloqué jusqu'à « Le plan est juste ».
+
+## Plusieurs entrées
+
+Chaque groupe de cases « Entrée » est une porte ; la première dans l'ordre de lecture est l'entrée principale. Un persona entre toujours par la même porte (tirée de son identifiant), avec la première impression de cette porte (présentoirs en vue, zone d'accueil), et sort par la porte la plus proche. Avec une seule entrée, les résultats sont les mêmes qu'en v7.3.
+
+## Plusieurs tirages et solidité du résultat
+
+Le modèle a une part de hasard (choix des cases, arrivées, achats). Après chaque simulation, la page relance le même plan, le même panel et les mêmes réglages avec 9 autres graines, en tâche de fond. Les résultats donnent la fourchette de l'envie de rester et de la durée médiane sur les 10 tirages. Si un autre plan a été simulé avec les mêmes réglages (affluence, panel, poids), la page compare les deux : l'écart d'envie de rester compte s'il dépasse deux fois l'erreur type de la différence.
+
+L'encart « Tester la solidité du résultat » (au plus 250 personas) propose deux tests :
+
+- **Sans les traits :** 6 tirages avec les vrais traits, et les mêmes 6 tirages avec tous les traits au 50e rang centile. Si l'écart reste dans le hasard des tirages, le résultat vient du plan et des hypothèses, pas des profils.
+- **Effet des poids :** 15 poids principaux passent un à un à −50 % puis +50 % (3 tirages chacun). Les 6 qui bougent le plus l'envie de rester sont affichés : ce sont eux qu'il faudrait caler en priorité.
 
 ## Sauvegarde des plans
 
@@ -94,12 +112,13 @@ Format :
 {"lsm": 1,
  "ex": [{"ex": 0, "grid": "1111…"}],
  "plans": [{"nom": "…", "desc": "…", "w": 42, "h": 24, "grid": "1111…", "grid0": "1111…",
-            "edited": true, "entPending": false, "widthM": 20, "meubles": true,
+            "edited": true, "entPending": false, "verified": true, "caiSuggest": false, "widthM": 20, "meubles": true,
             "under": "data:image/jpeg;base64,…", "img": "data:image/jpeg;base64,…"}]}
 ```
 
 - `grid` : un chiffre par case, ligne après ligne (0 sol, 1 mur, 2 entrée, 3 caisse, 4 présentoir courant, 5 nouveautés, 6 promotions, 7 coin repos) ; `grid0` est la grille lue avant corrections (« Rétablir le plan ») ;
 - `under` : calque du plan d'origine réduit à 900 px, en JPEG gris sur fond noir (le gris vaut l'opacité du trait) ; un calque PNG enregistré par la v7.1 est encore lu, puis réenregistré en JPEG ; `img` : image d'origine réduite à 1 400 px, pour « Relancer la détection » ;
+- `verified` : le plan a été vérifié (absent = vérifié, pour les plans enregistrés avant la v7.4) ; `caiSuggest` : la caisse a été proposée par la page ;
 - `ex` (stockage local seulement) : grilles des exemples modifiés, par numéro d'exemple.
 
 À l'import, un fichier dont la grille n'a pas la bonne taille ou contient d'autres valeurs que 0 à 7 est refusé.
