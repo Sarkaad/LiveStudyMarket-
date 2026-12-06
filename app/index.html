@@ -237,7 +237,8 @@ details summary{cursor:pointer;font-weight:600}
     </div>
     <p id="plan-msg" aria-live="polite"></p>
     <p class="fine" id="zmap-note" aria-live="polite"></p>
-    <div class="ctl" id="ent-ask" hidden><button class="btn" id="b-entok">Garder l'entrée proposée</button></div>
+    <div class="card" id="verify" hidden><h3>Vérifier le plan avant de lancer</h3><p class="fine">La lecture automatique d'un plan d'architecte se trompe souvent. Compare le plan lu au calque dessous, corrige avec « Modifier le plan », puis valide.</p><ul class="plain" id="verify-list"></ul>
+      <div class="ctl" style="justify-content:flex-start"><button class="btn" id="b-entok">Garder l'entrée proposée</button><button class="btn go" id="b-verok">Le plan est juste</button></div></div>
     <div class="ctl">
       <button class="btn go" id="b-run">Lancer</button>
       <label class="btn" for="o-speed">Vitesse <select id="o-speed"><option value="20">lente</option><option value="60" selected>normale</option><option value="200">rapide</option><option value="0">instantanée</option></select></label>
@@ -935,7 +936,7 @@ function renderShop(){const sh=shop(),L=lay();$("#shop-name").textContent=sh.nom
   $("#redetect").hidden=!sh.imported||!sh.img;$("#o-edit").checked=S.edit;$("#toolbox").hidden=!S.edit;cvP.classList.toggle("editing",S.edit);
   document.querySelectorAll(".tool").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.t===S.tool)));
   const PEND=sh.entPending&&!L.err?"Vérifie l'entrée : la case blanche marquée « ENTRÉE » n'est qu'une suggestion. Clique sur la vraie porte (l'outil « Entrée » est sélectionné), ou garde la suggestion. ":"";
-  $("#ent-ask").hidden=!PEND;
+  renderVerify(sh,L);
   // garde-fous (correctif C) : chaque problème du plan est dit, au lieu d'un seul message ou d'un faux succès
   const m=[];
   if(L.err)m.push(L.err+(sh.imported?" L'outil « Entrée » est déjà sélectionné : clique sur le plan, là où se trouve la porte.":""));
@@ -947,14 +948,26 @@ function renderShop(){const sh=shop(),L=lay();$("#shop-name").textContent=sh.nom
     if(!okN)m.push(I.nShown?"Aucun présentoir n'est accessible depuis l'entrée : « Lancer » reste bloqué tant qu'il n'y en a pas au moins un.":"Ce plan n'a aucun présentoir : « Lancer » reste bloqué. Ajoutes-en avec « Modifier le plan ».");
     if(I.nEnt>1)m.push(`Le plan a ${I.nEnt} entrées : chaque persona entre par l'une d'elles (toujours la même pour un persona) et sort par la plus proche.`)}
   if(SAVE_ERR)m.push(SAVE_ERR);
-  $("#plan-msg").textContent=PEND+m.join(" ");
+  $("#plan-msg").textContent=(sh.verified===false?"":PEND)+m.join(" ");
   renderDots();resetRun()}
+// carte « Vérifier le plan » (v7.4) : ce qu'il faut regarder sur un plan importé avant de pouvoir lancer
+function renderVerify(sh,L){const show=!!sh.imported&&sh.verified===false;$("#verify").hidden=!show&&!sh.entPending;if($("#verify").hidden)return;
+  const it=[],I=L.err?null:L.ind;
+  it.push("<b>Murs :</b> les traits blancs doivent suivre les murs du calque. Des hachures, des axes ou des cotes lus comme des murs se retirent avec « Sol ».");
+  it.push(sh.entPending?"<b>Entrée :</b> la case marquée « ENTRÉE » n'est qu'une suggestion. Clique la vraie porte avec l'outil « Entrée », ou garde la suggestion."
+    :`<b>Entrée :</b> ${I&&I.nEnt>1?I.nEnt+" portes":"une porte"}. Avec l'outil « Entrée », clique une autre porte pour l'ajouter.`);
+  if(I){const small=L.units.filter(u=>isShown(u.type)&&u.cells.length<=2).length;
+    it.push(sh.caiSuggest&&I.nCaiTot?"<b>Caisse :</b> aucune caisse n'a été lue sur l'image ; une caisse est proposée près de l'entrée. Déplace-la si elle n'est pas au bon endroit."
+      :I.nCaiTot?`<b>Caisse :</b> ${I.nCaiTot} posée${I.nCaiTot>1?"s":""}.`:"<b>Caisse :</b> aucune. Ajoute-en une, sinon personne ne peut acheter.");
+    it.push(`<b>Présentoirs :</b> ${I.nShown} lus${small?`, dont ${small} très petits (1 ou 2 cases), souvent des textes ou des cotes pris pour des meubles. Retire ceux qui n'en sont pas avec « Sol »`:""}.`)}
+  $("#verify-list").innerHTML=it.map(t=>`<li>${t}</li>`).join("");
+  $("#b-entok").hidden=!sh.entPending;$("#b-verok").hidden=!show;$("#b-verok").disabled=!!sh.entPending||!!L.err}
 let dotEls=[];
 function renderDots(){const box=$("#dots");if(dotEls.length!==S.loaded||S.dotsPick!==S.pick){S.dotsPick=S.pick;box.innerHTML="";dotEls=[];
   const rows=sel();for(let i=0;i<S.loaded;i++){const r=rows[i],b=document.createElement("button");b.className="pd";b.dataset.pid=r[0];b.dataset.s="0";b.title=nomP(r[0])+" · "+descP(r);b.setAttribute("aria-label",b.title);box.appendChild(b);dotEls.push(b)}}
   $("#n-loaded").textContent=S.loaded.toLocaleString("fr-CA");$("#o-n").value=String(S.loaded);const left=DATA.personnes.length-S.loaded;$("#b-more").hidden=left<=0;$("#b-more").textContent=`Ajouter ${Math.min(250,left)} personas`}
 // on ne lance que si le plan est lisible, l'entrée confirmée et au moins un présentoir accessible (correctifs B et C)
-const runnable=()=>{const L=lay();return !L.err&&!shop().entPending&&L.ind.nShown-L.ind.inacc>0};
+const runnable=()=>{const L=lay(),sh=shop();return !L.err&&!sh.entPending&&sh.verified!==false&&L.ind.nShown-L.ind.inacc>0};
 function btns(){const r=S.run;$("#b-run").textContent=r&&!r.done&&!r.playing&&r.simT>0?"Reprendre":r&&r.done?"Relancer":"Lancer";$("#b-run").disabled=!runnable()||!!(r&&r.playing);$("#b-stop").disabled=!(r&&r.playing)}
 const clearDots=()=>dotEls.forEach(b=>{b.dataset.s="0";delete b.dataset.z});
 function resetRun(){S.run=null;SOL++;$("#solid-out").innerHTML="";clearDots();btns();drawMain();readout();results();renderDraws()}
@@ -1199,7 +1212,24 @@ function readOpt(sfx){const w=parseFloat(String($("#i-width"+sfx).value).replace
 function applyRecog(sh,res){sh.underURL=null;sh.grid=res.g;sh.grid0=Uint8Array.from(res.g);sh.w=res.w;sh.h=res.h;sh.under=res.under;sh.L=null;sh.edited=false;const f=res.info;
   sh.desc=`Plan lu automatiquement : ${f.widthM} m × ${f.depthM} m, ${f.nFrame?"cadre de la feuille retiré, ":""}${nf(f.surf,0)} m² de circulation, ${f.nWall} cases de mur, ${f.entOk?"entrée détectée":"entrée non trouvée"}${f.nOpen>1?` (${f.nOpen} ouvertures vers l'extérieur)`:""}, ${f.nMeuble} meuble${f.nMeuble>1?"s":""} converti${f.nMeuble>1?"s":""} en présentoirs courants. À vérifier et corriger avec « Modifier le plan ».`;
   // correctif B : l'entrée détectée n'est qu'une suggestion, toujours à confirmer avant de lancer
-  sh.entPending=true;S.edit=true;S.tool=T.ENT}
+  sh.entPending=true;S.edit=true;S.tool=T.ENT;
+  // vérification avant de lancer (v7.4) et caisse proposée près de l'entrée quand l'image n'en montre pas (correctif G)
+  sh.verified=false;sh.caiSuggest=suggestCaisse(sh.grid,sh.w,sh.h)}
+// Caisse proposée : deux cases de sol le long d'un mur, à 3 à 14 pas de l'entrée, avec 1,5 m libre devant (pas dans un couloir
+// ni dans le passage de la porte), sans couper le passage. Renvoie vrai si posée.
+function suggestCaisse(g,w,h){if(g.includes(T.CAI))return false;const N=w*h,nb=i=>{const x=i%w,y=(i-x)/w,o=[];if(x>0)o.push(i-1);if(x<w-1)o.push(i+1);if(y>0)o.push(i-w);if(y<h-1)o.push(i+w);return o};
+  const reach=()=>{const d=new Int16Array(N).fill(-1),q=[];for(let i=0;i<N;i++)if(g[i]===T.ENT){d[i]=0;q.push(i)}
+    for(let k=0;k<q.length;k++)for(const n of nb(q[k]))if(d[n]<0&&isWalk(g[n])){d[n]=d[q[k]]+1;q.push(n)}return d};
+  const d=reach();if(!g.includes(T.ENT))return false;let n0=0;for(let i=0;i<N;i++)if(d[i]>=0)n0++;
+  const wallSide=i=>nb(i).filter(n=>g[n]===T.MUR).map(n=>n-i);
+  const cand=[];const front=(i,v)=>{const x=i%w;for(let k=1;k<=3;k++){const j=i-k*v,jx=j%w;if(j<0||j>=N||Math.abs(jx-x)>3||g[j]!==T.SOL)return false}return true};
+  const open5=i=>{const x=i%w,y=(i-x)/w;let n=0;for(let yy=Math.max(0,y-2);yy<=Math.min(h-1,y+2);yy++)for(let xx=Math.max(0,x-2);xx<=Math.min(w-1,x+2);xx++)if(g[yy*w+xx]===T.SOL)n++;return n};
+  for(let i=0;i<N;i++)if(g[i]===T.SOL&&d[i]>=3&&d[i]<=14&&wallSide(i).some(v=>front(i,v))&&open5(i)>=14)cand.push(i);cand.sort((a,b)=>d[a]-d[b]||a-b);
+  for(const c of cand.slice(0,80)){const ws=wallSide(c);
+    for(const p of nb(c)){if(g[p]!==T.SOL||d[p]<0||!wallSide(p).some(v=>ws.includes(v)&&front(p,v)))continue;
+      g[c]=g[p]=T.CAI;const d2=reach();let n2=0;for(let i=0;i<N;i++)if(d2[i]>=0)n2++;
+      if(n2===n0-2&&[...nb(c),...nb(p)].some(n=>d2[n]>0&&g[n]===T.SOL))return true;g[c]=g[p]=T.SOL}}
+  return false}
 function addShop(im,name,onOk,full){const opt=readOpt(""),msg=$("#imp-msg");
   if(!(opt.widthM>=3&&opt.widthM<=44)){msg.textContent="Indique la largeur réelle du bâtiment, entre 3 et 44 m (au-delà, la grille dépasse 90 cases de 50 cm).";return}
   msg.textContent="Lecture du plan…";
@@ -1231,14 +1261,14 @@ const maskURL=(src,max)=>{if(!src||!src.width)return null;const k=Math.min(1,max
   x.fillStyle="#000";x.fillRect(0,0,c.width,c.height);x.drawImage(src,0,0,c.width,c.height);return c.toDataURL("image/jpeg",.7)};
 const unmask=im=>{const c=document.createElement("canvas");c.width=im.width;c.height=im.height;const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(im,0,0);
   const d=x.getImageData(0,0,c.width,c.height),p=d.data;for(let i=0;i<p.length;i+=4){p[i+3]=p[i];p[i]=p[i+1]=p[i+2]=255}x.putImageData(d,0,0);return c};
-function packShop(sh,withImg){const o={nom:sh.nom,desc:sh.desc,w:sh.w,h:sh.h,grid:g2s(sh.grid),grid0:g2s(sh.grid0),edited:!!sh.edited,entPending:!!sh.entPending};
+function packShop(sh,withImg){const o={nom:sh.nom,desc:sh.desc,w:sh.w,h:sh.h,grid:g2s(sh.grid),grid0:g2s(sh.grid0),edited:!!sh.edited,entPending:!!sh.entPending,verified:sh.verified!==false,caiSuggest:!!sh.caiSuggest};
   if(sh.imported){o.widthM=sh.widthM;o.meubles=sh.meubles;o.under=sh.underURL||(sh.underURL=maskURL(sh.under,900));
     if(withImg)o.img=sh.imgURL||(sh.imgURL=toURL(sh.img,1400,"image/jpeg",.85))}
   return o}
 function unpackShop(o){if(!o||typeof o!=="object")return null;const w=o.w|0,h=o.h|0,grid=s2g(o.grid||"");
   if(!(w>=4&&h>=4&&w<=90&&h<=90&&okGrid(grid,w,h)))return null;const g0=s2g(o.grid0||"");
   const sh={nom:String(o.nom||"Plan enregistré").slice(0,60),desc:String(o.desc||""),w,h,grid,grid0:okGrid(g0,w,h)?g0:Uint8Array.from(grid),
-    edited:!!o.edited,imported:true,entPending:!!o.entPending,widthM:+o.widthM||null,meubles:o.meubles!==false,L:null,under:null,img:null};
+    edited:!!o.edited,imported:true,entPending:!!o.entPending,verified:o.verified!==false,caiSuggest:!!o.caiSuggest,widthM:+o.widthM||null,meubles:o.meubles!==false,L:null,under:null,img:null};
   const ok=u=>typeof u==="string"&&u.startsWith("data:image/"),load=(u,f)=>{if(!ok(u))return;const im=new Image();im.onload=()=>f(im);im.src=u};
   // les images enregistrées sont gardées telles quelles tout de suite, pour qu'un enregistrement fait avant leur chargement ne les perde pas
   if(ok(o.under))sh.underURL=o.under;if(ok(o.img))sh.imgURL=o.img;
@@ -1284,6 +1314,7 @@ document.addEventListener("click",e=>{
 $("#home").addEventListener("click",()=>go("accueil"));$("#b-change").addEventListener("click",()=>go("accueil"));
 $("#b-add").addEventListener("click",()=>$("#file").click());
 $("#b-redetect").addEventListener("click",redetect);
+$("#b-verok").addEventListener("click",()=>{const s=shop();s.verified=true;S.edit=false;saveShops();renderShop()});
 $("#b-entok").addEventListener("click",()=>{const s=shop();s.entPending=false;if(S.tool===T.ENT)S.tool=T.COU;saveShops();renderShop()});
 $("#b-export").addEventListener("click",exportShop);
 {const cv=$("#crop-cv");
