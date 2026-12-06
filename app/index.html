@@ -270,6 +270,11 @@ details summary{cursor:pointer;font-weight:600}
       <p class="illus"><b>Zones illustratives</b>Elles traduisent les règles du modèle (le plan et les traits du persona) : elles ne mesurent pas l'activité d'un vrai cerveau.</p>
       <div class="zgrid"><div class="screen"><div id="p-brain"></div></div><div id="zres" style="display:flex;flex-direction:column;gap:12px"></div></div>
       <p class="fine">Pour chaque zone : la part du temps de visite où elle est allumée, les points qu'elle ajoute ou retire en moyenne à l'envie de rester, et la part des personas chez qui c'est elle qui a le plus pesé. « Voir sur le plan » colore les cases où elle s'allume. Ce sont des zones simulées à partir des traits et du plan, pas une mesure de l'activité réelle du cerveau.</p></div>
+    <details class="card" id="solid"><summary>Tester la solidité du résultat</summary>
+      <p class="fine">Deux tests pour savoir ce qui fait le résultat sur ce plan, avec l'affluence choisie et au plus 250 personas du panel. Chacun relance la simulation plusieurs fois : compte quelques secondes.</p>
+      <div class="ctl" style="justify-content:flex-start"><button class="btn sm" id="b-neutral">Relancer sans les traits</button><button class="btn sm" id="b-sens">Mesurer l'effet des poids</button></div>
+      <div id="solid-out" aria-live="polite"></div>
+    </details>
     <p class="fine">Ce qui est mesuré, simulé ou illustratif, et comment on en est arrivé là : <button class="lnk" data-go="methode">Méthode et limites →</button></p>
   </section>
 
@@ -446,7 +451,7 @@ function crowd(L,rows,o){
   const NBR=new Int16Array(NC*4).fill(-1),WALK=[];
   for(let c=0;c<NC;c++){const x=c%GW,y=(c-x)/GW;NB.forEach(([dx,dy],k)=>{const nx=x+dx,ny=y+dy;if(nx>=0&&ny>=0&&nx<GW&&ny<GH)NBR[c*4+k]=ny*GW+nx});if(isWalk(L.g[c])&&L.dE[c]>=0)WALK.push(c)}
   const iD=W.impDecomp*(Math.min(1,L.ind.decomp/20)*2-1),iV0=L.ind.nShown?L.ind.visEnt/L.ind.nShown:0;
-  let tA=0;const A=rows.map((row,i)=>{const t=traitsOf(row),X={};for(const k of TRAITS)X[k]=t[k]==null?0:(t[k]-50)/100;
+  let tA=0;const A=rows.map((row,i)=>{const t=traitsOf(row),X={};for(const k of TRAITS)X[k]=o.neutral||t[k]==null?0:(t[k]-50)/100;
     const a={i,pid:row[0],X,arr:gap===null?Infinity:tA,t0:-1,st:0,
       patience:W.patience*(1-.9*X.impuls)*(1+.5*X.analyse),
       kS:Math.max(.9,Math.min(4,W.kS*(1+.6*X.impuls+.4*X.analyse-.5*X.nouveau))),
@@ -944,7 +949,7 @@ function renderDots(){const box=$("#dots");if(dotEls.length!==S.loaded||S.dotsPi
 const runnable=()=>{const L=lay();return !L.err&&!shop().entPending&&L.ind.nShown-L.ind.inacc>0};
 function btns(){const r=S.run;$("#b-run").textContent=r&&!r.done&&!r.playing&&r.simT>0?"Reprendre":r&&r.done?"Relancer":"Lancer";$("#b-run").disabled=!runnable()||!!(r&&r.playing);$("#b-stop").disabled=!(r&&r.playing)}
 const clearDots=()=>dotEls.forEach(b=>{b.dataset.s="0";delete b.dataset.z});
-function resetRun(){S.run=null;clearDots();btns();drawMain();readout();results();renderDraws()}
+function resetRun(){S.run=null;SOL++;$("#solid-out").innerHTML="";clearDots();btns();drawMain();readout();results();renderDraws()}
 function computeRun(){const L=lay(),C=crowd(L,sel(),{crowd:S.crowd}),agents=C.agents.map(a=>({i:a.i,pid:a.pid,t0:a.t0,R:a.R,track:a.track,zb:a.zb,E:a.trackE,st:0,jx:(hash2(a.pid,1)-.5)*.16,jy:(hash2(a.pid,2)-.5)*.16}));
   return {agents,simT:0,playing:false,done:false,end:C.end+1,heat:new Uint32Array(NC),stop:new Uint32Array(Math.max(1,L.U)),nDone:0,nLeave:0,nIn:0,sumStops:0,times:[],parts:[],devs:[],blocks:[],waits:[],nIntent:0,nPaid:0,nAband:0,qSum:0,paidAt:{},
     zc:new Uint32Array(ZB.length*NC),zon:new Float64Array(ZB.length),zsteps:0,zsum:{per:0,emo:0,mem:0,rew:0,eff:0,soc:0},zdom:{},dskip:0,dexplo:0,Esum:0,firstSum:0,densSum:0,
@@ -976,6 +981,36 @@ function renderDraws(){const r=S.run,el=$("#draws");if(!el)return;
     cmp.push(`<li>Comparé à « ${esc(sh.nom)} » : ${d>=0?"+":"−"}${nf(Math.abs(d))} points d'envie de rester, durée médiane ${dm>=0?"+":"−"}${fmt(Math.abs(dm))}. ${Math.abs(d)>2*se?"<b>L'écart dépasse le hasard des tirages.</b>":"L'écart reste dans le hasard des tirages : on ne peut pas départager ces deux plans."}</li>`)}
   h+=cmp.length?`<ul class="plain fine">${cmp.join("")}</ul>`:`<p class="fine">Lance un autre plan avec les mêmes réglages (panel, affluence, poids) : la page dira si l'écart entre les deux dépasse le hasard des tirages.</p>`;
   el.innerHTML=h}
+// ---------- Solidité du résultat (v7.4) ----------
+// « Sans les traits » : mêmes tirages avec tous les traits au 50e rang centile ; l'écart montre ce que les profils changent au résultat.
+// « Effet des poids » : chaque poids principal à −50 % puis +50 %, mêmes tirages ; les poids qui bougent le plus le résultat sont à caler d'abord.
+const SENS=[["patience","Patience de base"],["leave","Seuil de sortie"],["partE","Seuil « envie de partir »"],["thr","Seuil d'arrêt devant un présentoir"],["gain","Plaisir d'un arrêt"],["stim","Plaisir de voir des présentoirs"],["aCou","Attrait des présentoirs courants"],["aNou","Attrait des nouveautés"],["aPro","Attrait des promotions"],["narrow","Gêne des passages étroits"],["lost","Gêne quand la sortie n'est plus visible"],["fatigue","Fatigue"],["dens","Gêne de la foule"],["explore","Envie d'explorer"],["kS","Attachement au but en marchant"]];
+let SOL=0;
+function solid(kind){const out=$("#solid-out"),L=lay();if(!runnable()){out.innerHTML=`<p class="fine">Le plan doit pouvoir être lancé (entrée confirmée, plan vérifié, un présentoir accessible).</p>`;return}
+  const my=++SOL,sh=shop(),rows=sel().slice(0,250),seeds=kind==="neutral"?[0,1,2,3,4,5]:[0,1,2],jobs=[];
+  const run=(o,w)=>{const save={};if(w){save[w[0]]=WT[w[0]];WT[w[0]]*=w[1]}try{return summ(crowd(L,rows,Object.assign({crowd:S.crowd},o)).agents)}finally{if(w)WT[w[0]]=save[w[0]]}};
+  if(kind==="neutral")for(const k of seeds){jobs.push(["t",{seed:seedOf(k)}]);jobs.push(["n",{seed:seedOf(k),neutral:true}])}
+  else{for(const k of seeds)jobs.push(["b",{seed:seedOf(k)}]);for(const [w] of SENS)for(const f of [.5,1.5])for(const k of seeds)jobs.push([w+"|"+f,{seed:seedOf(k)},[w,f]])}
+  const res={};let i=0;
+  (function next(){if(my!==SOL||shop()!==sh)return;const t=performance.now();
+    while(i<jobs.length&&performance.now()-t<60){const [key,o,w]=jobs[i++];(res[key]=res[key]||[]).push(run(o,w))}
+    if(i<jobs.length){out.innerHTML=`<p class="fine">Calcul en cours : ${Math.round(100*i/jobs.length)} %…</p>`;setTimeout(next,0);return}
+    out.innerHTML=kind==="neutral"?neutralHTML(res,rows.length):sensHTML(res,rows.length)})()}
+const avg=(a,k)=>mean(a.map(d=>d[k]));
+function neutralHTML(res,n){const T_=res.t,N_=res.n,dif=T_.map((d,i)=>d.stay-N_[i].stay),d=mean(dif),se=sdev(dif)/Math.sqrt(dif.length),dm=avg(T_,"med")-avg(N_,"med");
+  return `<div class="tablewrap"><table><thead><tr><th>${n} personas, ${T_.length} tirages</th><th>Ont envie de rester</th><th>Durée médiane</th><th>Passent en caisse</th></tr></thead><tbody>`+
+    `<tr><td>Avec leurs traits</td><td>${pct(avg(T_,"stay"))}</td><td>${fmt(avg(T_,"med"))}</td><td>${pct(avg(T_,"paid"))}</td></tr>`+
+    `<tr><td>Sans les traits (tous au 50e rang centile)</td><td>${pct(avg(N_,"stay"))}</td><td>${fmt(avg(N_,"med"))}</td><td>${pct(avg(N_,"paid"))}</td></tr></tbody></table></div>`+
+    `<p class="drw">Sur ce plan, les traits changent l'envie de rester de ${d>=0?"+":"−"}${nf(Math.abs(d))} points et la durée médiane de ${dm>=0?"+":"−"}${fmt(Math.abs(dm))}. ${Math.abs(d)>2*se?"<b>Cet écart dépasse le hasard des tirages : les profils pèsent sur le résultat.</b>":"Cet écart reste dans le hasard des tirages : sur ce plan, le résultat vient surtout du plan et des hypothèses, pas des profils."}</p>`+
+    `<p class="fine">Sans les traits, chaque persona garde ses goûts pour chaque présentoir, tirés au hasard ; seuls les 7 traits sont mis au milieu.</p>`}
+function sensHTML(res,n){const b=res.b,B=avg(b,"stay"),Bm=avg(b,"med");
+  const rows=SENS.map(([k,lab])=>{const lo=res[k+"|0.5"],hi=res[k+"|1.5"];return {k,lab,lo:avg(lo,"stay")-B,hi:avg(hi,"stay")-B,mlo:avg(lo,"med")-Bm,mhi:avg(hi,"med")-Bm}});
+  rows.forEach(r=>r.m=Math.max(Math.abs(r.lo),Math.abs(r.hi)));rows.sort((a,c)=>c.m-a.m);
+  const sp=v=>`${v>=0?"+":"−"}${nf(Math.abs(v))}`,sm=v=>`${v>=0?"+":"−"}${fmt(Math.abs(v))}`;
+  return `<p class="drw">Sur ce plan, avec les valeurs de départ, ${pct(B)} des personas ont envie de rester. Voici ce que devient ce chiffre quand un seul poids passe à la moitié ou à une fois et demie sa valeur (${n} personas, 3 tirages).</p>`+
+    `<div class="tablewrap"><table><thead><tr><th>Poids</th><th>À −50 %</th><th>À +50 %</th><th>Durée médiane −50 % / +50 %</th></tr></thead><tbody>`+
+    rows.slice(0,6).map(r=>`<tr><td>${r.lab}</td><td>${sp(r.lo)} points</td><td>${sp(r.hi)} points</td><td>${sm(r.mlo)} / ${sm(r.mhi)}</td></tr>`).join("")+`</tbody></table></div>`+
+    `<p class="fine">Les 6 poids qui bougent le plus le résultat, sur les ${SENS.length} testés. Ce sont eux qu'il faudrait caler en priorité sur des visites réelles. Les autres bougent l'envie de rester de ${nf(rows[6]?rows[6].m:0)} point(s) au plus.</p>`}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function startRun(){if(!runnable())return;S.run=computeRun();S.run.playing=true;clearDots();btns();startDraws(S.run)}
 function finishRun(){const r=S.run;r.simT=r.end;stats(r);r.playing=false;r.done=true;btns();renderDraws()}
@@ -1277,6 +1312,7 @@ $("#b-back").addEventListener("click",()=>{dtok++;S.view="boutique";for(const k 
 // écran « Méthode et limites » (v7.4) : ouvert depuis la barre du haut ou la boutique, « Retour » ramène à l'écran d'avant
 document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b)go(b.dataset.go)});
 $("#b-mback").addEventListener("click",()=>go(S.prev||"accueil"));
+$("#b-neutral").addEventListener("click",()=>solid("neutral"));$("#b-sens").addEventListener("click",()=>solid("sens"));
 $("#b-replay").addEventListener("click",replay);
 $("#v-persona").addEventListener("click",e=>{const b=e.target.closest("[data-dz]");if(b)selectDz(b.dataset.dz)});
 $("#v-persona").addEventListener("keydown",e=>{const b=e.target.closest(".eegrow");if(b&&(e.key==="Enter"||e.key===" ")){e.preventDefault();selectDz(b.dataset.dz)}});
