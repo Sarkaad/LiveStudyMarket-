@@ -1,9 +1,22 @@
 # LiveStudyMarket (LSM)
 
-Simulation de clients réels (Twin-2K-500) qui parcourent un plan de boutique pour prédire l'attrait des espaces, les achats et les files d'attente.
+**Prototype exploratoire** d'une idée : aider à mieux placer et exposer les éléments centraux d'une boutique en la faisant
+parcourir par des personas simulés avant de la construire.
 
-On dépose le plan d'une boutique, des personas issus de vrais profils la parcourent, et on voit qui a envie de rester,
-qui a envie de partir, et au bout de combien de temps.
+On dépose le plan d'une boutique. Des personas construits à partir de profils réels (jeu Twin-2K-500) la parcourent selon un
+comportement simulé, et on compare des dispositions : qui a envie de rester, qui a envie de partir, au bout de combien de temps,
+quels espaces arrêtent les clients, où se forment les files.
+
+## Statut
+
+LSM est un prototype de démonstration, pas un produit ni un outil de prédiction.
+
+- **Réel :** les 2 058 profils et leurs 7 traits, mesurés par questionnaire auprès d'adultes américains (Twin-2K-500).
+- **Simulé :** la façon dont ces profils réagissent à un plan. Chaque poids du modèle est une hypothèse, aucun n'est calé sur des visites réelles.
+- **Illustratif :** les zones du cerveau traduisent les règles du modèle ; elles ne mesurent pas l'activité d'un vrai cerveau.
+- **À quoi il sert :** comparer deux dispositions entre elles et montrer la démarche, pas annoncer un chiffre en magasin.
+
+La page a un écran « Méthode et limites » qui raconte la démarche et ce qu'il faudrait pour valider le modèle.
 
 ## Contenu du dépôt
 
@@ -44,7 +57,9 @@ python LSM_suivi_projet_generateur.py   # crée LSM_suivi_projet.xlsx
 
 Les profils et leurs traits sont réels, mais leur réaction à un plan est un modèle d'hypothèses :
 aucun poids n'est encore calé sur des visites réelles. Les durées servent à comparer des dispositions,
-pas à prédire un chiffre en magasin. La liste complète des failles est dans l'onglet « Failles » du classeur de suivi.
+pas à prédire un chiffre en magasin. Pour valider le modèle, il faudrait le confronter à des trajets réels en magasin
+(jeu VRAI) puis mener une petite étude-pont (trajet + questionnaire de traits). La liste complète des failles est dans
+l'onglet « Failles » du classeur de suivi.
 
 ## Licences
 

@@ -49,6 +49,7 @@ section{display:flex;flex-direction:column;gap:22px}
 .logo{font-size:clamp(46px,11vw,92px);letter-spacing:.06em;line-height:1;margin-top:10px}
 .logo span{font-family:var(--mono);font-size:clamp(12px,2vw,15px);letter-spacing:.04em;color:var(--mute);margin-left:6px}
 .lede{font-size:16px;color:var(--mute)}
+.proto{font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:4px 12px;background:rgba(255,255,255,.55)}
 .ex{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
 .exb{text-align:left;background:none;border:1px solid transparent;border-radius:12px;padding:14px 16px;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-width:0}
 .exb:hover{background:var(--card);border-color:var(--line)}
@@ -190,7 +191,7 @@ details summary{cursor:pointer;font-weight:600}
 <div class="wrap">
   <div class="top">
     <button class="pill" id="home"><b>LSM</b>LiveStudyMarket</button>
-    <span class="by" id="top-right">Profils : Twin-2K-500</span>
+    <span class="by" id="top-right">Prototype · profils Twin-2K-500</span>
   </div>
 
   <section id="v-accueil">
@@ -201,7 +202,8 @@ details summary{cursor:pointer;font-weight:600}
       <div class="sub imp"><label for="i-width">Largeur réelle du bâtiment <input type="number" id="i-width" value="12" min="3" max="44" step="0.5"> m</label><label><input type="checkbox" id="i-meubles" checked> Meubles dessinés → présentoirs</label></div>
       <p id="imp-msg" aria-live="polite"></p>
       <h1 class="logo">LSM<span>.live study market</span></h1>
-      <p class="lede">Dépose le plan d'une boutique. Des profils réels la parcourent, et tu vois qui reste, qui part, et au bout de combien de temps.</p>
+      <p class="proto">Prototype exploratoire</p>
+      <p class="lede">Dépose le plan d'une boutique. Des personas construits à partir de profils réels la parcourent selon un comportement simulé : compare des dispositions, et vois qui reste, qui part, et au bout de combien de temps.</p>
     </div>
     <div class="card" id="crop" hidden>
       <h3>Cadrer le plan avant la lecture</h3>
@@ -856,7 +858,7 @@ function drawShop(cv,o){
 }
 // ---------- Vues ----------
 function go(v){S.view=v;for(const k of ["accueil","boutique","persona"])$("#v-"+k).hidden=k!==v;window.scrollTo(0,0);
-  $("#top-right").textContent=v==="accueil"?"Profils : Twin-2K-500":shop().nom+(shop().edited?" (modifié)":"");
+  $("#top-right").textContent=v==="accueil"?"Prototype · profils Twin-2K-500":shop().nom+(shop().edited?" (modifié)":"");
   if(v==="accueil")renderHome();if(v==="boutique"){const s=shop();if(s.imported&&s.widthM){$("#i-width2").value=s.widthM;$("#i-meubles2").checked=s.meubles}renderShop()}}
 function renderHome(){const box=$("#ex");box.innerHTML="";SHOPS.forEach((s,i)=>{const w=document.createElement("div");w.className="exw";const b=document.createElement("button");b.className="exb";b.dataset.shop=i;
   const h=document.createElement("b");h.textContent=s.nom+(s.edited?" (modifié)":"")+" →";const p=document.createElement("small");p.textContent=s.desc;b.append(h,p);w.appendChild(b);
@@ -921,7 +923,7 @@ function ring(pct,lab,un=" %"){const R=52,C=2*Math.PI*R,v=pct==null?0:pct/100;
 function results(){const r=S.run,el=$("#res");
   if(!r||!r.nDone){el.innerHTML=`<p class="mute">Les résultats du panel s'affichent ici dès que les premiers personas sont sortis.</p>`;return}
   const s=[...r.times].sort((a,b)=>a-b),n=s.length,L=lay();
-  let h=`<div class="resrow">${ring(Math.round(100*(1-r.nLeave/n)),"ont envie de rester")}<div class="facts"><div class="fact"><b>${fmt(s[n>>1])}</b><span>durée médiane de visite</span></div><div class="fact"><b>${fmt(s[n>>2])} à ${fmt(s[(3*n)>>2])}</b><span>durée de la moitié centrale</span></div><div class="fact"><b>${nf(r.sumStops/n)}</b><span>arrêts par visite, sur ${L.ind.nShown-L.ind.inacc} présentoirs</span></div><div class="fact"><b>${n}</b><span>personas sortis sur ${r.agents.length}</span></div><div class="fact"><b>× ${r.devs.length?nf([...r.devs].sort((a,b)=>a-b)[r.devs.length>>1],2):"—"}</b><span>longueur du trajet réel rapportée au plus court chemin entre les mêmes arrêts (médiane)</span></div><div class="fact"><b>${nf(r.blocks.reduce((s,v)=>s+v,0)/n)} s</b><span>bloqué par d'autres clients, en moyenne par visite</span></div><div class="fact"><b>${nf(r.waits.reduce((s,v)=>s+v,0)/n)} s</b><span>d'attente à l'entrée, en moyenne</span></div>${L.ind.nCaisse?`<div class="fact"><b>${Math.round(100*r.nPaid/n)} %</b><span>passent en caisse et achètent (${Math.round(100*r.nIntent/n)} % avaient choisi un article)</span></div><div class="fact"><b>${r.nPaid?nf(r.qSum/r.nPaid):"—"} s</b><span>d'attente moyenne avant la caisse</span></div><div class="fact"><b>${Math.round(100*r.nAband/n)} %</b><span>abandonnent dans la file de la caisse</span></div>`:`<div class="fact"><b>—</b><span>Ce plan n'a pas de caisse : aucun achat n'est compté.</span></div>`}</div></div>`;
+  let h=`<div class="resrow">${ring(Math.round(100*(1-r.nLeave/n)),"ont envie de rester")}<div class="facts"><div class="fact"><b>${fmt(s[n>>1])}</b><span>durée médiane de visite</span></div><div class="fact"><b>${fmt(s[n>>2])} à ${fmt(s[(3*n)>>2])}</b><span>durée de la moitié centrale</span></div><div class="fact"><b>${nf(r.sumStops/n)}</b><span>arrêts par visite, sur ${L.ind.nShown-L.ind.inacc} présentoirs</span></div><div class="fact"><b>${n}</b><span>personas sortis sur ${r.agents.length}</span></div><div class="fact"><b>× ${r.devs.length?nf([...r.devs].sort((a,b)=>a-b)[r.devs.length>>1],2):"—"}</b><span>longueur du trajet parcouru rapportée au plus court chemin entre les mêmes arrêts (médiane)</span></div><div class="fact"><b>${nf(r.blocks.reduce((s,v)=>s+v,0)/n)} s</b><span>bloqué par d'autres clients, en moyenne par visite</span></div><div class="fact"><b>${nf(r.waits.reduce((s,v)=>s+v,0)/n)} s</b><span>d'attente à l'entrée, en moyenne</span></div>${L.ind.nCaisse?`<div class="fact"><b>${Math.round(100*r.nPaid/n)} %</b><span>passent en caisse et achètent (${Math.round(100*r.nIntent/n)} % avaient choisi un article)</span></div><div class="fact"><b>${r.nPaid?nf(r.qSum/r.nPaid):"—"} s</b><span>d'attente moyenne avant la caisse</span></div><div class="fact"><b>${Math.round(100*r.nAband/n)} %</b><span>abandonnent dans la file de la caisse</span></div>`:`<div class="fact"><b>—</b><span>Ce plan n'a pas de caisse : aucun achat n'est compté.</span></div>`}</div></div>`;
   const B=16,bin=30,a=new Array(B).fill(0),b=new Array(B).fill(0);for(let i=0;i<n;i++){const k=Math.min(B-1,Math.floor(r.times[i]/bin));(r.parts[i]?b:a)[k]++}
   const mx=Math.max(1,...a.map((v,i)=>v+b[i])),W=720,H=220,ml=40,mr=10,mt=10,mb=40,bw=(W-ml-mr)/B,Y=v=>mt+(H-mt-mb)*(1-v/mx),tk=Math.max(1,Math.ceil(mx/4/5)*5);
   h+=`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Répartition des durées de visite">`;

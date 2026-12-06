@@ -1,5 +1,8 @@
 # La page LSM (`index.html`)
 
+LSM est un **prototype exploratoire** : les profils sont réels, leur comportement en boutique est simulé à partir d'hypothèses,
+et les zones du cerveau sont illustratives. La page sert à comparer des dispositions et à montrer la démarche (écran « Méthode et limites »).
+
 La page est un seul fichier autonome : styles, script et données sont inclus. Elle tourne entièrement dans le
 navigateur ; aucune image de plan importée ne quitte l'ordinateur. Seules les polices sont chargées depuis Google Fonts.
 Les plans importés ou modifiés sont enregistrés dans le stockage local du navigateur (voir « Sauvegarde des plans »).
