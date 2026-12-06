@@ -108,6 +108,34 @@ table.wt td{vertical-align:middle}
 .pd[data-s="1"],.keys .k1{background:var(--blue);border-color:var(--blue);box-shadow:0 0 0 3px rgba(61,109,242,.2)}
 .pd[data-s="2"],.keys .k2{background:var(--char);border-color:var(--char)}
 .pd[data-s="2x"],.keys .k3{background:var(--red);border-color:var(--red)}
+/* points colorés par la zone du cerveau qui a le plus pesé (v7.3) */
+.dots.zmode .pd[data-z]{background:var(--zc);border-color:var(--zc);box-shadow:none}
+.dots.zmode .pd[data-z][data-s="2x"]{box-shadow:0 0 0 2px var(--red)}
+.keys .zk{border-radius:2px;border:1px solid rgba(12,12,13,.5)}
+.zgrid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:18px;align-items:start}
+@media(max-width:860px){.zgrid{grid-template-columns:minmax(0,1fr)}}
+.zsum{font-size:15px;margin:0}
+.zdot{display:inline-block;width:10px;height:10px;background:var(--c);border:1px solid rgba(12,12,13,.5);margin-right:7px;vertical-align:-1px}
+table.zt td.n{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+table.zt tr.worst td{background:rgba(229,52,43,.07)}
+table.zt tr.sel td{background:rgba(207,224,247,.7)}
+.lk{background:none;border:0;padding:0;color:var(--ink);text-decoration:underline;cursor:pointer;font:inherit;font-size:12px;white-space:nowrap}
+#zmap-note{text-align:center;margin:0}#zmap-note:empty{display:none}
+/* fiche d'un persona : zones cliquables et bande d'activité (v7.3) */
+.zbtns{display:flex;flex-wrap:wrap;gap:6px}
+.zb{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 9px;font-family:var(--mono);font-size:11px;letter-spacing:.04em;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.zb::before{content:"";width:9px;height:9px;background:var(--c);border:1px solid rgba(12,12,13,.5)}
+.zb:hover{border-color:var(--ink)}
+.zb[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+#d-zone h4{margin:0;font-size:16px;display:flex;align-items:center;gap:8px}
+#d-zone p{margin:0;font-size:14px}
+#d-zone dl{margin:0;display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:6px 14px;font-size:14px}
+#d-zone dt{color:var(--mute)}#d-zone dd{margin:0}
+button.zc{background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+button.zc:hover{color:var(--ink)}
+.eeg text{font-family:var(--mono);font-size:10px;fill:var(--mute)}
+.eegrow{cursor:pointer}.eegrow:focus{outline:none}.eegrow:focus-visible .bgr{stroke:var(--blue);stroke-width:2}
+.eegrow .bgr{fill:transparent}.eegrow:hover .bgr{fill:rgba(12,12,13,.04)}.eegrow.sel .bgr{fill:rgba(207,224,247,.8)}
 @media(prefers-reduced-motion:reduce){.pd:hover{transform:none}}
 
 /* Résultats */
@@ -195,6 +223,7 @@ details summary{cursor:pointer;font-weight:600}
       <div class="readout" id="readout" aria-live="off"></div>
     </div>
     <p id="plan-msg" aria-live="polite"></p>
+    <p class="fine" id="zmap-note" aria-live="polite"></p>
     <div class="ctl" id="ent-ask" hidden><button class="btn" id="b-entok">Garder l'entrée proposée</button></div>
     <div class="ctl">
       <button class="btn go" id="b-run">Lancer</button>
@@ -202,6 +231,7 @@ details summary{cursor:pointer;font-weight:600}
       <button class="btn" id="b-stop" disabled>Arrêter</button>
     </div>
     <div class="sub">
+      <label for="o-zmap">Carte du plan <select id="o-zmap"></select></label>
       <label for="o-crowd">Affluence <select id="o-crowd"><option value="0">un client à la fois</option><option value="0.5" selected>moyenne (1 arrivée / 15 s)</option><option value="1">forte (1 arrivée / 5 s)</option></select></label>
       <label><input type="checkbox" id="o-edit"> Modifier le plan</label>
       <button class="btn sm" id="b-restore">Rétablir le plan</button>
@@ -216,12 +246,16 @@ details summary{cursor:pointer;font-weight:600}
       <h3>Personas testés : <span id="n-loaded">250</span></h3>
       <div class="keys"><span><i></i>en attente</span><span><i class="k1"></i>dans la boutique</span><span><i class="k2"></i>a envie de rester</span><span><i class="k3"></i>a envie de partir</span></div>
     </div>
-    <div class="sub" style="justify-content:flex-start"><label for="o-n">Nombre de personas <select id="o-n"><option>10</option><option>25</option><option>50</option><option>100</option><option selected>250</option><option>500</option><option>1000</option><option value="2058">2 058 (tous)</option></select></label><label for="o-pick">Choisis <select id="o-pick"><option value="premiers">dans l'ordre du jeu de données</option><option value="hasard">au hasard</option></select></label></div>
+    <div class="sub" style="justify-content:flex-start"><label for="o-n">Nombre de personas <select id="o-n"><option>10</option><option>25</option><option>50</option><option>100</option><option selected>250</option><option>500</option><option>1000</option><option value="2058">2 058 (tous)</option></select></label><label for="o-pick">Choisis <select id="o-pick"><option value="premiers">dans l'ordre du jeu de données</option><option value="hasard">au hasard</option></select></label><label for="o-dots">Couleur des points <select id="o-dots"><option value="etat">état de la visite</option><option value="zone">zone du cerveau qui a le plus pesé</option></select></label></div>
+    <div class="keys" id="zkeys" hidden></div>
     <div class="dots" id="dots"></div>
     <div class="ctl"><button class="btn" id="b-more"></button></div>
     <p class="fine">Clique un point pour ouvrir la fiche du persona, avec son cerveau en 3D et le détail de sa visite.</p>
     <div class="card"><h3>Résultats du panel</h3><div id="res" style="display:flex;flex-direction:column;gap:14px"></div>
       <p class="fine">Sur le plan : le bleu marque les cases les plus parcourues. Chaque présentoir affiche la part des personas sortis qui s'y sont arrêtés, encadrée en rouge à partir de 50 %.</p></div>
+    <div class="card" id="zcard"><h3>Cerveau du panel</h3>
+      <div class="zgrid"><div class="screen"><div id="p-brain"></div></div><div id="zres" style="display:flex;flex-direction:column;gap:12px"></div></div>
+      <p class="fine">Pour chaque zone : la part du temps de visite où elle est allumée, les points qu'elle ajoute ou retire en moyenne à l'envie de rester, et la part des personas chez qui c'est elle qui a le plus pesé. « Voir sur le plan » colore les cases où elle s'allume. Ce sont des zones simulées à partir des traits et du plan, pas une mesure de l'activité réelle du cerveau.</p></div>
     <details class="card"><summary>Ce qui est mesuré et ce qui est supposé</summary>
       <p>Les 2 058 profils et leurs 7 traits sont réels : ils viennent du jeu Twin-2K-500 (Toubia et coll., 2025, licence CC BY 4.0), des adultes américains.</p>
       <p>Leur réaction à un plan est un modèle d'hypothèses. Aucun poids n'est calé sur des visites réelles : les durées servent à comparer deux dispositions, pas à prédire un chiffre en magasin.</p>
@@ -243,6 +277,8 @@ details summary{cursor:pointer;font-weight:600}
     <div class="pgrid">
       <div class="col">
         <div class="screen"><div id="d-brain"></div></div>
+        <div class="zbtns" id="d-zbtns" role="group" aria-label="Choisir une zone du cerveau"></div>
+        <div class="card" id="d-zone" aria-live="polite"></div>
         <div class="namecard"><h2 id="d-name"></h2><p class="mute" id="d-fiche"></p><p class="fine" id="d-shop"></p></div>
         <div class="card"><h3>Traits mesurés, en rang centile</h3><div id="d-traits" style="display:flex;flex-direction:column;gap:8px"></div></div>
       </div>
@@ -250,6 +286,7 @@ details summary{cursor:pointer;font-weight:600}
         <div class="card"><div class="verdict" id="d-verdict" aria-live="polite"></div></div>
         <div class="screen"><canvas id="d-plan" role="img" aria-label="Trajet du persona dans la boutique"></canvas></div>
         <div class="card"><div id="d-chart"></div></div>
+        <div class="card"><h3>Activité des zones au fil de la visite</h3><div id="d-eeg"></div><p class="fine">Une ligne par zone : la bande est colorée quand la zone est allumée. La dernière ligne suit l'envie de rester. Clique une ligne, une zone du cerveau ou un bouton de zone pour en voir le détail et les cases du trajet où elle s'allume.</p></div>
         <div class="card"><h3>Journal de la visite</h3><ol class="steps" id="d-steps"></ol><p class="fine">À droite : points ajoutés ou retirés à l'envie de rester. Les mêmes valeurs sont reportées sur le cerveau.</p></div>
       </div>
     </div>
@@ -286,6 +323,8 @@ const WT={patience:360,stim:.05,narrow:.3,space:.025,crowd:.16,orient:.012,lost:
   bCou:.25,bNou:.15,bPro:.4,tCai:40,queue:.06,
   kS:1.8,kD:.8,dDecay:.08,dDiff:.12,block:.12,dens:.03,squeeze:.3,impDecomp:6,impView:6,impNou:9,impPro:6,impNarrow:8};
 const NB=[[1,0],[-1,0],[0,1],[0,-1]];
+// Zones du cerveau enregistrées à chaque pas, une par bit (le préfrontal ventromédian, qui porte l'envie de rester, n'a pas de bit)
+const ZB=["occ","tha","amy","hip","nac","ins","tpj","dl"];
 function analyse(g){
   const ent=g.indexOf(T.ENT);if(ent<0)return {err:"Le plan n'a pas d'entrée. Ajoute au moins une case « Entrée »."};
   const walk=i=>isWalk(g[i]);
@@ -362,7 +401,7 @@ function crowd(L,rows,o){
       visited:new Uint8Array(U),stopped:new Uint8Array(U),known:new Uint8Array(U),cnt:{4:0,5:0,6:0,7:0},buy:0,paid:0,abandon:0,queueT:0,caisse:-1,
       c:{per:0,emo:0,mem:0,rew:0,eff:0,soc:0},dec:{stops:0,skip:0,explo:0,total:L.ind.nShown-L.ind.inacc},
       pos:-1,tt:0,ft:0,mode:"idle",target:-1,remain:0,reason:"",E:50,first:50,stops:[],legs:[],moves:0,stuck:0,blockT:0,densSum:0,
-      track:[],trackE:[],frames:i===o.rec?[]:null};
+      track:[],trackE:[],zb:[],lastDec:-99,frames:i===o.rec?[]:null};
     if(gap!==null)tA+=-Math.log(1-rnd())*gap;return a});
   const appeal=(a,u)=>(u.type===T.COU?W.aCou:u.type===T.NOU?W.aNou*(1+1.2*a.X.nouveau):u.type===T.PRO?W.aPro*(1+1.2*a.X.prix):0)*(.35+1.1*hash2(a.pid,u.id))*Math.pow(W.decay,a.cnt[u.type]);
   const mark=(a,u)=>{a.visited[u]=1};
@@ -423,8 +462,11 @@ function crowd(L,rows,o){
         sMem=(L.seeExit[a.pos]?W.orient:-W.lost*(1+1.4*X.risque))-(L.dead[a.pos]?W.dead:0),sEff=-W.fatigue*(.25+fat*fat),
         sSoc=-W.dens*Math.min(6,nb)*(w<=2?1.4:1)*(1+1.4*X.social);
       if(a.mode!=="exit"){const c=a.c;c.per+=sPer*dt;c.emo+=sEmo*dt;c.mem+=sMem*dt;c.eff+=sEff*dt;c.soc+=sSoc*dt;a.E=Math.max(0,Math.min(100,a.E+(sPer+sEmo+sMem+sEff+sSoc)*dt))}
-      a.tt+=dt;a.ft+=dt;heat[a.pos]++;a.track.push(a.pos);a.trackE.push(a.E);
-      if(a.frames)a.frames.push({pos:a.pos,E:a.E,mode:a.mode,stim,narrow,lost:!L.seeExit[a.pos],fat,soc:nb>=2,blocked,decided,t:a.tt,simT});
+      // zones du cerveau allumées à ce pas (bits dans l'ordre de ZB) : simple lecture de l'état, sans effet sur la simulation
+      const zi=a.zb.length;if(decided)a.lastDec=zi;
+      const zb=(stim>.2||zi===0?3:0)|(narrow>0||blocked?4:0)|(L.seeExit[a.pos]?0:8)|(a.mode==="look"||a.mode==="paying"?16:0)|(fat>.7?32:0)|(nb>=2?64:0)|(zi-a.lastDec<=5?128:0);
+      a.tt+=dt;a.ft+=dt;heat[a.pos]++;a.track.push(a.pos);a.trackE.push(a.E);a.zb.push(zb);
+      if(a.frames)a.frames.push({pos:a.pos,E:a.E,mode:a.mode,stim,narrow,lost:!L.seeExit[a.pos],fat,soc:nb>=2,blocked,decided,z:zb,t:a.tt,simT});
       if(a.mode!=="exit"&&a.mode!=="paying"){if(a.E<W.leave){if(a.mode==="pay")a.abandon=1;a.reason="envie";a.mode="exit"}else if(a.mode!=="pay"&&a.tt>a.patience*2.2)leave(a,"temps")}
       if(a.tt>3600){occ[a.pos]--;if(a.mode==="pay")a.abandon=1;a.st=2;a.reason=a.reason||"temps";a.tEnd=simT;active.splice(q,1);done++}}
     // traces : diffusion puis évaporation
@@ -595,6 +637,25 @@ const STEPS=[
   {t:"Délibération",z:["dl"],q:"Où aller ensuite, ou faut-il sortir ?"},
   {t:"Décision",z:["vm"],q:"Rester ou partir."}];
 const ZSTEP={};STEPS.forEach((s,i)=>s.z.forEach(k=>ZSTEP[k]=i+1));
+// Ce que fait chaque zone, ce qui l'allume dans LSM, les traits qui l'amplifient et la catégorie de points qu'elle porte (v7.3).
+// Les règles « quand » sont exactement celles du moteur (bits ZB) ; ce sont des choix de modélisation, pas des mesures.
+const ZINFO={
+  occ:{role:"Traite ce que les yeux voient : formes, couleurs, mouvements.",quand:"des présentoirs pas encore visités sont en vue, et au premier pas dans la boutique",traits:["nouveau"],pts:"per"},
+  tha:{role:"Relais qui trie les informations des sens et les envoie vers le cortex.",quand:"des présentoirs pas encore visités sont en vue, comme le cortex visuel",traits:["nouveau"],pts:"per"},
+  amy:{role:"Repère vite ce qui inquiète ou met mal à l'aise et déclenche une réaction émotionnelle.",quand:"le passage fait 1 m ou moins, ou d'autres clients bloquent le chemin",traits:["nevro"],pts:"emo"},
+  hip:{role:"Forme la mémoire des lieux : la carte mentale qui dit où l'on est et par où sortir.",quand:"la sortie n'est pas visible depuis la case où se trouve le client",traits:["risque"],pts:"mem"},
+  nac:{role:"Anticipe le plaisir : c'est l'envie d'aller voir et de prendre.",quand:"le client s'arrête devant un présentoir ou paie en caisse",traits:["nouveau","prix"],pts:"rew"},
+  ins:{role:"Ressent l'état du corps : effort, inconfort, fatigue.",quand:"le temps passé dépasse 70 % de la patience du client",traits:["impuls","analyse"],pts:"eff"},
+  tpj:{role:"Aide à se situer par rapport aux autres et à deviner ce qu'ils vont faire.",quand:"au moins 2 autres clients sont à moins de 1,25 m",traits:["social"],pts:"soc"},
+  dl:{role:"Planifie et contrôle : choisit où aller et freine les choix trop rapides.",quand:"le client vient de choisir son prochain présentoir, ou de sortir (pendant 3 s)",traits:["impuls"],pts:null},
+  vm:{role:"Rassemble tous ces signaux en une seule valeur : ici, l'envie de rester, de 0 à 100.",quand:"en permanence ; il porte la décision finale de rester ou de partir",traits:[],pts:null}};
+// Une ligne par zone dans le bilan du panel ; le cortex visuel et le thalamus s'allument ensemble et portent les mêmes points
+const ZROWS=[{k:"occ",nom:"Cortex visuel et thalamus",pts:"per"},{k:"amy",pts:"emo"},{k:"hip",pts:"mem"},{k:"nac",pts:"rew"},{k:"ins",pts:"eff"},{k:"tpj",pts:"soc"},{k:"dl",pts:null}];
+const ZART={occ:"le cortex visuel",amy:"l'amygdale",hip:"l'hippocampe",nac:"le noyau accumbens",ins:"l'insula",tpj:"la jonction temporo-pariétale",dl:"le préfrontal dorsolatéral"};
+const zNom=k=>k==="occ"?"Cortex visuel et thalamus":ZONES[k].nom;
+const ZCAT={per:"occ",emo:"amy",mem:"hip",rew:"nac",eff:"ins",soc:"tpj"};
+// zone qui a le plus pesé sur l'envie de rester d'un client, en plus ou en moins
+const domZone=c=>{let b="per",bv=-1;for(const k in ZCAT){const v=Math.abs(c[k]);if(v>bv){bv=v;b=k}}return ZCAT[b]};
 const TL={prix:"Rapport à la dépense (économe)",impuls:"Impatience",nouveau:"Ouverture",social:"Monitorage de soi",risque:"Aversion au risque",analyse:"Besoin de cognition",nevro:"Névrosisme"};
 const LL={age:["18-29 ans","30-49 ans","50-64 ans","65 ans et plus"],reg:["Sud","Ouest","Midwest","Nord-Est","Pacifique"],
   rev:["moins de 30 000 $","30 000-50 000 $","50 000-75 000 $","75 000-100 000 $","100 000 $ et plus"],
@@ -694,11 +755,13 @@ const B3=(()=>{
       for(const it of items){ctx.lineWidth=(it.on?1.2:.8)*dpr;ctx.strokeStyle=it.on?"#ff3b3b":"rgba(255,255,255,.38)";ctx.strokeRect(it.x0,it.y0,it.x1-it.x0,it.y1-it.y0);
         if(it.on){const a=(KEYS.indexOf(it.k)*37%180)*Math.PI/180,dx=Math.cos(a)*W*2,dy=Math.sin(a)*W*2;ctx.strokeStyle="rgba(255,255,255,.13)";ctx.lineWidth=.7*dpr;ctx.beginPath();ctx.moveTo(it.mx-dx,it.my-dy);ctx.lineTo(it.mx+dx,it.my+dy);ctx.stroke()}}
       const fs=(w<380?9:10)*dpr;ctx.font=`500 ${fs}px "IBM Plex Mono",ui-monospace,monospace`;ctx.textBaseline="middle";
+      I.hits=items.map(it=>({k:it.k,x0:it.x0,y0:it.y0,x1:it.x1,y1:it.y1,a:(it.x1-it.x0)*(it.y1-it.y0)}));I.dpr=dpr;
       for(const side of [0,1]){const arr=items.filter(it=>(it.mx>=cx)===!!side).sort((a,b)=>a.my-b.my),n=arr.length;
         arr.forEach((it,i)=>{const y=Hh*(.13+.64*(i+.5)/n),t1=ZSTEP[it.k]+" "+ZONES[it.k].court,t2=I.labels[it.k]||"",tx=side?W-8*dpr:8*dpr;
           ctx.textAlign=side?"right":"left";ctx.fillStyle=it.on?"#ffffff":"rgba(255,255,255,.62)";ctx.fillText(t1,tx,y-(t2?fs*.6:0));
           if(t2){ctx.fillStyle=it.on?ZONES[it.k].c:"rgba(255,255,255,.62)";ctx.fillText(t2,tx,y+fs*.65)}
           const tw=Math.max(ctx.measureText(t1).width,ctx.measureText(t2).width)+5*dpr,lx=side?tx-tw:tx+tw,ex=side?it.x1:it.x0,ey=Math.max(it.y0,Math.min(it.y1,y));
+          I.hits.unshift({k:it.k,x0:Math.min(tx,lx),x1:Math.max(tx,lx),y0:y-fs*1.4,y1:y+fs*1.4,a:0});
           ctx.strokeStyle=it.on?"rgba(255,59,59,.85)":"rgba(255,255,255,.28)";ctx.lineWidth=.8*dpr;ctx.beginPath();ctx.moveTo(lx,y);ctx.lineTo(ex,ey);ctx.stroke()})}
       ctx.font=`${9*dpr}px "IBM Plex Mono",ui-monospace,monospace`;ctx.fillStyle="rgba(255,255,255,.5)";ctx.textAlign="left";
       const deg=v=>((Math.round(v*180/Math.PI)%360)+360)%360;ctx.fillText(`LACET ${deg(I.yaw)}°  TANGAGE ${Math.round(I.pitch*180/Math.PI)}°`,8*dpr,12*dpr);
@@ -707,10 +770,13 @@ const B3=(()=>{
     I.draw=draw;
     I.set=(on,done,labels)=>{I.on=new Set(on);I.done=new Set(done);I.labels=labels||{};I.dirty=true};
     if(I.spin){
-      let px=0,py=0;cv.style.cursor="grab";
-      cv.addEventListener("pointerdown",e=>{I.drag=true;px=e.clientX;py=e.clientY;cv.setPointerCapture(e.pointerId);cv.style.cursor="grabbing"});
-      cv.addEventListener("pointermove",e=>{if(!I.drag)return;I.yaw+=(e.clientX-px)*.01;I.pitch=Math.max(-.9,Math.min(.9,I.pitch+(e.clientY-py)*.01));px=e.clientX;py=e.clientY;I.dirty=true});
-      const up=()=>{if(I.drag){I.drag=false;I.hold=performance.now()+2500;cv.style.cursor="grab"}};
+      let px=0,py=0,mv=0;cv.style.cursor="grab";
+      // clic sur une zone encadrée ou sur sa légende (v7.3) : la plus petite zone sous le pointeur, légendes d'abord
+      const hit=e=>{if(!o.onPick||!I.hits)return null;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*I.dpr,y=(e.clientY-r.top)*I.dpr;let b=null;
+        for(const h of I.hits)if(x>=h.x0&&x<=h.x1&&y>=h.y0&&y<=h.y1&&(!b||h.a<b.a))b=h;return b&&b.k};
+      cv.addEventListener("pointerdown",e=>{I.drag=true;mv=0;px=e.clientX;py=e.clientY;cv.setPointerCapture(e.pointerId);cv.style.cursor="grabbing"});
+      cv.addEventListener("pointermove",e=>{if(!I.drag){cv.style.cursor=hit(e)?"pointer":"grab";return}mv+=Math.abs(e.clientX-px)+Math.abs(e.clientY-py);I.yaw+=(e.clientX-px)*.01;I.pitch=Math.max(-.9,Math.min(.9,I.pitch+(e.clientY-py)*.01));px=e.clientX;py=e.clientY;I.dirty=true});
+      const up=e=>{if(I.drag){I.drag=false;I.hold=performance.now()+2500;cv.style.cursor="grab";if(e.type==="pointerup"&&mv<6){const k=hit(e);if(k)o.onPick(k)}}};
       cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
       if("IntersectionObserver" in window)new IntersectionObserver(en=>{I.vis=en[0].isIntersecting;I.dirty=true}).observe(cv);
     }
@@ -733,7 +799,7 @@ const descP=r=>`${r[1]?"Femme":"Homme"}, ${LL.age[r[2]]}, ${LL.reg[r[3]]}`;
 const sg=v=>(v>=0?"+":"−")+Math.abs(v).toFixed(1).replace(".",",");
 const nf=(v,d=1)=>v.toFixed(d).replace(".",",");
 const SHOPS=PLANS.map((p,i)=>({exIdx:i,nom:p.nom,desc:p.desc,grid:parsePlan(p.rows),grid0:parsePlan(p.rows),w:p.rows[0].length,h:p.rows.length,under:null,edited:false,L:null}));
-const S={view:"accueil",shop:0,crowd:.5,speed:60,loaded:250,pick:"premiers",edit:false,tool:T.COU,run:null,pid:null};
+const S={view:"accueil",shop:0,crowd:.5,speed:60,loaded:250,pick:"premiers",edit:false,tool:T.COU,run:null,pid:null,zmap:"",dz:null};
 const ARR_TXT={0:"UN CLIENT À LA FOIS",0.5:"1 ARRIVÉE / 15 S EN MOYENNE",1:"1 ARRIVÉE / 5 S EN MOYENNE"};
 const shop=()=>SHOPS[S.shop],lay=()=>{const s=shop();setDims(s.w,s.h);return s.L||(s.L=analyse(s.grid))};
 
@@ -749,6 +815,10 @@ function drawShop(cv,o){
   if(sh.under){c.globalAlpha=.34;c.drawImage(sh.under,X(0),Y(0),cs*GW,cs*GH);c.globalAlpha=1}
   if(o.heat){let mx=1;for(let i=0;i<NC;i++)if(i!==L.ent&&o.heat[i]>mx)mx=o.heat[i];
     for(let i=0;i<NC;i++)if(o.heat[i]){c.fillStyle=`rgba(143,180,255,${Math.min(.6,.6*Math.sqrt(o.heat[i]/mx))})`;c.fillRect(X(i%GW),Y((i/GW)|0),cs+.5,cs+.5)}}
+  // carte d'une zone du cerveau (v7.3) : part des passages où la zone est allumée, atténuée là où peu de clients passent
+  if(o.zmap){const {b,zc,heat,col}=o.zmap,rr=parseInt(col.slice(1,3),16),gg=parseInt(col.slice(3,5),16),bb=parseInt(col.slice(5,7),16);let mx=1;
+    for(let i=0;i<NC;i++)if(i!==L.ent&&heat[i]>mx)mx=heat[i];const need=Math.max(3,.03*mx);
+    for(let i=0;i<NC;i++){const h=heat[i],v=h?zc[b*NC+i]/h:0;if(!v)continue;c.fillStyle=`rgba(${rr},${gg},${bb},${(.85*v*Math.min(1,h/need)).toFixed(3)})`;c.fillRect(X(i%GW),Y((i/GW)|0),cs+.5,cs+.5)}}
   c.fillStyle="rgba(3,5,12,.62)";for(let i=0;i<NC;i++)if(g[i]===T.MUR)c.fillRect(X(i%GW),Y((i/GW)|0),cs+.5,cs+.5);
   // sol non relié à l'entrée : teinté et hachuré en rouge (correctif C)
   if(!L.err&&L.ind.nOrph){c.save();c.fillStyle="rgba(255,59,59,.16)";c.strokeStyle="rgba(255,59,59,.55)";c.lineWidth=dpr;c.beginPath();
@@ -778,6 +848,7 @@ function drawShop(cv,o){
     for(const a of o.agents){if(a.trail.length>1){c.strokeStyle=a.low?"rgba(255,122,74,.4)":"rgba(200,215,255,.34)";c.lineWidth=dpr;c.beginPath();a.trail.forEach((p,i)=>{i?c.lineTo(X(p[0]),Y(p[1])):c.moveTo(X(p[0]),Y(p[1]))});c.stroke()}}
     c.save();c.shadowBlur=7*dpr;for(const a of o.agents){c.shadowColor=a.low?"#ff7a4a":"#9db8ff";c.fillStyle=a.low?"#ff8a5c":"#ffffff";c.beginPath();c.arc(X(a.x),Y(a.y),Math.max(1.6*dpr,cs*.16),0,7);c.fill()}c.restore()}
   if(o.path){const F=o.path.frames,n=Math.min(F.length,o.path.upto??F.length);if(n){
+    if(o.path.zb>=0&&o.path.zcol){const m=1<<o.path.zb,done=new Set();c.fillStyle=o.path.zcol;c.globalAlpha=.55;for(let i=0;i<n;i++){const p=F[i].pos;if(!(F[i].z&m)||done.has(p))continue;done.add(p);c.fillRect(X(p%GW),Y((p/GW)|0),cs+.5,cs+.5)}c.globalAlpha=1}
     c.save();c.shadowColor="#9db8ff";c.shadowBlur=6*dpr;c.strokeStyle="rgba(255,255,255,.9)";c.lineWidth=1.4*dpr;c.lineJoin="round";c.beginPath();
     for(let i=0;i<n;i++){const p=F[i].pos,x=X(p%GW+.5),y=Y(((p/GW)|0)+.5);i?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();c.restore();
     c.strokeStyle="#ff3b3b";c.lineWidth=1.2*dpr;for(const s of o.path.stops){if(s.t>F[n-1].t)break;const x=X(s.pos%GW+.5),y=Y(((s.pos/GW)|0)+.5),r=cs*.3;if(s.buy){c.fillStyle="#ff3b3b";c.fillRect(x-r,y-r,2*r,2*r)}else c.strokeRect(x-r,y-r,2*r,2*r)}
@@ -818,21 +889,28 @@ function renderDots(){const box=$("#dots");if(dotEls.length!==S.loaded||S.dotsPi
 // on ne lance que si le plan est lisible, l'entrée confirmée et au moins un présentoir accessible (correctifs B et C)
 const runnable=()=>{const L=lay();return !L.err&&!shop().entPending&&L.ind.nShown-L.ind.inacc>0};
 function btns(){const r=S.run;$("#b-run").textContent=r&&!r.done&&!r.playing&&r.simT>0?"Reprendre":r&&r.done?"Relancer":"Lancer";$("#b-run").disabled=!runnable()||!!(r&&r.playing);$("#b-stop").disabled=!(r&&r.playing)}
-function resetRun(){S.run=null;dotEls.forEach(b=>b.dataset.s="0");btns();drawMain();readout();results()}
-function computeRun(){const L=lay(),C=crowd(L,sel(),{crowd:S.crowd}),agents=C.agents.map(a=>({i:a.i,pid:a.pid,t0:a.t0,R:a.R,track:a.track,E:a.trackE,st:0,jx:(hash2(a.pid,1)-.5)*.16,jy:(hash2(a.pid,2)-.5)*.16}));
-  return {agents,simT:0,playing:false,done:false,end:C.end+1,heat:new Uint32Array(NC),stop:new Uint32Array(Math.max(1,L.U)),nDone:0,nLeave:0,nIn:0,sumStops:0,times:[],parts:[],devs:[],blocks:[],waits:[],nIntent:0,nPaid:0,nAband:0,qSum:0,paidAt:{}}}
-function startRun(){if(!runnable())return;S.run=computeRun();S.run.playing=true;dotEls.forEach(b=>b.dataset.s="0");btns()}
+const clearDots=()=>dotEls.forEach(b=>{b.dataset.s="0";delete b.dataset.z});
+function resetRun(){S.run=null;clearDots();btns();drawMain();readout();results()}
+function computeRun(){const L=lay(),C=crowd(L,sel(),{crowd:S.crowd}),agents=C.agents.map(a=>({i:a.i,pid:a.pid,t0:a.t0,R:a.R,track:a.track,zb:a.zb,E:a.trackE,st:0,jx:(hash2(a.pid,1)-.5)*.16,jy:(hash2(a.pid,2)-.5)*.16}));
+  return {agents,simT:0,playing:false,done:false,end:C.end+1,heat:new Uint32Array(NC),stop:new Uint32Array(Math.max(1,L.U)),nDone:0,nLeave:0,nIn:0,sumStops:0,times:[],parts:[],devs:[],blocks:[],waits:[],nIntent:0,nPaid:0,nAband:0,qSum:0,paidAt:{},
+    zc:new Uint32Array(ZB.length*NC),zon:new Float64Array(ZB.length),zsteps:0,zsum:{per:0,emo:0,mem:0,rew:0,eff:0,soc:0},zdom:{},dskip:0,dexplo:0,Esum:0,firstSum:0,densSum:0}}
+function startRun(){if(!runnable())return;S.run=computeRun();S.run.playing=true;clearDots();btns()}
 function finishRun(){const r=S.run;r.simT=r.end;stats(r);r.playing=false;r.done=true;btns()}
 function stats(r){let nIn=0;
   for(const a of r.agents){if(a.st===2)continue;if(r.simT<a.t0)break;const st=r.simT>=a.t0+a.R.time?2:1;if(st===1)nIn++;
     if(st!==a.st){a.st=st;const el=dotEls[a.i];if(el)el.dataset.s=st===2&&a.R.part?"2x":String(st);
-      if(st===2){r.nDone++;if(a.R.part)r.nLeave++;r.sumStops+=a.R.dec.stops;r.times.push(a.R.time);if(a.R.short>0)r.devs.push(a.R.dist/a.R.short);r.blocks.push(a.R.blockT);r.waits.push(a.R.wait);if(a.R.buy)r.nIntent++;if(a.R.abandon)r.nAband++;if(a.R.paid){r.nPaid++;r.qSum+=a.R.queueT;r.paidAt[a.R.caisse]=(r.paidAt[a.R.caisse]||0)+1};r.parts.push(a.R.part?1:0);for(const p of a.track)r.heat[p]++;for(let u=0;u<a.R.stopped.length;u++)if(a.R.stopped[u])r.stop[u]++}}}
+      if(st===2){r.nDone++;if(a.R.part)r.nLeave++;r.sumStops+=a.R.dec.stops;r.times.push(a.R.time);if(a.R.short>0)r.devs.push(a.R.dist/a.R.short);r.blocks.push(a.R.blockT);r.waits.push(a.R.wait);if(a.R.buy)r.nIntent++;if(a.R.abandon)r.nAband++;if(a.R.paid){r.nPaid++;r.qSum+=a.R.queueT;r.paidAt[a.R.caisse]=(r.paidAt[a.R.caisse]||0)+1};r.parts.push(a.R.part?1:0);for(const p of a.track)r.heat[p]++;for(let u=0;u<a.R.stopped.length;u++)if(a.R.stopped[u])r.stop[u]++;
+        // zones du cerveau : cases où chacune s'est allumée, points par catégorie, zone qui a le plus pesé
+        const tr=a.track,zb=a.zb;for(let k=0;k<tr.length;k++){const z=zb[k];if(!z)continue;const p=tr[k];for(let b=0;b<8;b++)if(z&(1<<b)){r.zc[b*NC+p]++;r.zon[b]++}}
+        r.zsteps+=tr.length;for(const k in r.zsum)r.zsum[k]+=a.R.c[k];const dz=domZone(a.R.c);r.zdom[dz]=(r.zdom[dz]||0)+1;
+        r.dskip+=a.R.dec.skip;r.dexplo+=a.R.dec.explo;r.Esum+=a.R.E;r.firstSum+=a.R.first;r.densSum+=a.R.dens;
+        if(el){el.dataset.z=dz;el.style.setProperty("--zc",ZONES[dz].c)}}}}
   r.nIn=nIn}
 function agentsAt(r,simT,excl){const out=[];for(const a of r.agents){if(simT<a.t0)break;if(a.i===excl||simT>=a.t0+a.R.time)continue;const f=(simT-a.t0)/.5,i0=Math.min(a.track.length-1,Math.floor(f)),i1=Math.min(a.track.length-1,i0+1),k=f-Math.floor(f);
     const P=i=>[a.track[i]%GW+.5+a.jx,((a.track[i]/GW)|0)+.5+a.jy],p0=P(i0),p1=P(i1),trail=[];for(let q=Math.max(0,i0-14);q<=i0;q+=2)trail.push(P(q));
     const x=p0[0]+(p1[0]-p0[0])*k,y=p0[1]+(p1[1]-p0[1])*k;trail.push([x,y]);out.push({x,y,low:a.E[i0]<WT.partE,trail})}return out}
 const agentsNow=r=>agentsAt(r,r.simT,-1);
-function drawMain(){const r=S.run;drawShop(cvP,r?{agents:r.playing||!r.done?agentsNow(r):null,heat:r.nDone?r.heat:null,stat:r.nDone?{n:r.nDone,stop:r.stop,paid:r.paidAt}:null}:{})}
+function drawMain(){const r=S.run,zm=r&&r.nDone&&S.zmap?{b:ZB.indexOf(S.zmap),zc:r.zc,heat:r.heat,col:ZONES[S.zmap].c}:null;drawShop(cvP,r?{agents:r.playing||!r.done?agentsNow(r):null,heat:r.nDone&&!zm?r.heat:null,zmap:zm,stat:r.nDone?{n:r.nDone,stop:r.stop,paid:r.paidAt}:null}:{})}
 const clock=s=>{const m=Math.floor(s/60);return String(m).padStart(2,"0")+":"+String(Math.floor(s-m*60)).padStart(2,"0")};
 function readout(){const r=S.run,el=$("#readout");
   if(!r){el.innerHTML=`<span>EN ATTENTE</span><span>${S.loaded} PERSONAS PRÊTS</span><span>${ARR_TXT[S.crowd]}</span>`;return}
@@ -853,7 +931,39 @@ function results(){const r=S.run,el=$("#res");
     if(b[i])h+=`<rect x="${x}" y="${y0-h1-h2-(a[i]?2:0)}" width="${w}" height="${h2}" fill="var(--red)"><title>${lab} : ${b[i]} personas qui ont envie de partir</title></rect>`;
     if(i%2===0&&i<14)h+=`<text x="${ml+i*bw}" y="${H-mb+15}" text-anchor="middle">${i*bin/60} min</text>`}
   h+=`<text x="${ml+B*bw}" y="${H-mb+15}" text-anchor="end">8 min et +</text><rect x="${ml}" y="${H-12}" width="10" height="10" fill="var(--char)"/><text x="${ml+16}" y="${H-3}">ont envie de rester</text><rect x="${ml+170}" y="${H-12}" width="10" height="10" fill="var(--red)"/><text x="${ml+186}" y="${H-3}">ont envie de partir</text><text x="${W-mr}" y="${H-3}" text-anchor="end">personas par tranche de 30 s</text></svg>`;
-  el.innerHTML=h}
+  el.innerHTML=h;zresults()}
+// ---------- Cerveau du panel (v7.3) ----------
+let PBR=null;
+const traitsTxt=k=>ZINFO[k].traits.map(t=>TL[t].toLowerCase()).join(", ");
+function zmapNote(){const k=S.zmap,el=$("#zmap-note");if(!k){el.textContent="";return}
+  el.textContent=`Carte « ${zNom(k)} » : plus une case est colorée, plus la zone s'allume souvent chez les clients qui y passent. Elle s'allume quand ${ZINFO[k].quand}.${S.run&&S.run.nDone?"":" Lance la simulation pour la voir."}`}
+function setZmap(k){S.zmap=k||"";$("#o-zmap").value=S.zmap;zmapNote();drawMain();zresults()}
+function zcause(cat,r,L,n){const I=L.ind;
+  if(cat==="per")return `${I.visEnt} présentoir${I.visEnt>1?"s":""} sur ${I.nShown} ${I.visEnt>1?"sont visibles":"est visible"} depuis l'entrée.`;
+  if(cat==="emo")return `${Math.round(100*I.pNarrow)} % du sol est en passages de 50 cm, et chaque client est bloqué ${nf(r.blocks.reduce((s,v)=>s+v,0)/n)} s en moyenne par d'autres clients.`;
+  if(cat==="mem")return `La sortie est hors de vue ${Math.round(100*r.zon[3]/Math.max(1,r.zsteps))} % du temps, et le plan compte ${I.nDead} case${I.nDead>1?"s":""} en cul-de-sac.`;
+  if(cat==="rew")return `${nf(r.sumStops/n)} arrêts par visite, sur ${I.nShown-I.inacc} présentoirs.`;
+  if(cat==="eff"){const nr=L.units.filter(u=>u.type===T.REP&&u.ok).length,s=[...r.times].sort((a,b)=>a-b);return `La visite médiane dure ${fmt(s[s.length>>1])} ; le plan a ${nr||"aucun"} coin${nr>1?"s":""} repos.`}
+  return S.crowd===0?"Un client à la fois : personne ne gêne.":`En moyenne ${nf(r.densSum/n)} autres clients à moins de 1,25 m.`}
+function zresults(){const r=S.run,el=$("#zres");
+  if(!r||!r.nDone){el.innerHTML=`<p class="mute">Le bilan des zones s'affiche dès que les premiers personas sont sortis.</p>`;if(PBR)PBR.set([],[],{});zmapNote();return}
+  const n=r.nDone,L=lay(),pm=k=>r.zsum[k]/n;let worst=null,best=null;
+  for(const z of ZROWS){if(!z.pts)continue;const v=pm(z.pts);if(v<0&&(!worst||v<pm(worst.pts)))worst=z;if(v>0&&(!best||v>pm(best.pts)))best=z}
+  let h="";
+  if(worst){const b=ZB.indexOf(worst.k);let mi=-1,mv=0;for(let i=0;i<NC;i++){const v=r.zc[b*NC+i];if(v>mv){mv=v;mi=i}}
+    h+=`<p class="zsum">Sur ce plan, c'est <b>${ZART[worst.k]}</b> qui coûte le plus : <b>${sg(pm(worst.pts))}</b> points d'envie de rester en moyenne. ${zcause(worst.pts,r,L,n)}${mi>=0?` Cette zone s'allume le plus souvent autour du point (${nf((mi%GW+.5)*CELL)} m ; ${nf((((mi/GW)|0)+.5)*CELL)} m) du plan.`:""} <button class="lk" data-zmap="${worst.k}">Voir sur le plan</button></p>`}
+  else h+=`<p class="zsum">Sur ce plan, aucune zone ne fait perdre de points en moyenne.</p>`;
+  if(best)h+=`<p class="fine" style="margin:0">Ce qui retient le plus : ${zNom(best.k).toLowerCase()} (${sg(pm(best.pts))} points en moyenne). ${zcause(best.pts,r,L,n)}</p>`;
+  h+=`<div class="tablewrap"><table class="zt"><thead><tr><th>Zone</th><th>Allumée</th><th>Points</th><th>Pèse le plus</th><th></th></tr></thead><tbody>`;
+  for(const z of ZROWS){const on=100*r.zon[ZB.indexOf(z.k)]/Math.max(1,r.zsteps),dm=z.pts?100*(r.zdom[z.k]||0)/n:null;
+    h+=`<tr class="${worst&&z.k===worst.k?"worst":""}${S.zmap===z.k?" sel":""}"><td><span class="zdot" style="--c:${ZONES[z.k].c}"></span>${zNom(z.k)}</td><td class="n">${Math.round(on)} %</td><td class="n">${z.pts?sg(pm(z.pts)):"—"}</td><td class="n">${dm==null?"—":Math.round(dm)+" %"}</td><td><button class="lk" data-zmap="${z.k}">${S.zmap===z.k?"Affichée":"Voir sur le plan"}</button></td></tr>`}
+  h+=`</tbody></table></div>`;
+  h+=`<p class="fine" style="margin:0"><b>Préfrontal dorsolatéral :</b> ${nf(r.sumStops/n)} arrêts, ${nf(r.dskip/n)} présentoirs vus mais ignorés et ${nf(r.dexplo/n)} explorations par visite. <b>Préfrontal ventromédian :</b> envie de rester moyenne de ${Math.round(r.Esum/n)} à la sortie, pour une première impression de ${Math.round(r.firstSum/n)}.</p>`;
+  el.innerHTML=h;
+  if(!PBR)PBR=B3.mount($("#p-brain"),{spin:true,onPick:k=>setZmap(k==="tha"?"occ":k==="vm"?"":k)});
+  const lab={vm:String(Math.round(r.Esum/n)),dl:nf(r.sumStops/n)+" arrêts"};for(const k in ZCAT)lab[ZCAT[k]]=sg(pm(k));lab.tha=lab.occ;
+  const sel_=S.zmap?(S.zmap==="occ"?["occ","tha"]:[S.zmap]):worst?(worst.k==="occ"?["occ","tha"]:[worst.k]):["vm"];
+  PBR.set(sel_,Object.keys(ZONES).filter(k=>!sel_.includes(k)),lab);zmapNote()}
 let lastT=0,fc=0;
 (function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,(t-lastT)/1000)||0;lastT=t;const r=S.run;if(S.view!=="boutique"||!r||!r.playing)return;
   r.simT=(S.speed&&!reducedM)?Math.min(r.end,r.simT+dt*S.speed):r.end;stats(r);
@@ -879,14 +989,46 @@ function chartE(R,upto){const F=R.frames,W=720,H=210,ml=36,mr=12,mt=12,mb=40,tma
   const n=Math.min(F.length,upto??F.length);let d="";for(let i=0;i<n;i+=2)d+=(i?"L":"M")+X(F[i].t).toFixed(1)+" "+Y(F[i].E).toFixed(1);s+=`<path class="curve" d="${d}"/>`;
   for(const st of R.stops){if(n&&st.t>F[n-1].t)break;const f=F[Math.min(F.length-1,Math.round(st.t/.5))];s+=`<rect class="stopm" x="${X(st.t)-4}" y="${Y(f.E)-4}" width="8" height="8"><title>Arrêt à ${fmt(st.t)}</title></rect>`}
   s+=`<text x="${(ml+W-mr)/2}" y="${H-2}" text-anchor="middle">Envie de rester (0 à 100) · carrés rouges : arrêts devant un présentoir</text>`;$("#d-chart").innerHTML=s+"</svg>"}
-function zonesAt(F,i){const f=F[i],on=[];if(f.stim>.2||i===0)on.push("occ","tha");if(f.narrow>0||f.blocked)on.push("amy");if(f.lost)on.push("hip");if(f.mode==="look"||f.mode==="paying")on.push("nac");if(f.fat>.7)on.push("ins");if(f.soc)on.push("tpj");for(let k=i;k>=0&&k>i-6;k--)if(F[k].decided){on.push("dl");break}return on}
+// zones allumées à un pas du trajet : lues dans les bits enregistrés par le moteur (voir ZB)
+const zonesOf=z=>ZB.filter((k,b)=>z&(1<<b));
+function zonesAt(F,i){return zonesOf(F[i].z)}
 function fillSteps(J,on){$("#d-steps").innerHTML=STEPS.map((s,i)=>{const j=J?J[i]:null,p=!j?"":j.na?"—":j.total!==undefined?j.total:sg(j.pts),cl=!j||j.na?"":j.total!==undefined?"tot":j.pts<0?"neg":"pos";
-  return `<li class="step${on&&s.z.some(z=>on.includes(z))?" now":""}"><span class="num">${i+1}</span><div><div class="st">${s.t}<span class="zc" style="--c:${ZONES[s.z[0]].c}">${s.z.map(z=>ZONES[z].nom).join(" · ")}</span></div><div class="sd">${j?j.d:s.q}</div></div><span class="pts ${cl}">${p}</span></li>`}).join("")}
+  return `<li class="step${on&&s.z.some(z=>on.includes(z))?" now":""}"><span class="num">${i+1}</span><div><div class="st">${s.t}<button class="zc" data-dz="${s.z[0]}" style="--c:${ZONES[s.z[0]].c}">${s.z.map(z=>ZONES[z].nom).join(" · ")}</button></div><div class="sd">${j?j.d:s.q}</div></div><span class="pts ${cl}">${p}</span></li>`}).join("")}
 function verdict(R,live){const el=$("#d-verdict");
   if(live){el.innerHTML=`${ring(Math.round(live.E),"envie de rester","")}<div><div class="vt">Visite en cours</div><p>${fmt(live.t)} dans la boutique.</p></div>`;return}
   el.innerHTML=`${ring(Math.round(R.E),"envie de rester","")}<div><div class="vt ${R.part?"neg":""}">${R.part?"A envie de partir":"A envie de rester"}</div><p>${R.part?"Il repart au bout de":"Il reste environ"} <b>${fmt(R.time)}</b>. ${WHY[R.reason]} ${R.dec.stops} arrêt${R.dec.stops>1?"s":""} sur ${R.dec.total} présentoirs. ${R.paid?"<b>Achète.</b>":"<b>N'achète pas.</b>"}</p></div>`}
-function finalDetail(){dtok++;const R=DCUR,L=lay(),c=R.c;drawShop($("#d-plan"),{path:{frames:R.frames,stops:R.stops}});verdict(R);chartE(R);fillSteps(journal(R,L));
-  BR.set(["vm"],Object.keys(ZONES).filter(k=>k!=="vm"),{occ:sg(c.per),tha:sg(c.per),amy:sg(c.emo),hip:sg(c.mem),nac:sg(c.rew),ins:sg(c.eff),tpj:sg(c.soc),vm:String(Math.round(R.E))})}
+function finalDetail(){dtok++;const R=DCUR,L=lay(),c=R.c,k=S.dz,b=k?ZB.indexOf(k):-1;
+  drawShop($("#d-plan"),{path:{frames:R.frames,stops:R.stops,zb:b,zcol:k?ZONES[k].c:null}});verdict(R);chartE(R);eeg(R);fillSteps(journal(R,L),k?[k]:null);
+  const on=k?(k==="occ"||k==="tha"?["occ","tha"]:[k]):["vm"];
+  BR.set(on,Object.keys(ZONES).filter(z=>!on.includes(z)),{occ:sg(c.per),tha:sg(c.per),amy:sg(c.emo),hip:sg(c.mem),nac:sg(c.rew),ins:sg(c.eff),tpj:sg(c.soc),dl:R.frames.filter(f=>f.decided).length+" choix",vm:String(Math.round(R.E))});
+  zoneCard(R)}
+// ---------- Zones de la fiche (v7.3) : détail d'une zone et bande d'activité ----------
+const EEGK=[...ZB,"vm"];
+function selectDz(k){S.dz=S.dz===k?null:k;if(S.view==="persona"&&DCUR)finalDetail()}
+function zoneCard(R){const k=S.dz,el=$("#d-zone");
+  $("#d-zbtns").innerHTML=Object.keys(ZONES).map(z=>`<button class="zb" data-dz="${z}" style="--c:${ZONES[z].c}" aria-pressed="${z===k}">${ZONES[z].court}</button>`).join("");
+  if(!k){el.innerHTML=`<p class="fine" style="margin:0">Clique une zone du cerveau, sa légende ou un bouton ci-dessus pour savoir ce qu'elle fait, ce qui l'a allumée pendant cette visite et où.</p>`;return}
+  const Z=ZINFO[k],F=R.frames,t=traitsOf(ROWS.get(S.pid)),b=ZB.indexOf(k);let n=0,first=-1;
+  if(b>=0)for(let i=0;i<F.length;i++)if(F[i].z&(1<<b)){n++;if(first<0)first=i}
+  const tr=Z.traits.length?Z.traits.map(x=>`${TL[x]} (rang ${t[x]==null?"non mesuré":t[x]} sur 100 chez ce persona)`).join(" ; "):"aucun : elle additionne les signaux des autres zones";
+  let visite;
+  if(k==="vm")visite=`L'envie de rester part de 50, passe à ${Math.round(R.first)} au premier pas et finit à ${Math.round(R.E)}. ${R.part?"Sous 40 : le persona a envie de partir.":"Au-dessus de 40 : le persona a envie de rester."}`;
+  else{const p=Math.round(100*n/Math.max(1,F.length));visite=`Allumée ${p} % du temps (${fmt(n*.5)})${first>=0?`, pour la première fois à ${fmt(F[first].t)}`:""}.`;
+    if(Z.pts)visite+=` Effet sur l'envie de rester : <b>${sg(R.c[Z.pts])}</b> points${k==="occ"||k==="tha"?", partagés avec "+(k==="occ"?"le thalamus":"le cortex visuel"):""}.`;
+    else visite+=` ${F.filter(f=>f.decided).length} choix de destination pendant la visite : ${R.dec.stops} arrêts, ${R.dec.skip} présentoirs ignorés, ${R.dec.explo} explorations.`}
+  el.innerHTML=`<h4><span class="zdot" style="--c:${ZONES[k].c}"></span>${ZONES[k].nom}</h4><p class="fine">Étape ${ZSTEP[k]} : ${STEPS[ZSTEP[k]-1].t.toLowerCase()}</p>
+    <p>${Z.role}</p><dl><dt>Dans LSM</dt><dd>Elle s'allume quand ${Z.quand}.</dd><dt>Trait qui l'amplifie</dt><dd>${tr}</dd><dt>Pendant cette visite</dt><dd>${visite}</dd></dl>
+    ${b>=0&&n?`<p class="fine">Sur le trajet, les cases colorées montrent où elle s'est allumée.</p>`:""}<div><button class="btn sm" data-dz="${k}">Fermer le détail</button></div>`}
+function eeg(R,upto){const F=R.frames,W=720,rh=17,ml=86,mr=12,mt=4,mb=26,H=mt+EEGK.length*rh+mb,tmax=Math.max(60,Math.ceil(R.time/60)*60),X=t=>ml+(W-ml-mr)*t/tmax,n=Math.min(F.length,upto??F.length);
+  let s=`<svg class="chart eeg" viewBox="0 0 ${W} ${H}" role="group" aria-label="Activité des zones du cerveau au fil de la visite">`;
+  EEGK.forEach((k,r)=>{const y=mt+r*rh,b=ZB.indexOf(k),c=k==="vm"?"#1d1e21":ZONES[k].c;
+    s+=`<g class="eegrow${S.dz===k?" sel":""}" data-dz="${k}" tabindex="0" role="button" aria-label="${ZONES[k].nom}" aria-pressed="${S.dz===k}"><rect class="bgr" x="0" y="${y}" width="${W}" height="${rh}"/><text x="${ml-8}" y="${y+rh/2+3.5}" text-anchor="end">${ZONES[k].court}</text><line x1="${ml}" x2="${W-mr}" y1="${y+rh-.5}" y2="${y+rh-.5}" stroke="var(--line)"/>`;
+    if(b>=0){let st=-1;for(let i=0;i<=n;i++){const on=i<n&&(F[i].z&(1<<b));if(on&&st<0)st=i;else if(!on&&st>=0){const x0=X(F[st].t-.5),x1=X(F[i-1].t);s+=`<rect x="${x0.toFixed(1)}" y="${y+3}" width="${Math.max(1,x1-x0).toFixed(1)}" height="${rh-6}" fill="${c}" stroke="rgba(12,12,13,.35)" stroke-width=".5"/>`;st=-1}}}
+    else{let d="";for(let i=0;i<n;i+=2)d+=(i?"L":"M")+X(F[i].t).toFixed(1)+" "+(y+rh-2-(rh-4)*F[i].E/100).toFixed(1);if(d)s+=`<path d="${d}" fill="none" stroke="${c}" stroke-width="1.2"/>`}
+    s+=`</g>`});
+  const yb=mt+EEGK.length*rh,step=tmax>600?120:60;for(let m=0;m<=tmax;m+=step)s+=`<text x="${X(m)}" y="${yb+16}" text-anchor="${m===tmax?"end":m?"middle":"start"}">${m/60} min</text>`;
+  if(upto!=null&&n)s+=`<line x1="${X(F[n-1].t)}" x2="${X(F[n-1].t)}" y1="${mt}" y2="${yb}" stroke="#e5342b" stroke-width="1"/>`;
+  $("#d-eeg").innerHTML=s+"</svg>"}
 function openPersona(pid){const L=lay();if(L.err){$("#plan-msg").textContent=L.err;return}
   if(!S.run)S.run=computeRun();if(!S.run.done)finishRun();
   const idx=sel().findIndex(r=>r[0]===pid);if(idx<0)return;
@@ -895,11 +1037,11 @@ function openPersona(pid){const L=lay();if(L.err){$("#plan-msg").textContent=L.e
   $("#d-name").textContent=nomP(pid);$("#d-fiche").textContent=`${r[1]?"Femme":"Homme"}, ${LL.age[r[2]]}, région ${LL.reg[r[3]]}, ${LL.emp[r[5]]}, revenu du foyer ${LL.rev[r[6]]}.`;
   $("#d-shop").textContent="Boutique : "+shop().nom+(shop().edited?" (modifié)":"")+" · affluence : "+ARR_TXT[S.crowd].toLowerCase();
   $("#d-traits").innerHTML=TRAITS.map(k=>`<div class="tr"><span>${TL[k]}</span><div class="tb"><i style="width:${t[k]==null?0:t[k]}%"></i></div><output>${t[k]==null?"n. m.":t[k]}</output></div>`).join("");
-  if(!BR)BR=B3.mount($("#d-brain"),{spin:true});finalDetail()}
+  if(!BR)BR=B3.mount($("#d-brain"),{spin:true,onPick:selectDz});finalDetail()}
 function replay(){const my=++dtok,R=DCUR,F=R.frames;if(reducedM){dtok--;finalDetail();return}const seen=new Set();let i=0;fillSteps(null,[]);
   (function tick(){if(my!==dtok)return;if(i>=F.length){dtok--;finalDetail();return}
     const on=zonesAt(F,i);on.forEach(k=>seen.add(k));BR.set(on,[...seen].filter(k=>!on.includes(k)),{});
-    drawShop($("#d-plan"),{path:{frames:F,stops:R.stops,upto:i+1},agents:S.run?agentsAt(S.run,F[i].simT,R.idx):null});verdict(null,F[i]);if(i%6===0){chartE(R,i+1);fillSteps(null,on)}i+=3;setTimeout(tick,33)})()}
+    drawShop($("#d-plan"),{path:{frames:F,stops:R.stops,upto:i+1},agents:S.run?agentsAt(S.run,F[i].simT,R.idx):null});verdict(null,F[i]);if(i%6===0){chartE(R,i+1);eeg(R,i+1);fillSteps(null,on)}i+=3;setTimeout(tick,33)})()}
 // ---------- Import d'une image de plan ----------
 function importFile(file){const msg=$("#imp-msg");if(!file)return;
   if(/\.json$/i.test(file.name)||file.type==="application/json"){importJSON(file);return}
@@ -1043,8 +1185,15 @@ $("#b-restore").addEventListener("click",()=>{const s=shop();s.grid=Uint8Array.f
 $("#b-more").addEventListener("click",()=>{S.loaded=Math.min(DATA.personnes.length,S.loaded+250);renderDots();resetRun()});
 $("#o-n").addEventListener("change",e=>{S.loaded=+e.target.value;renderDots();resetRun()});
 $("#o-pick").addEventListener("change",e=>{S.pick=e.target.value;renderDots();resetRun()});
+$("#o-zmap").innerHTML=`<option value="">passages des clients (bleu)</option>`+ZROWS.map(z=>`<option value="${z.k}">${zNom(z.k)}</option>`).join("");
+$("#o-zmap").addEventListener("change",e=>setZmap(e.target.value));
+document.addEventListener("click",e=>{const b=e.target.closest("[data-zmap]");if(!b)return;setZmap(b.dataset.zmap);$("#plan").scrollIntoView({behavior:reducedM?"auto":"smooth",block:"center"})});
+$("#zkeys").innerHTML=Object.values(ZCAT).map(k=>`<span><i class="zk" style="background:${ZONES[k].c}"></i>${k==="occ"?"Visuel":ZONES[k].nom}</span>`).join("")+`<span><i style="box-shadow:0 0 0 2px var(--red)"></i>contour rouge : a envie de partir</span>`;
+$("#o-dots").addEventListener("change",e=>{const z=e.target.value==="zone";$("#dots").classList.toggle("zmode",z);$("#zkeys").hidden=!z});
 $("#b-back").addEventListener("click",()=>{dtok++;S.view="boutique";for(const k of ["accueil","boutique","persona"])$("#v-"+k).hidden=k!=="boutique";drawMain()});
 $("#b-replay").addEventListener("click",replay);
+$("#v-persona").addEventListener("click",e=>{const b=e.target.closest("[data-dz]");if(b)selectDz(b.dataset.dz)});
+$("#v-persona").addEventListener("keydown",e=>{const b=e.target.closest(".eegrow");if(b&&(e.key==="Enter"||e.key===" ")){e.preventDefault();selectDz(b.dataset.dz)}});
 $("#b-next").addEventListener("click",()=>{dtok++;const rs=sel(),k=rs.findIndex(r=>r[0]===S.pid);openPersona(rs[(k+1)%rs.length][0])});
 let painting=false,dirty=false,entNew=false;
 function paint(e){const r=cvP.getBoundingClientRect(),G=cvP._g,x=Math.floor(((e.clientX-r.left)*G.dpr-G.ml)/G.cs),y=Math.floor(((e.clientY-r.top)*G.dpr-G.mt)/G.cs);
