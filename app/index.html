@@ -186,6 +186,8 @@ table{border-collapse:collapse;width:100%;font-size:13px}
 th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 details summary{cursor:pointer;font-weight:600}
+.illus{font-size:13px;color:var(--mute);border:1px dashed rgba(12,12,13,.3);border-radius:10px;padding:8px 12px;max-width:none}
+.illus b{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);margin-right:8px}
 </style>
 
 <div class="wrap">
@@ -256,6 +258,7 @@ details summary{cursor:pointer;font-weight:600}
     <div class="card"><h3>Résultats du panel</h3><div id="res" style="display:flex;flex-direction:column;gap:14px"></div>
       <p class="fine">Sur le plan : le bleu marque les cases les plus parcourues. Chaque présentoir affiche la part des personas sortis qui s'y sont arrêtés, encadrée en rouge à partir de 50 %.</p></div>
     <div class="card" id="zcard"><h3>Cerveau du panel</h3>
+      <p class="illus"><b>Zones illustratives</b>Elles traduisent les règles du modèle (le plan et les traits du persona) : elles ne mesurent pas l'activité d'un vrai cerveau.</p>
       <div class="zgrid"><div class="screen"><div id="p-brain"></div></div><div id="zres" style="display:flex;flex-direction:column;gap:12px"></div></div>
       <p class="fine">Pour chaque zone : la part du temps de visite où elle est allumée, les points qu'elle ajoute ou retire en moyenne à l'envie de rester, et la part des personas chez qui c'est elle qui a le plus pesé. « Voir sur le plan » colore les cases où elle s'allume. Ce sont des zones simulées à partir des traits et du plan, pas une mesure de l'activité réelle du cerveau.</p></div>
     <details class="card"><summary>Ce qui est mesuré et ce qui est supposé</summary>
@@ -278,6 +281,7 @@ details summary{cursor:pointer;font-weight:600}
   <section id="v-persona" hidden>
     <div class="pgrid">
       <div class="col">
+        <p class="illus"><b>Zones illustratives</b>Le cerveau montre les règles du modèle qui s'appliquent pendant la visite, pas une mesure de l'activité cérébrale.</p>
         <div class="screen"><div id="d-brain"></div></div>
         <div class="zbtns" id="d-zbtns" role="group" aria-label="Choisir une zone du cerveau"></div>
         <div class="card" id="d-zone" aria-live="polite"></div>
