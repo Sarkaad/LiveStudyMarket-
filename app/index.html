@@ -31,6 +31,13 @@ section{display:flex;flex-direction:column;gap:22px}
 .pill{font-family:var(--mono);font-size:13px;background:rgba(255,255,255,.55);border:1px solid var(--line);border-radius:10px;padding:9px 14px;cursor:pointer}
 .pill b{font-weight:500;margin-right:8px}
 .by{font-family:var(--mono);font-size:13px;color:var(--mute);min-width:0;overflow-wrap:anywhere}
+.topr{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0}
+.lnk{background:none;border:0;padding:0;color:var(--ink);text-decoration:underline;cursor:pointer;font-size:inherit}
+.road{margin:0;padding:0;list-style:none;counter-reset:r;display:flex;flex-direction:column;gap:12px}
+.road li{counter-increment:r;display:grid;grid-template-columns:34px 1fr;column-gap:10px;max-width:74ch}
+.road li::before{content:counter(r);grid-row:span 2;font-family:var(--mono);font-size:12px;width:26px;height:26px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.7)}
+.road b{font-weight:600}.road span{color:var(--mute);font-size:14px}
+.plain{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;max-width:74ch}
 
 /* Accueil */
 .hero{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;padding:44px 0 26px;text-align:center}
@@ -49,6 +56,7 @@ section{display:flex;flex-direction:column;gap:22px}
 .logo{font-size:clamp(46px,11vw,92px);letter-spacing:.06em;line-height:1;margin-top:10px}
 .logo span{font-family:var(--mono);font-size:clamp(12px,2vw,15px);letter-spacing:.04em;color:var(--mute);margin-left:6px}
 .lede{font-size:16px;color:var(--mute)}
+.proto{font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:4px 12px;background:rgba(255,255,255,.55)}
 .ex{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
 .exb{text-align:left;background:none;border:1px solid transparent;border-radius:12px;padding:14px 16px;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-width:0}
 .exb:hover{background:var(--card);border-color:var(--line)}
@@ -185,12 +193,16 @@ table{border-collapse:collapse;width:100%;font-size:13px}
 th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 details summary{cursor:pointer;font-weight:600}
+.drw{max-width:none;font-size:14px;border-left:2px solid var(--char);padding-left:12px}
+#draws{display:flex;flex-direction:column;gap:8px;margin-top:14px}#draws:empty{display:none}
+.illus{font-size:13px;color:var(--mute);border:1px dashed rgba(12,12,13,.3);border-radius:10px;padding:8px 12px;max-width:none}
+.illus b{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);margin-right:8px}
 </style>
 
 <div class="wrap">
   <div class="top">
     <button class="pill" id="home"><b>LSM</b>LiveStudyMarket</button>
-    <span class="by" id="top-right">Profils : Twin-2K-500</span>
+    <div class="topr"><span class="by" id="top-right">Prototype · profils Twin-2K-500</span><button class="pill" data-go="methode">Méthode et limites</button></div>
   </div>
 
   <section id="v-accueil">
@@ -201,7 +213,8 @@ details summary{cursor:pointer;font-weight:600}
       <div class="sub imp"><label for="i-width">Largeur réelle du bâtiment <input type="number" id="i-width" value="12" min="3" max="44" step="0.5"> m</label><label><input type="checkbox" id="i-meubles" checked> Meubles dessinés → présentoirs</label></div>
       <p id="imp-msg" aria-live="polite"></p>
       <h1 class="logo">LSM<span>.live study market</span></h1>
-      <p class="lede">Dépose le plan d'une boutique. Des profils réels la parcourent, et tu vois qui reste, qui part, et au bout de combien de temps.</p>
+      <p class="proto">Prototype exploratoire</p>
+      <p class="lede">Dépose le plan d'une boutique. Des personas construits à partir de profils réels la parcourent selon un comportement simulé : compare des dispositions, et vois qui reste, qui part, et au bout de combien de temps.</p>
     </div>
     <div class="card" id="crop" hidden>
       <h3>Cadrer le plan avant la lecture</h3>
@@ -224,7 +237,8 @@ details summary{cursor:pointer;font-weight:600}
     </div>
     <p id="plan-msg" aria-live="polite"></p>
     <p class="fine" id="zmap-note" aria-live="polite"></p>
-    <div class="ctl" id="ent-ask" hidden><button class="btn" id="b-entok">Garder l'entrée proposée</button></div>
+    <div class="card" id="verify" hidden><h3>Vérifier le plan avant de lancer</h3><p class="fine">La lecture automatique d'un plan d'architecte se trompe souvent. Compare le plan lu au calque dessous, corrige avec « Modifier le plan », puis valide.</p><ul class="plain" id="verify-list"></ul>
+      <div class="ctl" style="justify-content:flex-start"><button class="btn" id="b-entok">Garder l'entrée proposée</button><button class="btn go" id="b-verok">Le plan est juste</button></div></div>
     <div class="ctl">
       <button class="btn go" id="b-run">Lancer</button>
       <label class="btn" for="o-speed">Vitesse <select id="o-speed"><option value="20">lente</option><option value="60" selected>normale</option><option value="200">rapide</option><option value="0">instantanée</option></select></label>
@@ -239,7 +253,7 @@ details summary{cursor:pointer;font-weight:600}
       <button class="btn sm" id="b-export">Exporter (.json)</button>
     </div>
     <div class="sub" id="redetect" hidden><label for="i-width2">Largeur réelle <input type="number" id="i-width2" value="12" min="3" max="44" step="0.5"> m</label><label><input type="checkbox" id="i-meubles2" checked> Meubles → présentoirs</label><button class="btn sm" id="b-redetect">Relancer la détection</button></div>
-    <div id="toolbox" hidden><div class="tools" id="tools"></div><p class="fine">Choisis un élément, puis clique ou glisse sur le plan. Une case fait 50 cm.</p></div>
+    <div id="toolbox" hidden><div class="tools" id="tools"></div><p class="fine">Choisis un élément, puis clique ou glisse sur le plan. Une case fait 50 cm. Une fois l'entrée confirmée, « Entrée » ajoute une porte ; « Sol » en retire une.</p></div>
     <details class="card" id="wcard"><summary>Poids des espaces</summary><p class="fine">Ce que chaque type d'espace fait aux clients. L'attrait décide s'ils s'arrêtent ; la chance d'achat décide s'ils prennent un article, ce qui les envoie ensuite en caisse. Un client qui part par lassitude ne paie pas. Ces valeurs sont des hypothèses de départ.</p><div id="weights"></div><div><button class="btn sm" id="b-wdef">Revenir aux valeurs de départ</button></div></details>
     <div class="arrow" aria-hidden="true">↓</div>
     <div class="phead">
@@ -251,14 +265,42 @@ details summary{cursor:pointer;font-weight:600}
     <div class="dots" id="dots"></div>
     <div class="ctl"><button class="btn" id="b-more"></button></div>
     <p class="fine">Clique un point pour ouvrir la fiche du persona, avec son cerveau en 3D et le détail de sa visite.</p>
-    <div class="card"><h3>Résultats du panel</h3><div id="res" style="display:flex;flex-direction:column;gap:14px"></div>
+    <div class="card"><h3>Résultats du panel</h3><div id="res" style="display:flex;flex-direction:column;gap:14px"></div><div id="draws" aria-live="polite"></div>
       <p class="fine">Sur le plan : le bleu marque les cases les plus parcourues. Chaque présentoir affiche la part des personas sortis qui s'y sont arrêtés, encadrée en rouge à partir de 50 %.</p></div>
     <div class="card" id="zcard"><h3>Cerveau du panel</h3>
+      <p class="illus"><b>Zones illustratives</b>Elles traduisent les règles du modèle (le plan et les traits du persona) : elles ne mesurent pas l'activité d'un vrai cerveau.</p>
       <div class="zgrid"><div class="screen"><div id="p-brain"></div></div><div id="zres" style="display:flex;flex-direction:column;gap:12px"></div></div>
       <p class="fine">Pour chaque zone : la part du temps de visite où elle est allumée, les points qu'elle ajoute ou retire en moyenne à l'envie de rester, et la part des personas chez qui c'est elle qui a le plus pesé. « Voir sur le plan » colore les cases où elle s'allume. Ce sont des zones simulées à partir des traits et du plan, pas une mesure de l'activité réelle du cerveau.</p></div>
-    <details class="card"><summary>Ce qui est mesuré et ce qui est supposé</summary>
-      <p>Les 2 058 profils et leurs 7 traits sont réels : ils viennent du jeu Twin-2K-500 (Toubia et coll., 2025, licence CC BY 4.0), des adultes américains.</p>
-      <p>Leur réaction à un plan est un modèle d'hypothèses. Aucun poids n'est calé sur des visites réelles : les durées servent à comparer deux dispositions, pas à prédire un chiffre en magasin.</p>
+    <details class="card" id="solid"><summary>Tester la solidité du résultat</summary>
+      <p class="fine">Deux tests pour savoir ce qui fait le résultat sur ce plan, avec l'affluence choisie et au plus 250 personas du panel. Chacun relance la simulation plusieurs fois : compte quelques secondes.</p>
+      <div class="ctl" style="justify-content:flex-start"><button class="btn sm" id="b-neutral">Relancer sans les traits</button><button class="btn sm" id="b-sens">Mesurer l'effet des poids</button></div>
+      <div id="solid-out" aria-live="polite"></div>
+    </details>
+    <p class="fine">Ce qui est mesuré, simulé ou illustratif, et comment on en est arrivé là : <button class="lnk" data-go="methode">Méthode et limites →</button></p>
+  </section>
+
+  <section id="v-methode" hidden>
+    <div><h2>Méthode et limites</h2><p class="mute">LSM est un prototype exploratoire. Il montre une idée, aider à placer et exposer les éléments centraux d'une boutique avant de la construire, et la démarche qui y a mené. Il compare des dispositions entre elles ; il ne prédit pas un chiffre en magasin.</p></div>
+    <div class="card"><h3>La démarche</h3>
+      <ol class="road">
+        <li><b>Un cerveau en 8 étapes</b><span>Maquette : comment un client perçoit, ressent, se souvient, se lasse et décide. 5 personas fictifs face à 5 produits (v1).</span></li>
+        <li><b>Des profils réels</b><span>Les personas viennent du jeu Twin-2K-500 : 2 058 adultes américains et leurs réponses à plus de 500 questions, réduites à 7 traits (v2).</span></li>
+        <li><b>Du produit à la boutique</b><span>La question devient : comment une disposition fait-elle rester ou partir, et en combien de temps ? 4 plans d'exemple, un parcours par persona (v4).</span></li>
+        <li><b>Une foule et un vrai plan</b><span>Tous les clients se déplacent ensemble sur un champ de plancher, une personne par case de 50 cm. Import d'une image de plan (v5, v6).</span></li>
+        <li><b>Des plans d'architecte</b><span>Lecture des murs, de l'entrée et des meubles, achats et file en caisse (v7), puis test sur 5 vrais plans et correctifs (v7.1, v7.2).</span></li>
+        <li><b>Un cerveau lisible</b><span>Chaque zone dit ce qui l'allume, pour quel trait, et où sur le plan (v7.3).</span></li>
+        <li><b>Un prototype assumé</b><span>Ce qui est réel, simulé ou illustratif est dit partout, et la solidité d'un résultat se teste dans la page (v7.4).</span></li>
+      </ol></div>
+    <div class="card"><h3>Ce qui est réel, simulé, illustratif</h3>
+      <div class="tablewrap"><table><thead><tr><th>Élément</th><th>Statut</th><th>D'où il vient</th></tr></thead><tbody>
+        <tr><td>Profils : sexe, âge, région, revenu, 7 traits</td><td>Réel</td><td>Questionnaire en ligne Twin-2K-500 (Toubia et coll., 2025, licence CC BY 4.0), adultes américains</td></tr>
+        <tr><td>Déplacement en foule</td><td>Modèle publié</td><td>Champ de plancher (Burstedde et coll., 2001), non calé sur une boutique</td></tr>
+        <tr><td>Réaction à un plan : envie de rester, arrêts, achats, sortie</td><td>Simulé</td><td>Règles et poids choisis pour le prototype ; aucun n'est calé sur des visites réelles</td></tr>
+        <tr><td>Lien entre un trait et un comportement en boutique</td><td>Simulé</td><td>Hypothèse : aucun trait de Twin-2K-500 ne mesure un comportement en magasin</td></tr>
+        <tr><td>Zones du cerveau</td><td>Illustratif</td><td>Traduction des règles du modèle, pas une mesure de l'activité cérébrale</td></tr>
+        <tr><td>Plan importé</td><td>À vérifier</td><td>Lecture automatique de l'image, à confirmer avant de lancer</td></tr>
+      </tbody></table></div></div>
+    <div class="card"><h3>Le modèle de comportement</h3>
       <p><b>Déplacement :</b> champ de plancher (automate cellulaire, Burstedde et coll., 2001). Tous les clients sont simulés ensemble et une case de 50 cm accueille une seule personne. À chaque demi-seconde, le client choisit une case voisine libre au hasard : il préfère celle qui le rapproche de son but et celles où d'autres clients sont passés récemment. Un client bloqué depuis 2 s peut se faufiler. Les arrivées suivent l'affluence choisie. Le goût pour son but et pour la foule dépend des traits : ce lien est une hypothèse.</p>
       <div class="tablewrap"><table><thead><tr><th>Étape</th><th>Élément du plan</th><th>Trait qui amplifie</th></tr></thead><tbody>
         <tr><td>1. Perception</td><td>Présentoirs visibles depuis l'entrée, puis depuis chaque case</td><td>Ouverture</td></tr>
@@ -270,12 +312,29 @@ details summary{cursor:pointer;font-weight:600}
         <tr><td>7. Délibération</td><td>Choix du prochain présentoir, ou de sortir</td><td>Impatience</td></tr>
         <tr><td>8. Décision</td><td>Envie de rester de 0 à 100 ; sortie sous 25, « envie de partir » sous 40</td><td>—</td></tr>
       </tbody></table></div>
-    </details>
+    </div>
+    <div class="card"><h3>Ce qu'il faudrait pour valider</h3>
+      <ol class="plain">
+        <li>Caler les durées et les trajets sur des visites réelles en magasin (par exemple le jeu VRAI, Università Politecnica delle Marche).</li>
+        <li>Mener une petite étude-pont : des personnes parcourent une boutique virtuelle et remplissent le questionnaire de traits, pour mesurer le lien entre traits et comportement.</li>
+        <li>Vérifier qu'un classement de deux dispositions par LSM est le même que celui observé.</li>
+        <li>Remplacer les profils américains par des profils de la clientèle visée.</li>
+      </ol></div>
+    <div class="card"><h3>Limites connues</h3>
+      <ul class="plain">
+        <li>Tous les clients flânent : personne ne vient chercher un article précis.</li>
+        <li>L'intérêt d'un persona pour chaque présentoir est tiré au hasard, sans contenu réel des rayons.</li>
+        <li>Ni prix, ni ambiance (lumière, musique, vitrine, personnel).</li>
+        <li>Un client connaît l'emplacement des présentoirs qu'il n'a pas encore vus.</li>
+        <li>La lecture d'un plan d'architecte reste approximative : elle doit être vérifiée.</li>
+      </ul></div>
+    <div class="ctl"><button class="btn" id="b-mback">← Retour</button></div>
   </section>
 
   <section id="v-persona" hidden>
     <div class="pgrid">
       <div class="col">
+        <p class="illus"><b>Zones illustratives</b>Le cerveau montre les règles du modèle qui s'appliquent pendant la visite, pas une mesure de l'activité cérébrale.</p>
         <div class="screen"><div id="d-brain"></div></div>
         <div class="zbtns" id="d-zbtns" role="group" aria-label="Choisir une zone du cerveau"></div>
         <div class="card" id="d-zone" aria-live="polite"></div>
@@ -329,7 +388,12 @@ function analyse(g){
   const ent=g.indexOf(T.ENT);if(ent<0)return {err:"Le plan n'a pas d'entrée. Ajoute au moins une case « Entrée »."};
   const walk=i=>isWalk(g[i]);
   const bfs=src=>{const d=new Int16Array(NC).fill(-1),q=[src];d[src]=0;for(let h=0;h<q.length;h++){const c=q[h],x=c%GW,y=(c-x)/GW;for(const [dx,dy] of NB){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=GW||ny>=GH)continue;const n=ny*GW+nx;if(d[n]<0&&walk(n)){d[n]=d[c]+1;q.push(n)}}}return d};
-  const dE=bfs(ent);
+  // plusieurs entrées (correctif E, v7.4) : une case par groupe de cases « Entrée », dans l'ordre de lecture ; la première reste l'entrée principale.
+  // Les distances vont à l'entrée la plus proche : un client sort par la plus proche. Avec une seule entrée, rien ne change.
+  const ents=[],isEnt=new Uint8Array(NC);{const sn=new Uint8Array(NC);for(let i=0;i<NC;i++){if(g[i]!==T.ENT||sn[i])continue;ents.push(i);isEnt[i]=1;const q=[i];sn[i]=1;
+    for(let h=0;h<q.length;h++){const c=q[h],x=c%GW,y=(c-x)/GW;for(const [dx,dy] of NB){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=GW||ny>=GH)continue;const n=ny*GW+nx;if(g[n]===T.ENT&&!sn[n]){sn[n]=1;q.push(n)}}}}}
+  const bfsE=srcs=>{const d=new Int16Array(NC).fill(-1),q=[...srcs];for(const c of srcs)d[c]=0;for(let h=0;h<q.length;h++){const c=q[h],x=c%GW,y=(c-x)/GW;for(const [dx,dy] of NB){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=GW||ny>=GH)continue;const n=ny*GW+nx;if(d[n]<0&&walk(n)){d[n]=d[c]+1;q.push(n)}}}return d};
+  const dE=ents.length>1?bfsE(ents):bfs(ent);
   const w=new Uint8Array(NC),dead=new Uint8Array(NC);let nWalk=0,minW=99,nDead=0;
   for(let i=0;i<NC;i++){if(!walk(i)||dE[i]<0)continue;nWalk++;const x=i%GW,y=(i-x)/GW;let h=1,v=1;
     for(let k=x+1;k<GW&&walk(y*GW+k);k++)h++;for(let k=x-1;k>=0&&walk(y*GW+k);k--)h++;
@@ -355,7 +419,7 @@ function analyse(g){
   const los=(a,b,u)=>{const ax=a%GW,ay=(a-ax)/GW,bx=b%GW,by=(b-bx)/GW,d=Math.hypot(bx-ax,by-ay);if(d>16)return false;const n=Math.ceil(d*2);
     for(let i=1;i<n;i++){const c=Math.round(ay+(by-ay)*i/n)*GW+Math.round(ax+(bx-ax)*i/n);if(c===a||c===b)continue;const t=g[c];if(t===T.MUR)return false;if(isUnit(t)&&unitOf[c]!==u)return false}return true};
   const vis=new Uint8Array(NC*Math.max(1,U)),seeExit=new Uint8Array(NC);
-  for(let i=0;i<NC;i++){if(!walk(i)||dE[i]<0)continue;seeExit[i]=los(i,ent,-9)?1:0;
+  for(let i=0;i<NC;i++){if(!walk(i)||dE[i]<0)continue;seeExit[i]=ents.some(e=>los(i,e,-9))?1:0;
     for(const u of units){if(u.type===T.REP&&false)continue;let near=u.cells[0],bd=1e9;const x=i%GW,y=(i-x)/GW;for(const c of u.cells){const d=Math.hypot(c%GW-x,((c/GW)|0)-y);if(d<bd){bd=d;near=c}}
       if(los(i,near,u.id))vis[i*U+u.id]=1}}
   const visList=new Array(NC);for(let i=0;i<NC;i++){const a=[];if(dE[i]>=0)for(let u=0;u<U;u++)if(vis[i*U+u])a.push(u);visList[i]=Int16Array.from(a)}
@@ -363,14 +427,16 @@ function analyse(g){
   let decomp=0;for(let i=0;i<NC;i++)if(dE[i]>=0&&dE[i]<=4)decomp++;
   const shown=units.filter(u=>isShown(u.type));let visEnt=0,nouEnt=0,proEnt=0;
   for(const u of shown)if(vis[ent*U+u.id]){visEnt++;if(u.type===T.NOU)nouEnt=1;if(u.type===T.PRO)proEnt=1}
+  // première impression à chaque entrée : présentoirs en vue, nouveautés et promotions visibles, zone d'accueil (4 cases de marche)
+  const entInfo=ents.map(e=>{if(e===ent)return {visEnt,nouEnt,proEnt,decomp};let v=0,no=0,pr=0,dc=0;const d=bfs(e);for(let i=0;i<NC;i++)if(d[i]>=0&&d[i]<=4)dc++;
+    for(const u of shown)if(vis[e*U+u.id]){v++;if(u.type===T.NOU)no=1;if(u.type===T.PRO)pr=1}return {visEnt:v,nouEnt:no,proEnt:pr,decomp:dc}});
   const okU=shown.filter(u=>u.ok);
   const caisses=units.filter(u=>u.type===T.CAI&&u.ok);
   // garde-fous (correctif C) : sol non relié à l'entrée, caisses posées, nombre de groupes de cases « Entrée »
   let nOrph=0;for(let i=0;i<NC;i++)if(walk(i)&&dE[i]<0)nOrph++;
   const nCaiTot=units.filter(u=>u.type===T.CAI).length;
-  let nEnt=0;{const sn=new Uint8Array(NC);for(let i=0;i<NC;i++){if(g[i]!==T.ENT||sn[i])continue;nEnt++;const q=[i];sn[i]=1;
-    for(let h=0;h<q.length;h++){const c=q[h],x=c%GW,y=(c-x)/GW;for(const [dx,dy] of NB){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=GW||ny>=GH)continue;const n=ny*GW+nx;if(g[n]===T.ENT&&!sn[n]){sn[n]=1;q.push(n)}}}}}
-  return {g,ent,dE,w,dead,units,U,seeExit,unitOf,visList,caisses,
+  const nEnt=ents.length;
+  return {g,ent,ents,isEnt,entInfo,dE,w,dead,units,U,seeExit,unitOf,visList,caisses,
     ind:{nWalk,pNarrow:nWalk?nNarrow/nWalk:0,surf:nWalk*CELL*CELL,part:nWalk/NC,minW:minW===99?0:minW*CELL,decomp,visEnt,nShown:shown.length,nouEnt,proEnt,nDead,
       nCaisse:caisses.length,nCaiTot,nOrph,nEnt,profMoy:okU.length?okU.reduce((s,u)=>s+u.depth,0)/okU.length*CELL:0,inacc:shown.length-okU.length}};
 }
@@ -392,9 +458,9 @@ function crowd(L,rows,o){
   // voisins précalculés et cases de circulation
   const NBR=new Int16Array(NC*4).fill(-1),WALK=[];
   for(let c=0;c<NC;c++){const x=c%GW,y=(c-x)/GW;NB.forEach(([dx,dy],k)=>{const nx=x+dx,ny=y+dy;if(nx>=0&&ny>=0&&nx<GW&&ny<GH)NBR[c*4+k]=ny*GW+nx});if(isWalk(L.g[c])&&L.dE[c]>=0)WALK.push(c)}
-  const iD=W.impDecomp*(Math.min(1,L.ind.decomp/20)*2-1),iV0=L.ind.nShown?L.ind.visEnt/L.ind.nShown:0;
-  let tA=0;const A=rows.map((row,i)=>{const t=traitsOf(row),X={};for(const k of TRAITS)X[k]=t[k]==null?0:(t[k]-50)/100;
-    const a={i,pid:row[0],X,arr:gap===null?Infinity:tA,t0:-1,st:0,
+  const nE=L.ents.length;
+  let tA=0;const A=rows.map((row,i)=>{const t=traitsOf(row),X={};for(const k of TRAITS)X[k]=o.neutral||t[k]==null?0:(t[k]-50)/100;
+    const a={i,pid:row[0],X,arr:gap===null?Infinity:tA,t0:-1,st:0,ent:nE>1?L.ents[Math.floor(hash2(row[0],11)*nE)]:L.ent,
       patience:W.patience*(1-.9*X.impuls)*(1+.5*X.analyse),
       kS:Math.max(.9,Math.min(4,W.kS*(1+.6*X.impuls+.4*X.analyse-.5*X.nouveau))),
       kD:Math.max(0,W.kD*(1+1.2*X.social)),
@@ -411,14 +477,15 @@ function crowd(L,rows,o){
   const leave=(a,why)=>{a.reason=why;if(why!=="envie"&&a.buy>0&&L.caisses.length){let b=-1,bd=1e9;for(const u of L.caisses){const d=u.dist[a.pos];if(d>=0&&d<bd){bd=d;b=u.id}}if(b>=0){a.caisse=b;a.mode="pay";return}}a.mode="exit"};
   const near5=c=>{const px=c%GW,py=(c-px)/GW;let n=0;for(let yy=Math.max(0,py-2);yy<=Math.min(GH-1,py+2);yy++)for(let xx=Math.max(0,px-2);xx<=Math.min(GW-1,px+2);xx++)n+=occ[yy*GW+xx];return n};
   let simT=0;
-  const enter=a=>{a.pos=L.ent;occ[L.ent]++;a.t0=simT;a.st=1;const X=a.X;
-    const nIn=near5(L.ent)-1,iN=L.ind.pNarrow>.5?-W.impNarrow*(1+1.4*X.nevro):0,iC=-Math.min(8,nIn*1.2)*(1+1.4*X.social);
-    const iV=W.impView*iV0*(1+.8*X.nouveau)+(L.ind.nouEnt?W.impNou*(1+1.2*X.nouveau):0)+(L.ind.proEnt?W.impPro*(1+1.2*X.prix):0);
-    a.c.emo+=iD+iN;a.c.soc+=iC;a.c.per+=iV;a.E=Math.max(0,Math.min(100,50+iD+iN+iV+iC));a.first=a.E;a.legs.push({p:L.ent,u:-1})};
+  const enter=a=>{a.pos=a.ent;occ[a.ent]++;a.t0=simT;a.st=1;const X=a.X,ie=L.entInfo[L.ents.indexOf(a.ent)];
+    const iD=W.impDecomp*(Math.min(1,ie.decomp/20)*2-1),iV0=L.ind.nShown?ie.visEnt/L.ind.nShown:0;
+    const nIn=near5(a.ent)-1,iN=L.ind.pNarrow>.5?-W.impNarrow*(1+1.4*X.nevro):0,iC=-Math.min(8,nIn*1.2)*(1+1.4*X.social);
+    const iV=W.impView*iV0*(1+.8*X.nouveau)+(ie.nouEnt?W.impNou*(1+1.2*X.nouveau):0)+(ie.proEnt?W.impPro*(1+1.2*X.prix):0);
+    a.c.emo+=iD+iN;a.c.soc+=iC;a.c.per+=iV;a.E=Math.max(0,Math.min(100,50+iD+iN+iV+iC));a.first=a.E;a.legs.push({p:a.ent,u:-1})};
   // un pas sur le champ de plancher ; renvoie vrai si le client a bougé
   const CW=new Float64Array(4),CC=new Int16Array(4);
   const step=(a,d)=>{const d0=d[a.pos],squeeze=a.stuck>=4;let n=0,sum=0;
-    for(let k=0;k<4;k++){const m=NBR[a.pos*4+k];if(m<0||d[m]<0)continue;if(m===L.ent&&a.mode!=="exit")continue;
+    for(let k=0;k<4;k++){const m=NBR[a.pos*4+k];if(m<0||d[m]<0)continue;if(L.isEnt[m]&&a.mode!=="exit")continue;
       const o_=occ[m];if(o_>=2||(o_===1&&!squeeze))continue;
       const w=Math.exp(a.kS*(d0-d[m])+a.kD*Math.min(4,Dn[m]))*(o_?W.squeeze:1);CC[n]=m;CW[n]=w;n++;sum+=w}
     if(!n){a.stuck++;return false}let r=rnd()*sum,k=0;while(k<n-1&&(r-=CW[k])>0)k++;
@@ -428,7 +495,7 @@ function crowd(L,rows,o){
   while(done<N&&simT<tMax){
     if(!active.length&&next<N){if(gap===null)A[next].arr=simT;else if(A[next].arr>simT)simT=Math.ceil(A[next].arr/dt)*dt}
     // arrivées : une entrée par pas ; on se faufile si l'attente dépasse 10 s
-    if(next<N&&A[next].arr<=simT&&(occ[L.ent]===0||(occ[L.ent]===1&&simT-A[next].arr>10))){const a=A[next++];enter(a);active.push(a)}
+    if(next<N&&A[next].arr<=simT&&(occ[A[next].ent]===0||(occ[A[next].ent]===1&&simT-A[next].arr>10))){const a=A[next++];enter(a);active.push(a)}
     for(let k=active.length-1;k>0;k--){const j=Math.floor(rnd()*(k+1)),t_=active[k];active[k]=active[j];active[j]=t_}
     for(let q=active.length-1;q>=0;q--){const a=active[q],X=a.X;let decided=0,tried=false,moved=false,queued=false;
       {const vl=L.visList[a.pos];for(let z=0;z<vl.length;z++)a.known[vl[z]]=1}
@@ -453,7 +520,7 @@ function crowd(L,rows,o){
       else if(a.mode==="pay"){const u=units[a.caisse];
         if(u.acc[a.pos]){if(busy[u.id]<=simT){const sv=W.tCai*(.7+.6*rnd());busy[u.id]=simT+sv;a.legs.push({p:a.pos,u:u.id});a.mode="paying";a.remain=sv}else{a.queueT+=dt;queued=true}}
         else{tried=true;moved=step(a,u.dist);if(!moved)a.queueT+=dt}}
-      else if(a.mode==="exit"){if(a.pos===L.ent){occ[a.pos]--;a.st=2;a.legs.push({p:L.ent,u:-1});a.tEnd=simT;active.splice(q,1);done++;continue}tried=true;moved=step(a,L.dE)}
+      else if(a.mode==="exit"){if(L.isEnt[a.pos]){occ[a.pos]--;a.st=2;a.legs.push({p:a.pos,u:-1});a.tEnd=simT;active.splice(q,1);done++;continue}tried=true;moved=step(a,L.dE)}
       let nv=0;{const vl=L.visList[a.pos];for(let z=0;z<vl.length;z++){const u=units[vl[z]];if(isShown(u.type)&&!a.visited[u.id])nv++}}
       const nb=near5(a.pos)-1,stim=Math.min(4,nv)/4,w=L.w[a.pos],narrow=w<=1?1:w===2?.3:0,fat=a.ft/a.patience,blocked=tried&&!moved;
       if(blocked)a.blockT+=dt;a.densSum+=nb;
@@ -813,11 +880,11 @@ function drawShop(cv,o){
   const c=cv.getContext("2d"),X=x=>ml+x*cs,Y=y=>mt+y*cs,mono=px=>`${px*dpr}px "IBM Plex Mono",ui-monospace,monospace`;
   const bg=c.createLinearGradient(0,0,0,H);bg.addColorStop(0,"#0b1020");bg.addColorStop(.55,"#252e4d");bg.addColorStop(1,"#0d1322");c.fillStyle=bg;c.fillRect(0,0,W,H);
   if(sh.under){c.globalAlpha=.34;c.drawImage(sh.under,X(0),Y(0),cs*GW,cs*GH);c.globalAlpha=1}
-  if(o.heat){let mx=1;for(let i=0;i<NC;i++)if(i!==L.ent&&o.heat[i]>mx)mx=o.heat[i];
+  if(o.heat){let mx=1;for(let i=0;i<NC;i++)if(!L.isEnt[i]&&o.heat[i]>mx)mx=o.heat[i];
     for(let i=0;i<NC;i++)if(o.heat[i]){c.fillStyle=`rgba(143,180,255,${Math.min(.6,.6*Math.sqrt(o.heat[i]/mx))})`;c.fillRect(X(i%GW),Y((i/GW)|0),cs+.5,cs+.5)}}
   // carte d'une zone du cerveau (v7.3) : part des passages où la zone est allumée, atténuée là où peu de clients passent
   if(o.zmap){const {b,zc,heat,col}=o.zmap,rr=parseInt(col.slice(1,3),16),gg=parseInt(col.slice(3,5),16),bb=parseInt(col.slice(5,7),16);let mx=1;
-    for(let i=0;i<NC;i++)if(i!==L.ent&&heat[i]>mx)mx=heat[i];const need=Math.max(3,.03*mx);
+    for(let i=0;i<NC;i++)if(!L.isEnt[i]&&heat[i]>mx)mx=heat[i];const need=Math.max(3,.03*mx);
     for(let i=0;i<NC;i++){const h=heat[i],v=h?zc[b*NC+i]/h:0;if(!v)continue;c.fillStyle=`rgba(${rr},${gg},${bb},${(.85*v*Math.min(1,h/need)).toFixed(3)})`;c.fillRect(X(i%GW),Y((i/GW)|0),cs+.5,cs+.5)}}
   c.fillStyle="rgba(3,5,12,.62)";for(let i=0;i<NC;i++)if(g[i]===T.MUR)c.fillRect(X(i%GW),Y((i/GW)|0),cs+.5,cs+.5);
   // sol non relié à l'entrée : teinté et hachuré en rouge (correctif C)
@@ -835,7 +902,7 @@ function drawShop(cv,o){
   const stp=GW>40?10:4;for(let x=0;x<=GW;x+=stp){c.textAlign="center";c.fillText(x*CELL+(x===GW?" m":""),X(x),mt-10*dpr);c.beginPath();c.moveTo(X(x),mt-4*dpr);c.lineTo(X(x),mt);c.stroke()}
   for(let y=0;y<=GH;y+=stp){c.textAlign="right";c.fillText(y*CELL,ml-6*dpr,Y(y));c.beginPath();c.moveTo(ml-4*dpr,Y(y));c.lineTo(ml,Y(y));c.stroke()}
   if(!L.err){
-    const ex=L.ent%GW,ey=(L.ent/GW)|0;c.textAlign="center";c.fillStyle="rgba(255,255,255,.8)";c.fillText("ENTRÉE",X(ex+.5),Y(ey+.5)+(ey>GH/2?-cs*.75:cs*.75));
+    c.textAlign="center";c.fillStyle="rgba(255,255,255,.8)";for(const e of L.ents){const ex=e%GW,ey=(e/GW)|0;c.fillText("ENTRÉE",X(ex+.5),Y(ey+.5)+(ey>GH/2?-cs*.75:cs*.75))}
     for(const u of L.units){let x0=999,y0=999,x1=-1,y1=-1;for(const q of u.cells){const xx=q%GW,yy=(q/GW)|0;x0=Math.min(x0,xx);y0=Math.min(y0,yy);x1=Math.max(x1,xx);y1=Math.max(y1,yy)}
       if(!u.ok){c.strokeStyle="#ff3b3b";c.lineWidth=2*dpr;const x=X(u.cx+.5),y=Y(u.cy+.5);c.beginPath();c.moveTo(x-cs*.3,y-cs*.3);c.lineTo(x+cs*.3,y+cs*.3);c.moveTo(x+cs*.3,y-cs*.3);c.lineTo(x-cs*.3,y+cs*.3);c.stroke();continue}
       if(u.type===T.CAI){if(o.stat&&o.stat.n){c.font=mono(9);c.textAlign="center";c.fillStyle="#fff";c.fillText(Math.round(100*(o.stat.paid[u.id]||0)/o.stat.n)+" % payent",X(u.cx+.5),Y(u.cy+.5)+dpr*.5)}continue}
@@ -855,8 +922,9 @@ function drawShop(cv,o){
     const p=F[n-1].pos;c.fillStyle="#fff";c.beginPath();c.arc(X(p%GW+.5),Y(((p/GW)|0)+.5),cs*.26,0,7);c.fill()}}
 }
 // ---------- Vues ----------
-function go(v){S.view=v;for(const k of ["accueil","boutique","persona"])$("#v-"+k).hidden=k!==v;window.scrollTo(0,0);
-  $("#top-right").textContent=v==="accueil"?"Profils : Twin-2K-500":shop().nom+(shop().edited?" (modifié)":"");
+const VIEWS=["accueil","boutique","persona","methode"];
+function go(v){if(v==="methode"&&S.view!=="methode")S.prev=S.view==="persona"?"boutique":S.view;if(S.view==="persona"&&v!=="persona")dtok++;S.view=v;for(const k of VIEWS)$("#v-"+k).hidden=k!==v;window.scrollTo(0,0);
+  $("#top-right").textContent=v==="accueil"||v==="methode"?"Prototype · profils Twin-2K-500":shop().nom+(shop().edited?" (modifié)":"");
   if(v==="accueil")renderHome();if(v==="boutique"){const s=shop();if(s.imported&&s.widthM){$("#i-width2").value=s.widthM;$("#i-meubles2").checked=s.meubles}renderShop()}}
 function renderHome(){const box=$("#ex");box.innerHTML="";SHOPS.forEach((s,i)=>{const w=document.createElement("div");w.className="exw";const b=document.createElement("button");b.className="exb";b.dataset.shop=i;
   const h=document.createElement("b");h.textContent=s.nom+(s.edited?" (modifié)":"")+" →";const p=document.createElement("small");p.textContent=s.desc;b.append(h,p);w.appendChild(b);
@@ -868,7 +936,7 @@ function renderShop(){const sh=shop(),L=lay();$("#shop-name").textContent=sh.nom
   $("#redetect").hidden=!sh.imported||!sh.img;$("#o-edit").checked=S.edit;$("#toolbox").hidden=!S.edit;cvP.classList.toggle("editing",S.edit);
   document.querySelectorAll(".tool").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.t===S.tool)));
   const PEND=sh.entPending&&!L.err?"Vérifie l'entrée : la case blanche marquée « ENTRÉE » n'est qu'une suggestion. Clique sur la vraie porte (l'outil « Entrée » est sélectionné), ou garde la suggestion. ":"";
-  $("#ent-ask").hidden=!PEND;
+  renderVerify(sh,L);
   // garde-fous (correctif C) : chaque problème du plan est dit, au lieu d'un seul message ou d'un faux succès
   const m=[];
   if(L.err)m.push(L.err+(sh.imported?" L'outil « Entrée » est déjà sélectionné : clique sur le plan, là où se trouve la porte.":""));
@@ -878,24 +946,95 @@ function renderShop(){const sh=shop(),L=lay();$("#shop-name").textContent=sh.nom
     if(I.inacc)m.push(`${I.inacc} présentoir(s) inaccessible(s), marqués d'une croix rouge : ils ne comptent pas.`);
     if(I.nOrph)m.push(`${nf(a,Number.isInteger(a)?0:2)} m² de sol ne sont pas reliés à l'entrée (hachurés en rouge) : personne n'y va. Ouvre un passage avec l'outil « Sol » si c'est une erreur de lecture.`);
     if(!okN)m.push(I.nShown?"Aucun présentoir n'est accessible depuis l'entrée : « Lancer » reste bloqué tant qu'il n'y en a pas au moins un.":"Ce plan n'a aucun présentoir : « Lancer » reste bloqué. Ajoutes-en avec « Modifier le plan ».");
-    if(I.nEnt>1)m.push(`Le plan a ${I.nEnt} entrées : seule la première, en partant du haut, est utilisée pour l'instant.`)}
+    if(I.nEnt>1)m.push(`Le plan a ${I.nEnt} entrées : chaque persona entre par l'une d'elles (toujours la même pour un persona) et sort par la plus proche.`)}
   if(SAVE_ERR)m.push(SAVE_ERR);
-  $("#plan-msg").textContent=PEND+m.join(" ");
+  $("#plan-msg").textContent=(sh.verified===false?"":PEND)+m.join(" ");
   renderDots();resetRun()}
+// carte « Vérifier le plan » (v7.4) : ce qu'il faut regarder sur un plan importé avant de pouvoir lancer
+function renderVerify(sh,L){const show=!!sh.imported&&sh.verified===false;$("#verify").hidden=!show&&!sh.entPending;if($("#verify").hidden)return;
+  const it=[],I=L.err?null:L.ind;
+  it.push("<b>Murs :</b> les traits blancs doivent suivre les murs du calque. Des hachures, des axes ou des cotes lus comme des murs se retirent avec « Sol ».");
+  it.push(sh.entPending?"<b>Entrée :</b> la case marquée « ENTRÉE » n'est qu'une suggestion. Clique la vraie porte avec l'outil « Entrée », ou garde la suggestion."
+    :`<b>Entrée :</b> ${I&&I.nEnt>1?I.nEnt+" portes":"une porte"}. Avec l'outil « Entrée », clique une autre porte pour l'ajouter.`);
+  if(I){const small=L.units.filter(u=>isShown(u.type)&&u.cells.length<=2).length;
+    it.push(sh.caiSuggest&&I.nCaiTot?"<b>Caisse :</b> aucune caisse n'a été lue sur l'image ; une caisse est proposée près de l'entrée. Déplace-la si elle n'est pas au bon endroit."
+      :I.nCaiTot?`<b>Caisse :</b> ${I.nCaiTot} posée${I.nCaiTot>1?"s":""}.`:"<b>Caisse :</b> aucune. Ajoute-en une, sinon personne ne peut acheter.");
+    it.push(`<b>Présentoirs :</b> ${I.nShown} lus${small?`, dont ${small} très petits (1 ou 2 cases), souvent des textes ou des cotes pris pour des meubles. Retire ceux qui n'en sont pas avec « Sol »`:""}.`)}
+  $("#verify-list").innerHTML=it.map(t=>`<li>${t}</li>`).join("");
+  $("#b-entok").hidden=!sh.entPending;$("#b-verok").hidden=!show;$("#b-verok").disabled=!!sh.entPending||!!L.err}
 let dotEls=[];
 function renderDots(){const box=$("#dots");if(dotEls.length!==S.loaded||S.dotsPick!==S.pick){S.dotsPick=S.pick;box.innerHTML="";dotEls=[];
   const rows=sel();for(let i=0;i<S.loaded;i++){const r=rows[i],b=document.createElement("button");b.className="pd";b.dataset.pid=r[0];b.dataset.s="0";b.title=nomP(r[0])+" · "+descP(r);b.setAttribute("aria-label",b.title);box.appendChild(b);dotEls.push(b)}}
   $("#n-loaded").textContent=S.loaded.toLocaleString("fr-CA");$("#o-n").value=String(S.loaded);const left=DATA.personnes.length-S.loaded;$("#b-more").hidden=left<=0;$("#b-more").textContent=`Ajouter ${Math.min(250,left)} personas`}
 // on ne lance que si le plan est lisible, l'entrée confirmée et au moins un présentoir accessible (correctifs B et C)
-const runnable=()=>{const L=lay();return !L.err&&!shop().entPending&&L.ind.nShown-L.ind.inacc>0};
+const runnable=()=>{const L=lay(),sh=shop();return !L.err&&!sh.entPending&&sh.verified!==false&&L.ind.nShown-L.ind.inacc>0};
 function btns(){const r=S.run;$("#b-run").textContent=r&&!r.done&&!r.playing&&r.simT>0?"Reprendre":r&&r.done?"Relancer":"Lancer";$("#b-run").disabled=!runnable()||!!(r&&r.playing);$("#b-stop").disabled=!(r&&r.playing)}
 const clearDots=()=>dotEls.forEach(b=>{b.dataset.s="0";delete b.dataset.z});
-function resetRun(){S.run=null;clearDots();btns();drawMain();readout();results()}
+function resetRun(){S.run=null;SOL++;$("#solid-out").innerHTML="";clearDots();btns();drawMain();readout();results();renderDraws()}
 function computeRun(){const L=lay(),C=crowd(L,sel(),{crowd:S.crowd}),agents=C.agents.map(a=>({i:a.i,pid:a.pid,t0:a.t0,R:a.R,track:a.track,zb:a.zb,E:a.trackE,st:0,jx:(hash2(a.pid,1)-.5)*.16,jy:(hash2(a.pid,2)-.5)*.16}));
   return {agents,simT:0,playing:false,done:false,end:C.end+1,heat:new Uint32Array(NC),stop:new Uint32Array(Math.max(1,L.U)),nDone:0,nLeave:0,nIn:0,sumStops:0,times:[],parts:[],devs:[],blocks:[],waits:[],nIntent:0,nPaid:0,nAband:0,qSum:0,paidAt:{},
-    zc:new Uint32Array(ZB.length*NC),zon:new Float64Array(ZB.length),zsteps:0,zsum:{per:0,emo:0,mem:0,rew:0,eff:0,soc:0},zdom:{},dskip:0,dexplo:0,Esum:0,firstSum:0,densSum:0}}
-function startRun(){if(!runnable())return;S.run=computeRun();S.run.playing=true;clearDots();btns()}
-function finishRun(){const r=S.run;r.simT=r.end;stats(r);r.playing=false;r.done=true;btns()}
+    zc:new Uint32Array(ZB.length*NC),zon:new Float64Array(ZB.length),zsteps:0,zsum:{per:0,emo:0,mem:0,rew:0,eff:0,soc:0},zdom:{},dskip:0,dexplo:0,Esum:0,firstSum:0,densSum:0,
+    draws:[summ(C.agents)],drawsOn:true}}
+// ---------- Plusieurs tirages (v7.4) ----------
+// Le hasard du modèle (choix des cases, arrivées, achats) change d'un tirage à l'autre. Après chaque simulation, la page relance
+// le même plan, le même panel et les mêmes réglages avec d'autres graines, en tâche de fond, et donne la fourchette obtenue.
+// Deux plans simulés avec les mêmes réglages sont comparés : l'écart compte s'il dépasse deux fois l'erreur type de la différence.
+const N_DRAWS=10,seedOf=k=>k?20261124+k*7919:undefined;
+const summ=A=>{const n=A.length,t=A.map(a=>a.R.time).sort((x,y)=>x-y);let part=0,paid=0;for(const a of A){if(a.R.part)part++;if(a.R.paid)paid++}
+  return {stay:n?100*(1-part/n):0,med:n?t[n>>1]:0,paid:n?100*paid/n:0}};
+const mean=v=>v.reduce((s,x)=>s+x,0)/v.length,sdev=v=>{const m=mean(v);return v.length>1?Math.sqrt(v.reduce((s,x)=>s+(x-m)*(x-m),0)/(v.length-1)):0};
+const gridKey=g=>{let h=0;for(let i=0;i<g.length;i++)h=(h*31+g[i])|0;return h};
+const cfgKey=()=>[S.crowd,S.loaded,S.pick,Object.keys(WT).map(k=>WT[k]).join(",")].join("|");
+const DRAWS=new Map(); // plan → {cfg, grid, stay[], med[]} : fourchettes complètes, pour comparer les plans entre eux
+function startDraws(r){if(!r||r.drawsGo)return;r.drawsGo=true;const sh=shop(),cfg=cfgKey(),rows=sel();
+  (function next(){if(S.run!==r)return;const k=r.draws.length;
+    if(k>=N_DRAWS){DRAWS.set(sh,{cfg,grid:gridKey(sh.grid),stay:r.draws.map(d=>d.stay),med:r.draws.map(d=>d.med)});r.drawsOn=false;renderDraws();return}
+    r.draws.push(summ(crowd(lay(),rows,{crowd:S.crowd,seed:seedOf(k)}).agents));renderDraws();setTimeout(next,0)})()}
+const pct=v=>Math.round(v)+" %";
+function renderDraws(){const r=S.run,el=$("#draws");if(!el)return;
+  if(!r||!r.done){el.innerHTML="";return}
+  if(r.drawsOn){el.innerHTML=`<p class="fine">Autres tirages en cours : ${r.draws.length} / ${N_DRAWS}…</p>`;return}
+  const st=r.draws.map(d=>d.stay),md=r.draws.map(d=>d.med),mn=Math.min(...st),mx=Math.max(...st);
+  let h=`<p class="drw"><b>Sur ${N_DRAWS} tirages</b> : de ${pct(mn)} à ${pct(mx)} ont envie de rester (moyenne ${pct(mean(st))}), durée médiane de ${fmt(Math.min(...md))} à ${fmt(Math.max(...md))}. Le hasard du modèle fait varier le résultat dans cette fourchette.</p>`;
+  const me=DRAWS.get(shop()),cmp=[];
+  if(me)for(const sh of SHOPS){if(sh===shop())continue;const o=DRAWS.get(sh);if(!o||o.cfg!==me.cfg||o.grid!==gridKey(sh.grid))continue;
+    const d=mean(me.stay)-mean(o.stay),se=Math.sqrt(sdev(me.stay)**2/me.stay.length+sdev(o.stay)**2/o.stay.length),dm=mean(me.med)-mean(o.med);
+    cmp.push(`<li>Comparé à « ${esc(sh.nom)} » : ${d>=0?"+":"−"}${nf(Math.abs(d))} points d'envie de rester, durée médiane ${dm>=0?"+":"−"}${fmt(Math.abs(dm))}. ${Math.abs(d)>2*se?"<b>L'écart dépasse le hasard des tirages.</b>":"L'écart reste dans le hasard des tirages : on ne peut pas départager ces deux plans."}</li>`)}
+  h+=cmp.length?`<ul class="plain fine">${cmp.join("")}</ul>`:`<p class="fine">Lance un autre plan avec les mêmes réglages (panel, affluence, poids) : la page dira si l'écart entre les deux dépasse le hasard des tirages.</p>`;
+  el.innerHTML=h}
+// ---------- Solidité du résultat (v7.4) ----------
+// « Sans les traits » : mêmes tirages avec tous les traits au 50e rang centile ; l'écart montre ce que les profils changent au résultat.
+// « Effet des poids » : chaque poids principal à −50 % puis +50 %, mêmes tirages ; les poids qui bougent le plus le résultat sont à caler d'abord.
+const SENS=[["patience","Patience de base"],["leave","Seuil de sortie"],["partE","Seuil « envie de partir »"],["thr","Seuil d'arrêt devant un présentoir"],["gain","Plaisir d'un arrêt"],["stim","Plaisir de voir des présentoirs"],["aCou","Attrait des présentoirs courants"],["aNou","Attrait des nouveautés"],["aPro","Attrait des promotions"],["narrow","Gêne des passages étroits"],["lost","Gêne quand la sortie n'est plus visible"],["fatigue","Fatigue"],["dens","Gêne de la foule"],["explore","Envie d'explorer"],["kS","Attachement au but en marchant"]];
+let SOL=0;
+function solid(kind){const out=$("#solid-out"),L=lay();if(!runnable()){out.innerHTML=`<p class="fine">Le plan doit pouvoir être lancé (entrée confirmée, plan vérifié, un présentoir accessible).</p>`;return}
+  const my=++SOL,sh=shop(),rows=sel().slice(0,250),seeds=kind==="neutral"?[0,1,2,3,4,5]:[0,1,2],jobs=[];
+  const run=(o,w)=>{const save={};if(w){save[w[0]]=WT[w[0]];WT[w[0]]*=w[1]}try{return summ(crowd(L,rows,Object.assign({crowd:S.crowd},o)).agents)}finally{if(w)WT[w[0]]=save[w[0]]}};
+  if(kind==="neutral")for(const k of seeds){jobs.push(["t",{seed:seedOf(k)}]);jobs.push(["n",{seed:seedOf(k),neutral:true}])}
+  else{for(const k of seeds)jobs.push(["b",{seed:seedOf(k)}]);for(const [w] of SENS)for(const f of [.5,1.5])for(const k of seeds)jobs.push([w+"|"+f,{seed:seedOf(k)},[w,f]])}
+  const res={};let i=0;
+  (function next(){if(my!==SOL||shop()!==sh)return;const t=performance.now();
+    while(i<jobs.length&&performance.now()-t<60){const [key,o,w]=jobs[i++];(res[key]=res[key]||[]).push(run(o,w))}
+    if(i<jobs.length){out.innerHTML=`<p class="fine">Calcul en cours : ${Math.round(100*i/jobs.length)} %…</p>`;setTimeout(next,0);return}
+    out.innerHTML=kind==="neutral"?neutralHTML(res,rows.length):sensHTML(res,rows.length)})()}
+const avg=(a,k)=>mean(a.map(d=>d[k]));
+function neutralHTML(res,n){const T_=res.t,N_=res.n,dif=T_.map((d,i)=>d.stay-N_[i].stay),d=mean(dif),se=sdev(dif)/Math.sqrt(dif.length),dm=avg(T_,"med")-avg(N_,"med");
+  return `<div class="tablewrap"><table><thead><tr><th>${n} personas, ${T_.length} tirages</th><th>Ont envie de rester</th><th>Durée médiane</th><th>Passent en caisse</th></tr></thead><tbody>`+
+    `<tr><td>Avec leurs traits</td><td>${pct(avg(T_,"stay"))}</td><td>${fmt(avg(T_,"med"))}</td><td>${pct(avg(T_,"paid"))}</td></tr>`+
+    `<tr><td>Sans les traits (tous au 50e rang centile)</td><td>${pct(avg(N_,"stay"))}</td><td>${fmt(avg(N_,"med"))}</td><td>${pct(avg(N_,"paid"))}</td></tr></tbody></table></div>`+
+    `<p class="drw">Sur ce plan, les traits changent l'envie de rester de ${d>=0?"+":"−"}${nf(Math.abs(d))} points et la durée médiane de ${dm>=0?"+":"−"}${fmt(Math.abs(dm))}. ${Math.abs(d)>2*se?"<b>Cet écart dépasse le hasard des tirages : les profils pèsent sur le résultat.</b>":"Cet écart reste dans le hasard des tirages : sur ce plan, le résultat vient surtout du plan et des hypothèses, pas des profils."}</p>`+
+    `<p class="fine">Sans les traits, chaque persona garde ses goûts pour chaque présentoir, tirés au hasard ; seuls les 7 traits sont mis au milieu.</p>`}
+function sensHTML(res,n){const b=res.b,B=avg(b,"stay"),Bm=avg(b,"med");
+  const rows=SENS.map(([k,lab])=>{const lo=res[k+"|0.5"],hi=res[k+"|1.5"];return {k,lab,lo:avg(lo,"stay")-B,hi:avg(hi,"stay")-B,mlo:avg(lo,"med")-Bm,mhi:avg(hi,"med")-Bm}});
+  rows.forEach(r=>r.m=Math.max(Math.abs(r.lo),Math.abs(r.hi)));rows.sort((a,c)=>c.m-a.m);
+  const sp=v=>`${v>=0?"+":"−"}${nf(Math.abs(v))}`,sm=v=>`${v>=0?"+":"−"}${fmt(Math.abs(v))}`;
+  return `<p class="drw">Sur ce plan, avec les valeurs de départ, ${pct(B)} des personas ont envie de rester. Voici ce que devient ce chiffre quand un seul poids passe à la moitié ou à une fois et demie sa valeur (${n} personas, 3 tirages).</p>`+
+    `<div class="tablewrap"><table><thead><tr><th>Poids</th><th>À −50 %</th><th>À +50 %</th><th>Durée médiane −50 % / +50 %</th></tr></thead><tbody>`+
+    rows.slice(0,6).map(r=>`<tr><td>${r.lab}</td><td>${sp(r.lo)} points</td><td>${sp(r.hi)} points</td><td>${sm(r.mlo)} / ${sm(r.mhi)}</td></tr>`).join("")+`</tbody></table></div>`+
+    `<p class="fine">Les 6 poids qui bougent le plus le résultat, sur les ${SENS.length} testés. Ce sont eux qu'il faudrait caler en priorité sur des visites réelles. Les autres bougent l'envie de rester de ${nf(rows[6]?rows[6].m:0)} point(s) au plus.</p>`}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function startRun(){if(!runnable())return;S.run=computeRun();S.run.playing=true;clearDots();btns();startDraws(S.run)}
+function finishRun(){const r=S.run;r.simT=r.end;stats(r);r.playing=false;r.done=true;btns();renderDraws()}
 function stats(r){let nIn=0;
   for(const a of r.agents){if(a.st===2)continue;if(r.simT<a.t0)break;const st=r.simT>=a.t0+a.R.time?2:1;if(st===1)nIn++;
     if(st!==a.st){a.st=st;const el=dotEls[a.i];if(el)el.dataset.s=st===2&&a.R.part?"2x":String(st);
@@ -921,7 +1060,7 @@ function ring(pct,lab,un=" %"){const R=52,C=2*Math.PI*R,v=pct==null?0:pct/100;
 function results(){const r=S.run,el=$("#res");
   if(!r||!r.nDone){el.innerHTML=`<p class="mute">Les résultats du panel s'affichent ici dès que les premiers personas sont sortis.</p>`;return}
   const s=[...r.times].sort((a,b)=>a-b),n=s.length,L=lay();
-  let h=`<div class="resrow">${ring(Math.round(100*(1-r.nLeave/n)),"ont envie de rester")}<div class="facts"><div class="fact"><b>${fmt(s[n>>1])}</b><span>durée médiane de visite</span></div><div class="fact"><b>${fmt(s[n>>2])} à ${fmt(s[(3*n)>>2])}</b><span>durée de la moitié centrale</span></div><div class="fact"><b>${nf(r.sumStops/n)}</b><span>arrêts par visite, sur ${L.ind.nShown-L.ind.inacc} présentoirs</span></div><div class="fact"><b>${n}</b><span>personas sortis sur ${r.agents.length}</span></div><div class="fact"><b>× ${r.devs.length?nf([...r.devs].sort((a,b)=>a-b)[r.devs.length>>1],2):"—"}</b><span>longueur du trajet réel rapportée au plus court chemin entre les mêmes arrêts (médiane)</span></div><div class="fact"><b>${nf(r.blocks.reduce((s,v)=>s+v,0)/n)} s</b><span>bloqué par d'autres clients, en moyenne par visite</span></div><div class="fact"><b>${nf(r.waits.reduce((s,v)=>s+v,0)/n)} s</b><span>d'attente à l'entrée, en moyenne</span></div>${L.ind.nCaisse?`<div class="fact"><b>${Math.round(100*r.nPaid/n)} %</b><span>passent en caisse et achètent (${Math.round(100*r.nIntent/n)} % avaient choisi un article)</span></div><div class="fact"><b>${r.nPaid?nf(r.qSum/r.nPaid):"—"} s</b><span>d'attente moyenne avant la caisse</span></div><div class="fact"><b>${Math.round(100*r.nAband/n)} %</b><span>abandonnent dans la file de la caisse</span></div>`:`<div class="fact"><b>—</b><span>Ce plan n'a pas de caisse : aucun achat n'est compté.</span></div>`}</div></div>`;
+  let h=`<div class="resrow">${ring(Math.round(100*(1-r.nLeave/n)),"ont envie de rester")}<div class="facts"><div class="fact"><b>${fmt(s[n>>1])}</b><span>durée médiane de visite</span></div><div class="fact"><b>${fmt(s[n>>2])} à ${fmt(s[(3*n)>>2])}</b><span>durée de la moitié centrale</span></div><div class="fact"><b>${nf(r.sumStops/n)}</b><span>arrêts par visite, sur ${L.ind.nShown-L.ind.inacc} présentoirs</span></div><div class="fact"><b>${n}</b><span>personas sortis sur ${r.agents.length}</span></div><div class="fact"><b>× ${r.devs.length?nf([...r.devs].sort((a,b)=>a-b)[r.devs.length>>1],2):"—"}</b><span>longueur du trajet parcouru rapportée au plus court chemin entre les mêmes arrêts (médiane)</span></div><div class="fact"><b>${nf(r.blocks.reduce((s,v)=>s+v,0)/n)} s</b><span>bloqué par d'autres clients, en moyenne par visite</span></div><div class="fact"><b>${nf(r.waits.reduce((s,v)=>s+v,0)/n)} s</b><span>d'attente à l'entrée, en moyenne</span></div>${L.ind.nCaisse?`<div class="fact"><b>${Math.round(100*r.nPaid/n)} %</b><span>passent en caisse et achètent (${Math.round(100*r.nIntent/n)} % avaient choisi un article)</span></div><div class="fact"><b>${r.nPaid?nf(r.qSum/r.nPaid):"—"} s</b><span>d'attente moyenne avant la caisse</span></div><div class="fact"><b>${Math.round(100*r.nAband/n)} %</b><span>abandonnent dans la file de la caisse</span></div>`:`<div class="fact"><b>—</b><span>Ce plan n'a pas de caisse : aucun achat n'est compté.</span></div>`}</div></div>`;
   const B=16,bin=30,a=new Array(B).fill(0),b=new Array(B).fill(0);for(let i=0;i<n;i++){const k=Math.min(B-1,Math.floor(r.times[i]/bin));(r.parts[i]?b:a)[k]++}
   const mx=Math.max(1,...a.map((v,i)=>v+b[i])),W=720,H=220,ml=40,mr=10,mt=10,mb=40,bw=(W-ml-mr)/B,Y=v=>mt+(H-mt-mb)*(1-v/mx),tk=Math.max(1,Math.ceil(mx/4/5)*5);
   h+=`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Répartition des durées de visite">`;
@@ -939,7 +1078,7 @@ function zmapNote(){const k=S.zmap,el=$("#zmap-note");if(!k){el.textContent="";r
   el.textContent=`Carte « ${zNom(k)} » : plus une case est colorée, plus la zone s'allume souvent chez les clients qui y passent. Elle s'allume quand ${ZINFO[k].quand}.${S.run&&S.run.nDone?"":" Lance la simulation pour la voir."}`}
 function setZmap(k){S.zmap=k||"";$("#o-zmap").value=S.zmap;zmapNote();drawMain();zresults()}
 function zcause(cat,r,L,n){const I=L.ind;
-  if(cat==="per")return `${I.visEnt} présentoir${I.visEnt>1?"s":""} sur ${I.nShown} ${I.visEnt>1?"sont visibles":"est visible"} depuis l'entrée.`;
+  if(cat==="per")return `${I.visEnt} présentoir${I.visEnt>1?"s":""} sur ${I.nShown} ${I.visEnt>1?"sont visibles":"est visible"} depuis l'entrée${L.ents.length>1?" principale":""}.`;
   if(cat==="emo")return `${Math.round(100*I.pNarrow)} % du sol est en passages de 50 cm, et chaque client est bloqué ${nf(r.blocks.reduce((s,v)=>s+v,0)/n)} s en moyenne par d'autres clients.`;
   if(cat==="mem")return `La sortie est hors de vue ${Math.round(100*r.zon[3]/Math.max(1,r.zsteps))} % du temps, et le plan compte ${I.nDead} case${I.nDead>1?"s":""} en cul-de-sac.`;
   if(cat==="rew")return `${nf(r.sumStops/n)} arrêts par visite, sur ${I.nShown-I.inacc} présentoirs.`;
@@ -967,7 +1106,7 @@ function zresults(){const r=S.run,el=$("#zres");
 let lastT=0,fc=0;
 (function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,(t-lastT)/1000)||0;lastT=t;const r=S.run;if(S.view!=="boutique"||!r||!r.playing)return;
   r.simT=(S.speed&&!reducedM)?Math.min(r.end,r.simT+dt*S.speed):r.end;stats(r);
-  if(r.simT>=r.end){r.playing=false;r.done=true;btns()}
+  if(r.simT>=r.end){r.playing=false;r.done=true;btns();renderDraws()}
   drawMain();readout();if(r.done||fc++%15===0)results()})(0);
 // ---------- Fiche d'un persona ----------
 let BR=null,DCUR=null,dtok=0;
@@ -1030,7 +1169,7 @@ function eeg(R,upto){const F=R.frames,W=720,rh=17,ml=86,mr=12,mt=4,mb=26,H=mt+EE
   if(upto!=null&&n)s+=`<line x1="${X(F[n-1].t)}" x2="${X(F[n-1].t)}" y1="${mt}" y2="${yb}" stroke="#e5342b" stroke-width="1"/>`;
   $("#d-eeg").innerHTML=s+"</svg>"}
 function openPersona(pid){const L=lay();if(L.err){$("#plan-msg").textContent=L.err;return}
-  if(!S.run)S.run=computeRun();if(!S.run.done)finishRun();
+  if(!S.run){S.run=computeRun();startDraws(S.run)}if(!S.run.done)finishRun();
   const idx=sel().findIndex(r=>r[0]===pid);if(idx<0)return;
   S.pid=pid;go("persona");const r=ROWS.get(pid),t=traitsOf(r);
   DCUR=crowd(L,sel(),{crowd:S.crowd,rec:idx}).agents[idx].R;DCUR.idx=idx;
@@ -1073,7 +1212,24 @@ function readOpt(sfx){const w=parseFloat(String($("#i-width"+sfx).value).replace
 function applyRecog(sh,res){sh.underURL=null;sh.grid=res.g;sh.grid0=Uint8Array.from(res.g);sh.w=res.w;sh.h=res.h;sh.under=res.under;sh.L=null;sh.edited=false;const f=res.info;
   sh.desc=`Plan lu automatiquement : ${f.widthM} m × ${f.depthM} m, ${f.nFrame?"cadre de la feuille retiré, ":""}${nf(f.surf,0)} m² de circulation, ${f.nWall} cases de mur, ${f.entOk?"entrée détectée":"entrée non trouvée"}${f.nOpen>1?` (${f.nOpen} ouvertures vers l'extérieur)`:""}, ${f.nMeuble} meuble${f.nMeuble>1?"s":""} converti${f.nMeuble>1?"s":""} en présentoirs courants. À vérifier et corriger avec « Modifier le plan ».`;
   // correctif B : l'entrée détectée n'est qu'une suggestion, toujours à confirmer avant de lancer
-  sh.entPending=true;S.edit=true;S.tool=T.ENT}
+  sh.entPending=true;S.edit=true;S.tool=T.ENT;
+  // vérification avant de lancer (v7.4) et caisse proposée près de l'entrée quand l'image n'en montre pas (correctif G)
+  sh.verified=false;sh.caiSuggest=suggestCaisse(sh.grid,sh.w,sh.h)}
+// Caisse proposée : deux cases de sol le long d'un mur, à 3 à 14 pas de l'entrée, avec 1,5 m libre devant (pas dans un couloir
+// ni dans le passage de la porte), sans couper le passage. Renvoie vrai si posée.
+function suggestCaisse(g,w,h){if(g.includes(T.CAI))return false;const N=w*h,nb=i=>{const x=i%w,y=(i-x)/w,o=[];if(x>0)o.push(i-1);if(x<w-1)o.push(i+1);if(y>0)o.push(i-w);if(y<h-1)o.push(i+w);return o};
+  const reach=()=>{const d=new Int16Array(N).fill(-1),q=[];for(let i=0;i<N;i++)if(g[i]===T.ENT){d[i]=0;q.push(i)}
+    for(let k=0;k<q.length;k++)for(const n of nb(q[k]))if(d[n]<0&&isWalk(g[n])){d[n]=d[q[k]]+1;q.push(n)}return d};
+  const d=reach();if(!g.includes(T.ENT))return false;let n0=0;for(let i=0;i<N;i++)if(d[i]>=0)n0++;
+  const wallSide=i=>nb(i).filter(n=>g[n]===T.MUR).map(n=>n-i);
+  const cand=[];const front=(i,v)=>{const x=i%w;for(let k=1;k<=3;k++){const j=i-k*v,jx=j%w;if(j<0||j>=N||Math.abs(jx-x)>3||g[j]!==T.SOL)return false}return true};
+  const open5=i=>{const x=i%w,y=(i-x)/w;let n=0;for(let yy=Math.max(0,y-2);yy<=Math.min(h-1,y+2);yy++)for(let xx=Math.max(0,x-2);xx<=Math.min(w-1,x+2);xx++)if(g[yy*w+xx]===T.SOL)n++;return n};
+  for(let i=0;i<N;i++)if(g[i]===T.SOL&&d[i]>=3&&d[i]<=14&&wallSide(i).some(v=>front(i,v))&&open5(i)>=14)cand.push(i);cand.sort((a,b)=>d[a]-d[b]||a-b);
+  for(const c of cand.slice(0,80)){const ws=wallSide(c);
+    for(const p of nb(c)){if(g[p]!==T.SOL||d[p]<0||!wallSide(p).some(v=>ws.includes(v)&&front(p,v)))continue;
+      g[c]=g[p]=T.CAI;const d2=reach();let n2=0;for(let i=0;i<N;i++)if(d2[i]>=0)n2++;
+      if(n2===n0-2&&[...nb(c),...nb(p)].some(n=>d2[n]>0&&g[n]===T.SOL))return true;g[c]=g[p]=T.SOL}}
+  return false}
 function addShop(im,name,onOk,full){const opt=readOpt(""),msg=$("#imp-msg");
   if(!(opt.widthM>=3&&opt.widthM<=44)){msg.textContent="Indique la largeur réelle du bâtiment, entre 3 et 44 m (au-delà, la grille dépasse 90 cases de 50 cm).";return}
   msg.textContent="Lecture du plan…";
@@ -1105,14 +1261,14 @@ const maskURL=(src,max)=>{if(!src||!src.width)return null;const k=Math.min(1,max
   x.fillStyle="#000";x.fillRect(0,0,c.width,c.height);x.drawImage(src,0,0,c.width,c.height);return c.toDataURL("image/jpeg",.7)};
 const unmask=im=>{const c=document.createElement("canvas");c.width=im.width;c.height=im.height;const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(im,0,0);
   const d=x.getImageData(0,0,c.width,c.height),p=d.data;for(let i=0;i<p.length;i+=4){p[i+3]=p[i];p[i]=p[i+1]=p[i+2]=255}x.putImageData(d,0,0);return c};
-function packShop(sh,withImg){const o={nom:sh.nom,desc:sh.desc,w:sh.w,h:sh.h,grid:g2s(sh.grid),grid0:g2s(sh.grid0),edited:!!sh.edited,entPending:!!sh.entPending};
+function packShop(sh,withImg){const o={nom:sh.nom,desc:sh.desc,w:sh.w,h:sh.h,grid:g2s(sh.grid),grid0:g2s(sh.grid0),edited:!!sh.edited,entPending:!!sh.entPending,verified:sh.verified!==false,caiSuggest:!!sh.caiSuggest};
   if(sh.imported){o.widthM=sh.widthM;o.meubles=sh.meubles;o.under=sh.underURL||(sh.underURL=maskURL(sh.under,900));
     if(withImg)o.img=sh.imgURL||(sh.imgURL=toURL(sh.img,1400,"image/jpeg",.85))}
   return o}
 function unpackShop(o){if(!o||typeof o!=="object")return null;const w=o.w|0,h=o.h|0,grid=s2g(o.grid||"");
   if(!(w>=4&&h>=4&&w<=90&&h<=90&&okGrid(grid,w,h)))return null;const g0=s2g(o.grid0||"");
   const sh={nom:String(o.nom||"Plan enregistré").slice(0,60),desc:String(o.desc||""),w,h,grid,grid0:okGrid(g0,w,h)?g0:Uint8Array.from(grid),
-    edited:!!o.edited,imported:true,entPending:!!o.entPending,widthM:+o.widthM||null,meubles:o.meubles!==false,L:null,under:null,img:null};
+    edited:!!o.edited,imported:true,entPending:!!o.entPending,verified:o.verified!==false,caiSuggest:!!o.caiSuggest,widthM:+o.widthM||null,meubles:o.meubles!==false,L:null,under:null,img:null};
   const ok=u=>typeof u==="string"&&u.startsWith("data:image/"),load=(u,f)=>{if(!ok(u))return;const im=new Image();im.onload=()=>f(im);im.src=u};
   // les images enregistrées sont gardées telles quelles tout de suite, pour qu'un enregistrement fait avant leur chargement ne les perde pas
   if(ok(o.under))sh.underURL=o.under;if(ok(o.img))sh.imgURL=o.img;
@@ -1158,6 +1314,7 @@ document.addEventListener("click",e=>{
 $("#home").addEventListener("click",()=>go("accueil"));$("#b-change").addEventListener("click",()=>go("accueil"));
 $("#b-add").addEventListener("click",()=>$("#file").click());
 $("#b-redetect").addEventListener("click",redetect);
+$("#b-verok").addEventListener("click",()=>{const s=shop();s.verified=true;S.edit=false;saveShops();renderShop()});
 $("#b-entok").addEventListener("click",()=>{const s=shop();s.entPending=false;if(S.tool===T.ENT)S.tool=T.COU;saveShops();renderShop()});
 $("#b-export").addEventListener("click",exportShop);
 {const cv=$("#crop-cv");
@@ -1190,7 +1347,11 @@ $("#o-zmap").addEventListener("change",e=>setZmap(e.target.value));
 document.addEventListener("click",e=>{const b=e.target.closest("[data-zmap]");if(!b)return;setZmap(b.dataset.zmap);$("#plan").scrollIntoView({behavior:reducedM?"auto":"smooth",block:"center"})});
 $("#zkeys").innerHTML=Object.values(ZCAT).map(k=>`<span><i class="zk" style="background:${ZONES[k].c}"></i>${k==="occ"?"Visuel":ZONES[k].nom}</span>`).join("")+`<span><i style="box-shadow:0 0 0 2px var(--red)"></i>contour rouge : a envie de partir</span>`;
 $("#o-dots").addEventListener("change",e=>{const z=e.target.value==="zone";$("#dots").classList.toggle("zmode",z);$("#zkeys").hidden=!z});
-$("#b-back").addEventListener("click",()=>{dtok++;S.view="boutique";for(const k of ["accueil","boutique","persona"])$("#v-"+k).hidden=k!=="boutique";drawMain()});
+$("#b-back").addEventListener("click",()=>{dtok++;S.view="boutique";for(const k of VIEWS)$("#v-"+k).hidden=k!=="boutique";drawMain()});
+// écran « Méthode et limites » (v7.4) : ouvert depuis la barre du haut ou la boutique, « Retour » ramène à l'écran d'avant
+document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b)go(b.dataset.go)});
+$("#b-mback").addEventListener("click",()=>go(S.prev||"accueil"));
+$("#b-neutral").addEventListener("click",()=>solid("neutral"));$("#b-sens").addEventListener("click",()=>solid("sens"));
 $("#b-replay").addEventListener("click",replay);
 $("#v-persona").addEventListener("click",e=>{const b=e.target.closest("[data-dz]");if(b)selectDz(b.dataset.dz)});
 $("#v-persona").addEventListener("keydown",e=>{const b=e.target.closest(".eegrow");if(b&&(e.key==="Enter"||e.key===" ")){e.preventDefault();selectDz(b.dataset.dz)}});
@@ -1198,8 +1359,9 @@ $("#b-next").addEventListener("click",()=>{dtok++;const rs=sel(),k=rs.findIndex(
 let painting=false,dirty=false,entNew=false;
 function paint(e){const r=cvP.getBoundingClientRect(),G=cvP._g,x=Math.floor(((e.clientX-r.left)*G.dpr-G.ml)/G.cs),y=Math.floor(((e.clientY-r.top)*G.dpr-G.mt)/G.cs);
   if(x<0||y<0||x>=GW||y>=GH)return;const s=shop(),i=y*GW+x;
-  // une seule entrée compte : au début d'un trait avec l'outil « Entrée », l'ancienne entrée redevient du sol (correctif B)
-  if(S.tool===T.ENT&&entNew){entNew=false;for(let k=0;k<s.grid.length;k++)if(s.grid[k]===T.ENT&&k!==i){s.grid[k]=T.SOL;dirty=true}}
+  // tant que l'entrée proposée n'est pas confirmée, cliquer la vraie porte remplace la suggestion (correctif B) ;
+  // ensuite, l'outil « Entrée » ajoute une entrée (correctif E) : on en retire une avec l'outil « Sol »
+  if(S.tool===T.ENT&&entNew&&s.entPending){entNew=false;for(let k=0;k<s.grid.length;k++)if(s.grid[k]===T.ENT&&k!==i){s.grid[k]=T.SOL;dirty=true}}
   if(S.tool===T.ENT)s.entPending=false;
   if(s.grid[i]===S.tool){if(dirty){s.L=null;s.edited=true;S.run=null;drawShop(cvP,{})}return}s.grid[i]=S.tool;s.L=null;s.edited=true;dirty=true;S.run=null;drawShop(cvP,{})}
 cvP.addEventListener("pointerdown",e=>{if(!S.edit)return;painting=true;entNew=true;cvP.setPointerCapture(e.pointerId);paint(e)});
